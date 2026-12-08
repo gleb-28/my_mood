@@ -1,0 +1,118 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ selectedDate() | date: 'fullDate' }}</h2>
+      <button class="close-btn" (click)="close()" aria-label="Close">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    @if (existingEntry(); as entry) {
+      <!-- View/Edit Mode -->
+      <div class="entry-view">
+        <div class="entry-display">
+          <span class="emoji-large">{{ MOOD_SCALE[entry.score].emoji }}</span>
+          <div class="entry-info">
+            <strong>{{ MOOD_SCALE[entry.score].label }}</strong>
+          </div>
+        </div>
+
+        @if (entry.note && !isEditing()) {
+          <p class="entry-note">{{ entry.note }}</p>
+        }
+
+        @if (isEditing()) {
+          <div class="edit-form">
+            <div class="mood-scale">
+              @for (score of scores; track score) {
+                <button
+                  class="mood-btn"
+                  [class.selected]="selectedScore() === score"
+                  [style.--mood-color]="MOOD_SCALE[score].color"
+                  (click)="selectMood(score)"
+                >
+                  <span class="emoji">{{ MOOD_SCALE[score].emoji }}</span>
+                </button>
+              }
+            </div>
+
+            <div class="note-section">
+              <textarea
+                placeholder="Add a short note (optional)..."
+                [ngModel]="note()"
+                (ngModelChange)="note.set($event)"
+                rows="2"
+              ></textarea>
+            </div>
+
+            <div class="action-buttons">
+              <button class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+              <button
+                class="btn btn-primary"
+                [disabled]="!selectedScore() || isSaving()"
+                (click)="updateEntry()"
+              >
+                @if (isSaving()) {
+                  <span class="material-icons spinning">progress_activity</span>
+                }
+                <span>Update</span>
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="action-buttons">
+            <button class="btn btn-danger" (click)="deleteEntry()">
+              <span class="material-icons">delete</span>
+              <span>Delete</span>
+            </button>
+            <button class="btn btn-primary" (click)="startEdit()">
+              <span class="material-icons">edit</span>
+              <span>Edit</span>
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <!-- Create New Entry Mode -->
+      <div class="create-form">
+        <p class="no-entry">No mood logged for this day</p>
+
+        <div class="mood-scale">
+          @for (score of scores; track score) {
+            <button
+              class="mood-btn"
+              [class.selected]="selectedScore() === score"
+              [style.--mood-color]="MOOD_SCALE[score].color"
+              (click)="selectMood(score)"
+            >
+              <span class="emoji">{{ MOOD_SCALE[score].emoji }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="note-section">
+          <textarea
+            placeholder="Add a short note (optional)..."
+            [ngModel]="note()"
+            (ngModelChange)="note.set($event)"
+            rows="2"
+          ></textarea>
+        </div>
+
+        <div class="action-buttons">
+          <button class="btn btn-secondary" (click)="close()">Cancel</button>
+          <button
+            class="btn btn-primary"
+            [disabled]="!selectedScore() || isSaving()"
+            (click)="createEntry()"
+          >
+            @if (isSaving()) {
+              <span class="material-icons spinning">progress_activity</span>
+            }
+            <span>Save</span>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

@@ -79,6 +79,60 @@ export class MoodState {
     }
   }
 
+  // Save entry for a specific date (not just today)
+  async saveEntryForDate(date: Date, score: 1 | 2 | 3 | 4 | 5, note?: string) {
+    const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const endOfDay = startOfDay + 86400000;
+
+    // Check if entry already exists for this date
+    const existing = this._entries().find(
+      (e) => e.timestamp >= startOfDay && e.timestamp < endOfDay,
+    );
+
+    let entry: MoodEntry;
+
+    if (existing) {
+      // Update existing entry
+      entry = {
+        ...existing,
+        score,
+        note,
+        timestamp: existing.timestamp, // Keep original timestamp
+      };
+
+      this._entries.update((current) => current.map((e) => (e.id === entry.id ? entry : e)));
+
+      try {
+        await this.repo.update(entry);
+      } catch (e) {
+        this._entries.update((current) => current.map((e) => (e.id === entry.id ? existing : e)));
+        this._error.set('Failed to update mood.');
+      }
+    } else {
+      // Create new entry
+      entry = {
+        id: crypto.randomUUID(),
+        timestamp: startOfDay + 12 * 3600000, // Noon on that day
+        score,
+        note,
+      };
+
+      // Insert in correct sorted position (by timestamp descending)
+      this._entries.update((current) => {
+        const newEntries = [...current, entry];
+        // Sort by timestamp descending (newest first)
+        return newEntries.sort((a, b) => b.timestamp - a.timestamp);
+      });
+
+      try {
+        await this.repo.addWithTimestamp(entry);
+      } catch (e) {
+        this._entries.update((current) => current.filter((e) => e.id !== entry.id));
+        this._error.set('Failed to save mood.');
+      }
+    }
+  }
+
   async deleteMood(id: string) {
     this._entries.update((current) => current.filter((e) => e.id !== id));
 

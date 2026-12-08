@@ -16,6 +16,7 @@
   </div>
 
   <!-- Calendar Grid -->
+  <!-- Calendar Grid -->
   <div class="calendar">
     <div class="weekdays">
       @for (day of weekdays; track day) {
@@ -24,7 +25,13 @@
     </div>
     <div class="days">
       @for (calendarDay of calendarDays(); track $index) {
-        <div class="day" [class.today]="calendarDay.isToday" [class.empty]="!calendarDay.date">
+        <div
+          class="day"
+          [class.today]="calendarDay.isToday"
+          [class.empty]="!calendarDay.date"
+          [class.future]="isFutureDate(calendarDay.date)"
+          (click)="onDayClick(calendarDay)"
+        >
           @if (calendarDay.date) {
             <span class="day-number">{{ calendarDay.day }}</span>
             @if (calendarDay.moodScore) {
@@ -89,3 +96,12 @@
     </ul>
   }
 </div>
+
+<!-- Modal -->
+@if (selectedDay(); as day) {
+  <app-day-entry-modal
+    [selectedDate]="day.date!"
+    [existingEntry]="getEntryForDate(day.date!)"
+    (closeModal)="closeDayModal()"
+  ></app-day-entry-modal>
+}

@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MoodState } from '../../core/data/mood.state';
-import { MOOD_SCALE } from '../../core/data/mood.model';
+import { MOOD_SCALE, MoodEntry } from '../../core/data/mood.model';
+import { DayEntryModal } from './day-entry-modal/day-entry-modal';
 
 interface CalendarDay {
   date: Date | null;
@@ -13,7 +14,7 @@ interface CalendarDay {
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, DayEntryModal],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
@@ -90,6 +91,33 @@ export class HistoryComponent {
 
     return days;
   });
+
+  protected selectedDay = signal<CalendarDay | null>(null);
+
+  isFutureDate(date: Date | null): boolean {
+    if (!date) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return date > today;
+  }
+
+  onDayClick(calendarDay: CalendarDay) {
+    if (!calendarDay.date || this.isFutureDate(calendarDay.date)) return;
+    this.selectedDay.set(calendarDay);
+  }
+
+  getEntryForDate(date: Date): MoodEntry | undefined {
+    const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const endOfDay = startOfDay + 86400000;
+
+    return this.moodState
+      .entries()
+      .find((entry) => entry.timestamp >= startOfDay && entry.timestamp < endOfDay);
+  }
+
+  closeDayModal() {
+    this.selectedDay.set(null);
+  }
 
   // Mood counts for current month
   protected moodCounts = computed(() => {

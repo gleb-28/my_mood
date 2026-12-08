@@ -92,6 +92,23 @@
         background: var(--border-color);
       }
 
+      &.future {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      &:not(.empty):not(.future) {
+        cursor: pointer;
+
+        &:hover {
+          background: var(--border-color);
+        }
+
+        &:active {
+          transform: scale(0.95);
+        }
+      }
+
       .day-number {
         font-size: 0.85rem;
         font-weight: 500;

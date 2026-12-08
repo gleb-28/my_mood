@@ -47,4 +47,9 @@ export class LocalMoodRepository implements MoodRepository {
     // Return the latest entry logged today, or undefined if none
     return todayEntries.length > 0 ? todayEntries[todayEntries.length - 1] : undefined;
   }
+
+  async addWithTimestamp(entry: MoodEntry): Promise<void> {
+    const db = await this.dbPromise;
+    await db.put('moods', entry);
+  }
 }
