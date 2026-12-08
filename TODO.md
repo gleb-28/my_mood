@@ -24,6 +24,7 @@
 - [] lazy loading log enries
 - [] env file
 - [] install google font manually
+- [] remove time in log if logged prev day(now it says 12:00)
 
 ### P1 — critical
 
