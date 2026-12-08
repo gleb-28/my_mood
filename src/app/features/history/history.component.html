@@ -1,1 +1,90 @@
-<div class="container"><h1>History</h1><p>Your past moods will be listed here.</p></div>
+<div class="container history-view">
+  <header class="header">
+    <h1>History</h1>
+  </header>
+
+  <!-- Month Navigation -->
+  <div class="month-nav">
+    <button class="nav-btn" (click)="prevMonth()" aria-label="Previous month">
+      <span class="material-icons">chevron_left</span>
+    </button>
+
+    <h2 class="month-title">{{ currentMonth() | date: 'MMMM yyyy' }}</h2>
+    <button class="nav-btn" (click)="nextMonth()" aria-label="Next month">
+      <span class="material-icons">chevron_right</span>
+    </button>
+  </div>
+
+  <!-- Calendar Grid -->
+  <div class="calendar">
+    <div class="weekdays">
+      @for (day of weekdays; track day) {
+        <span class="weekday">{{ day }}</span>
+      }
+    </div>
+    <div class="days">
+      @for (calendarDay of calendarDays(); track $index) {
+        <div class="day" [class.today]="calendarDay.isToday" [class.empty]="!calendarDay.date">
+          @if (calendarDay.date) {
+            <span class="day-number">{{ calendarDay.day }}</span>
+            @if (calendarDay.moodScore) {
+              <span
+                class="mood-dot"
+                [style.background]="MOOD_SCALE[calendarDay.moodScore].color"
+              ></span>
+            }
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Mood Counts -->
+  @if (filteredEntries().length > 0) {
+    <div class="mood-counts">
+      @for (score of scores; track score) {
+        <div class="count-item">
+          <span class="count-emoji">{{ MOOD_SCALE[score].emoji }}</span>
+          <div class="count-bar-container">
+            <div
+              class="count-bar"
+              [style.width.%]="getCountPercentage(score)"
+              [style.background]="MOOD_SCALE[score].color"
+            ></div>
+          </div>
+          <span class="count-number">{{ moodCounts()[score] }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Entries List -->
+  @if (filteredEntries().length === 0) {
+    <div class="empty-state">
+      <span class="emoji-large">📝</span>
+      <p>No moods logged this month.</p>
+    </div>
+  } @else {
+    <ul class="mood-list">
+      @for (entry of filteredEntries(); track entry.id) {
+        <li class="mood-item">
+          <div class="mood-info">
+            <span class="emoji" [style.background]="getMoodColor(entry.score)">
+              {{ MOOD_SCALE[entry.score].emoji }}
+            </span>
+            <div class="details">
+              <span class="date">{{ formatDate(entry.timestamp) }}</span>
+              <span class="time">{{ formatTime(entry.timestamp) }}</span>
+              @if (entry.note) {
+                <p class="note">{{ entry.note }}</p>
+              }
+            </div>
+          </div>
+          <button class="delete-btn" (click)="deleteEntry(entry.id)" aria-label="Delete entry">
+            <span class="material-icons">delete</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

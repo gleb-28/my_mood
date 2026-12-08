@@ -1,12 +1,157 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { MoodState } from '../../core/data/mood.state';
+import { MOOD_SCALE } from '../../core/data/mood.model';
+
+interface CalendarDay {
+  date: Date | null;
+  day: number;
+  isToday: boolean;
+  moodScore?: 1 | 2 | 3 | 4 | 5;
+}
 
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [],
+  imports: [DatePipe],
   templateUrl: './history.component.html',
-  styleUrl: './history.component.scss'
+  styleUrl: './history.component.scss',
 })
 export class HistoryComponent {
+  private moodState = inject(MoodState);
 
+  protected readonly MOOD_SCALE = MOOD_SCALE;
+  protected readonly scores = [1, 2, 3, 4, 5] as const;
+  protected readonly weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  // Current month being viewed
+  protected currentMonth = signal(new Date());
+
+  // Entries filtered by current month
+  protected filteredEntries = computed(() => {
+    const month = this.currentMonth();
+    const startOfMonth = new Date(month.getFullYear(), month.getMonth(), 1).getTime();
+    const endOfMonth = new Date(
+      month.getFullYear(),
+      month.getMonth() + 1,
+      0,
+      23,
+      59,
+      59,
+      999,
+    ).getTime();
+
+    return this.moodState
+      .entries()
+      .filter((entry) => entry.timestamp >= startOfMonth && entry.timestamp <= endOfMonth);
+  });
+
+  // Calendar grid for current month
+  protected calendarDays = computed<CalendarDay[]>(() => {
+    const month = this.currentMonth();
+    const year = month.getFullYear();
+    const monthIndex = month.getMonth();
+    const today = new Date();
+
+    const firstDay = new Date(year, monthIndex, 1);
+    const lastDay = new Date(year, monthIndex + 1, 0);
+    const startingDayOfWeek = firstDay.getDay();
+    const daysInMonth = lastDay.getDate();
+
+    const days: CalendarDay[] = [];
+
+    // Add empty cells for days before the first day of the month
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      days.push({ date: null, day: 0, isToday: false });
+    }
+
+    // Add actual days of the month
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(year, monthIndex, day);
+      const isToday = date.toDateString() === today.toDateString();
+
+      // Find the latest mood entry for this day
+      const startOfDay = new Date(year, monthIndex, day, 0, 0, 0, 0).getTime();
+      const endOfDay = new Date(year, monthIndex, day, 23, 59, 59, 999).getTime();
+
+      const dayEntries = this.moodState
+        .entries()
+        .filter((entry) => entry.timestamp >= startOfDay && entry.timestamp <= endOfDay);
+
+      const latestEntry = dayEntries.length > 0 ? dayEntries[dayEntries.length - 1] : null;
+
+      days.push({
+        date,
+        day,
+        isToday,
+        moodScore: latestEntry?.score,
+      });
+    }
+
+    return days;
+  });
+
+  // Mood counts for current month
+  protected moodCounts = computed(() => {
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    this.filteredEntries().forEach((entry) => {
+      counts[entry.score]++;
+    });
+    return counts;
+  });
+
+  prevMonth() {
+    this.currentMonth.update((date) => {
+      const newDate = new Date(date);
+      newDate.setMonth(newDate.getMonth() - 1);
+      return newDate;
+    });
+  }
+
+  nextMonth() {
+    this.currentMonth.update((date) => {
+      const newDate = new Date(date);
+      newDate.setMonth(newDate.getMonth() + 1);
+      return newDate;
+    });
+  }
+
+  getCountPercentage(score: 1 | 2 | 3 | 4 | 5): number {
+    const counts = this.moodCounts();
+    const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+    if (total === 0) return 0;
+    return (counts[score] / total) * 100;
+  }
+
+  getMoodColor(score: 1 | 2 | 3 | 4 | 5): string {
+    return `${MOOD_SCALE[score].color}20`;
+  }
+
+  formatDate(timestamp: number): string {
+    const date = new Date(timestamp);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) {
+      return 'Today';
+    } else if (date.toDateString() === yesterday.toDateString()) {
+      return 'Yesterday';
+    } else {
+      return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+  }
+
+  formatTime(timestamp: number): string {
+    return new Date(timestamp).toLocaleTimeString(undefined, {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  deleteEntry(id: string) {
+    if (confirm('Delete this mood entry?')) {
+      this.moodState.deleteMood(id);
+    }
+  }
 }

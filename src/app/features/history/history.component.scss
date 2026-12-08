@@ -1,1 +1,256 @@
-h1 { margin-top: 2rem; margin-bottom: 1rem; }
+.history-view {
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+}
+
+.header {
+  margin-bottom: 1.5rem;
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+}
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+
+  .month-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+
+  .nav-btn {
+    background: var(--bg-secondary);
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-primary);
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(var(--accent-rgb), 0.1); // Subtle accent on hover
+      color: var(--accent);
+    }
+
+    &:active {
+      transform: scale(0.9);
+    }
+  }
+}
+
+.calendar {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+
+    .weekday {
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+  }
+
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+
+    .day {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      position: relative;
+      gap: 2px;
+
+      &.empty {
+        visibility: hidden;
+      }
+
+      &.today {
+        background: var(--border-color);
+      }
+
+      .day-number {
+        font-size: 0.85rem;
+        font-weight: 500;
+      }
+
+      .mood-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+    }
+  }
+}
+
+.mood-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+
+  .count-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .count-emoji {
+      font-size: 1.5rem;
+      width: 32px;
+      flex-shrink: 0;
+    }
+
+    .count-bar-container {
+      flex: 1;
+      height: 8px;
+      background: var(--border-color);
+      border-radius: 4px;
+      overflow: hidden;
+
+      .count-bar {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.3s ease;
+      }
+    }
+
+    .count-number {
+      font-size: 0.9rem;
+      font-weight: 600;
+      min-width: 24px;
+      text-align: right;
+    }
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--text-secondary);
+
+  .emoji-large {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  p {
+    margin: 0.25rem 0;
+  }
+}
+
+.mood-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mood-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  transition: background 0.2s ease;
+
+  &:active {
+    background: var(--border-color);
+  }
+}
+
+.mood-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.emoji {
+  font-size: 1.75rem;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  .date {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .time {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .note {
+    margin-top: 0.25rem;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.delete-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: var(--border-color);
+    color: var(--mood-1);
+  }
+
+  &:active {
+    transform: scale(0.9);
+  }
+}
