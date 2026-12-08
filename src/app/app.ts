@@ -1,12 +1,20 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { MoodState } from './core/data/mood.state';
+import { BottomNavComponent } from './shared/botom-nav/bottom-nav.component';
+
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, BottomNavComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
 export class App {
-  protected readonly title = signal('my_mood');
+  private moodState = inject(MoodState);
+
+  ngOnInit() {
+    // Load data from IndexedDB when the app starts
+    this.moodState.load();
+  }
 }

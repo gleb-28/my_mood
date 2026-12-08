@@ -1,4 +1,6 @@
-@import "_variables"
+@use "_variables";
+@use 'material-icons/iconfont/material-icons.css';
+
 
 // 1. Minimal Reset
 *, *::before, *::after {
@@ -29,4 +31,31 @@ body {
   max-width: 600px; // Keep content narrow and readable on large phones/tablets
   margin: 0 auto;
   padding: 0 1rem;
+}
+
+.app-container {
+  width: 100%;
+  max-width: 800px; // Keep content narrow and readable on large phones/tablets
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  color: inherit;
+}
+
+.emoji-large.material-icons {
+  font-size: 3rem;
 }
