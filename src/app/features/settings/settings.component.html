@@ -1,1 +1,83 @@
-<div class="container"><h1>Settings</h1><p>App preferences will live here.</p></div>
+<div class="container settings-view">
+  <header class="header">
+    <h1>Settings</h1>
+  </header>
+
+  <!-- Data Management Section -->
+  <section class="settings-section">
+    <h2 class="section-title">Data Management</h2>
+
+    <div class="setting-item">
+      <div class="setting-info">
+        <h3>Export Data</h3>
+        <p>Download all your mood entries as a JSON file</p>
+      </div>
+      <button class="btn btn-primary" (click)="exportData()">
+        <span class="material-icons">download</span>
+        Export
+      </button>
+    </div>
+
+    <div class="setting-item">
+      <div class="setting-info">
+        <h3>Import Data</h3>
+        <p>Restore from a previously exported JSON file</p>
+      </div>
+      <label class="btn btn-primary">
+        <span class="material-icons">upload</span>
+        Import
+        <input type="file" accept=".json" (change)="importData($event)" hidden />
+      </label>
+    </div>
+
+    <div class="setting-item danger-zone">
+      <div class="setting-info">
+        <h3>Clear All Data</h3>
+        <p>Permanently delete all mood entries from this device</p>
+      </div>
+      <button class="btn btn-danger" (click)="clearData()">
+        <span class="material-icons">delete_forever</span>
+        Clear
+      </button>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section class="settings-section">
+    <h2 class="section-title">About</h2>
+
+    <div class="about-content">
+      <div class="about-item">
+        <span class="label">Version</span>
+        <span class="value">1.0.0</span>
+      </div>
+      <div class="about-item">
+        <span class="label">Total Entries</span>
+        <span class="value">{{ entryCount }}</span>
+      </div>
+    </div>
+
+    <div class="privacy-note">
+      <span class="material-icons">shield</span>
+
+      <div>
+        <h4>Privacy First</h4>
+        <p>
+          All your data is stored locally on this device. Nothing is sent to any server. You own
+          your data completely.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feedback Message -->
+  @if (feedback()) {
+    <div
+      class="feedback"
+      [class.success]="feedbackType() === 'success'"
+      [class.error]="feedbackType() === 'error'"
+    >
+      {{ feedback() }}
+    </div>
+  }
+</div>
