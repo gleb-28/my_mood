@@ -16,7 +16,6 @@
   </div>
 
   <!-- Calendar Grid -->
-  <!-- Calendar Grid -->
   <div class="calendar">
     <div class="weekdays">
       @for (day of weekdays; track day) {
@@ -64,6 +63,9 @@
       }
     </div>
   }
+
+  <!-- Graph -->
+  <app-mood-graph [entries]="moodState.entries()" [currentMonth]="currentMonth()"></app-mood-graph>
 
   <!-- Entries List -->
   @if (filteredEntries().length === 0) {

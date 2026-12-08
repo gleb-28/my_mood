@@ -10,7 +10,7 @@ import { MOOD_SCALE, MoodEntry } from '../../../core/data/mood.model';
   templateUrl: './day-entry-modal.html',
   styleUrl: './day-entry-modal.scss',
 })
-export class DayEntryModal {
+export class DayEntryModalComponent {
   private moodState = inject(MoodState);
 
   selectedDate = input.required<Date>();

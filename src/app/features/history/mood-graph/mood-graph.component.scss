@@ -1,0 +1,92 @@
+.graph-container {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+
+  .graph-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+
+    h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .avg-score {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+  }
+
+  .empty-graph {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: var(--text-secondary);
+
+    .material-icons {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+      opacity: 0.5;
+    }
+
+    p {
+      font-size: 0.9rem;
+      margin: 0;
+    }
+  }
+
+  .chart-wrapper {
+    width: 100%;
+    height: 220px;
+  }
+}
+
+:host ::ng-deep {
+  .ct-grid {
+    stroke: var(--border-color);
+    stroke-dasharray: 4px;
+    opacity: 0.6;
+  }
+
+  .ct-label {
+    color: var(--text-secondary);
+    fill: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+
+  /* Make X-axis labels slightly smaller to prevent overlap */
+  .ct-labels span:nth-child(odd) {
+    /* Targets X-axis labels in Chartist */
+    font-size: 0.8rem;
+  }
+
+  .ct-series-a .ct-line {
+    stroke: var(--accent);
+    stroke-width: 2.5px;
+    fill: none;
+  }
+
+  .ct-series-a .ct-area {
+    fill: var(--accent);
+    opacity: 0.1;
+  }
+
+  .ct-series-a .ct-point {
+    stroke: var(--accent);
+    stroke-width: 10px;
+    stroke-linecap: round;
+    cursor: pointer;
+    transition: stroke-width 0.15s ease;
+  }
+
+  .ct-series-a .ct-point:hover {
+    stroke-width: 14px;
+  }
+}

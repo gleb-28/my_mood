@@ -1,0 +1,19 @@
+<div class="graph-container">
+  <div class="graph-header">
+    <h3>Mood Graph</h3>
+    @if (averageScore() > 0) {
+      <span class="avg-score" [style.color]="getAverageColor()">
+        Avg: {{ averageScore() | number: '1.1-1' }}
+      </span>
+    }
+  </div>
+
+  @if (graphPoints().length === 0) {
+    <div class="empty-graph">
+      <span class="material-icons">show_chart</span>
+      <p>No data for this month</p>
+    </div>
+  } @else {
+    <div class="chart-wrapper" #chartContainer></div>
+  }
+</div>

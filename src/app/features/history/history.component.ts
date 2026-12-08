@@ -2,7 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MoodState } from '../../core/data/mood.state';
 import { MOOD_SCALE, MoodEntry } from '../../core/data/mood.model';
-import { DayEntryModal } from './day-entry-modal/day-entry-modal';
+import { DayEntryModalComponent } from './day-entry-modal/day-entry-modal';
+import { MoodGraphComponent } from './mood-graph/mood-graph.component';
 
 interface CalendarDay {
   date: Date | null;
@@ -14,12 +15,12 @@ interface CalendarDay {
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [DatePipe, DayEntryModal],
+  imports: [DatePipe, DayEntryModalComponent, MoodGraphComponent],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
 export class HistoryComponent {
-  private moodState = inject(MoodState);
+  protected moodState = inject(MoodState);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
