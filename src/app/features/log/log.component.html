@@ -1,25 +1,50 @@
- <div class="container log-view">
-      <header class="header">
-        <h1>How are you?</h1>
-        <p class="date">{{ today | date:'fullDate' }}</p>
-      </header>
+<div class="container log-view">
+  <header class="header">
+    <h1>How are you?</h1>
+    <p class="date">{{ today | date: 'fullDate' }}</p>
+  </header>
 
-      <!-- Show today's logged mood if it exists -->
-      @if (todayEntry; as entry) {
-        <div class="current-mood">
-          <span class="emoji-large">{{ MOOD_SCALE[entry.score].emoji }}</span>
-          <p>You're feeling <strong>{{ MOOD_SCALE[entry.score].label }}</strong> today.</p>
+  <!-- Today's Entry View (shown if already logged) -->
+  @if (todayEntry(); as entry) {
+    <div class="today-entry">
+      <div class="today-header">
+        <div class="today-label">
+          <span class="material-icons">check_circle</span>
+          <span>Today's Mood</span>
         </div>
-      }
+        <button
+          class="edit-btn"
+          (click)="toggleEdit()"
+          [attr.aria-label]="isEditing() ? 'Cancel edit' : 'Edit mood'"
+        >
+          <span class="material-icons">{{ isEditing() ? 'close' : 'edit' }}</span>
+        </button>
+      </div>
 
-      <!-- The 5-Point Emoji Scale -->
+      <div class="today-content">
+        <span class="emoji-large">{{ MOOD_SCALE[entry.score].emoji }}</span>
+        <div class="today-info">
+          <strong>{{ MOOD_SCALE[entry.score].label }}</strong>
+          <span class="today-time">Logged at {{ formatTime(entry.timestamp) }}</span>
+        </div>
+      </div>
+
+      @if (entry.note) {
+        <p class="today-note">{{ entry.note }}</p>
+      }
+    </div>
+  }
+
+  <!-- Mood Selection Form (shown when no entry or editing) -->
+  @if (!todayEntry() || isEditing()) {
+    <div class="mood-form">
       <div class="mood-scale">
         @for (score of scores; track score) {
           <button
             class="mood-btn"
-            [class.selected]="todayEntry?.score === score"
+            [class.selected]="selectedScore() === score"
             [style.--mood-color]="MOOD_SCALE[score].color"
-            (click)="logMood(score)"
+            (click)="selectMood(score)"
             [attr.aria-label]="MOOD_SCALE[score].label"
           >
             <span class="emoji">{{ MOOD_SCALE[score].emoji }}</span>
@@ -27,7 +52,6 @@
         }
       </div>
 
-      <!-- Optional Note -->
       <div class="note-section">
         <textarea
           placeholder="Add a short note (optional)..."
@@ -36,4 +60,19 @@
           rows="2"
         ></textarea>
       </div>
+
+      <button class="submit-btn" [disabled]="!selectedScore() || isSaving()" (click)="submitMood()">
+        @if (isSaving()) {
+          <span class="material-icons spinning">progress_activity</span>
+          <span>Saving...</span>
+        } @else if (todayEntry()) {
+          <span class="material-icons">edit</span>
+          <span>Update Mood</span>
+        } @else {
+          <span class="material-icons">save</span>
+          <span>Save Mood</span>
+        }
+      </button>
     </div>
+  }
+</div>

@@ -4,7 +4,7 @@
   align-items: center;
   padding-top: 2rem;
   padding-bottom: 2rem;
-  gap: 2rem;
+  gap: 1.5rem;
 }
 
 .header {
@@ -23,33 +23,112 @@
   }
 }
 
-.current-mood {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1.5rem;
+.today-entry {
+  width: 100%;
+  max-width: 400px;
+  padding: 1.25rem;
   background: var(--bg-secondary);
   border-radius: 16px;
-  width: 100%;
-  max-width: 300px;
+  border-left: 4px solid var(--accent);
 
-  .emoji-large {
-    font-size: 3rem;
+  .today-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
   }
 
-  p {
-    font-size: 1rem;
+  .today-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+
+    .material-icons {
+      font-size: 18px;
+    }
+  }
+
+  .edit-btn {
+    background: transparent;
+    border: none;
     color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+
+    .material-icons {
+      font-size: 20px;
+    }
+
+    &:hover {
+      background: var(--border-color);
+      color: var(--accent);
+    }
+
+    &:active {
+      transform: scale(0.9);
+    }
   }
+
+  .today-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+
+    .emoji-large {
+      font-size: 2.5rem;
+    }
+
+    .today-info {
+      display: flex;
+      flex-direction: column;
+
+      strong {
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+
+      .today-time {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+      }
+    }
+  }
+
+  .today-note {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    padding: 0.75rem;
+    background: var(--bg-primary);
+    border-radius: 8px;
+    margin-top: 0.75rem;
+    line-height: 1.5;
+  }
+}
+
+.mood-form {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  animation: fadeIn 0.3s ease;
 }
 
 .mood-scale {
   display: flex;
   justify-content: space-between;
-  width: 100%;
-  max-width: 400px;
-  padding: 0 1rem;
+  padding: 0 0.5rem;
 }
 
 .mood-btn {
@@ -64,7 +143,6 @@
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
-  // Use the CSS variable passed from the template for the glow/border
   --mood-color: transparent;
 
   .emoji {
@@ -81,8 +159,8 @@
   }
 
   &.selected {
-    border-color: var(--accent); // Use accent for selected border
-    background: rgba(var(--accent-rgb), 0.1); // Subtle accent background
+    border-color: var(--mood-color);
+    background: color-mix(in srgb, var(--mood-color) 10%, transparent);
 
     .emoji {
       transform: scale(1.1);
@@ -91,9 +169,6 @@
 }
 
 .note-section {
-  width: 100%;
-  max-width: 400px;
-
   textarea {
     width: 100%;
     padding: 1rem;
@@ -112,8 +187,66 @@
     }
 
     &:focus {
-      border-color: var(--accent); // Accent color on focus
-      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1); // Subtle glow
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
     }
+  }
+}
+
+.submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 1rem;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .material-icons {
+    font-size: 20px;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .spinning {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }

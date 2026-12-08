@@ -74,14 +74,14 @@ export class SettingsComponent {
         return;
       }
 
-      // Clear existing data and import new
-      for (const entry of this.moodState.entries()) {
+      // Clear existing data
+      const existingEntries = [...this.moodState.entries()];
+      for (const entry of existingEntries) {
         await this.moodState.deleteMood(entry.id);
       }
 
-      for (const entry of data.entries) {
-        await this.moodState.logMood(entry.score, entry.note);
-      }
+      // Import all entries at once (preserves original timestamps)
+      await this.moodState.importEntries(data.entries);
 
       this.showFeedback(`Imported ${data.entries.length} entries successfully!`, 'success');
     } catch (error) {
