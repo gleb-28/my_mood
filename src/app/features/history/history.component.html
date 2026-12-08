@@ -3,6 +3,11 @@
     <h1>history</h1>
   </header>
 
+  <div class="section-header">
+    <span class="material-icons">calendar_month</span>
+    <h2>Calendar</h2>
+  </div>
+
   <!-- Month Navigation -->
   <div class="month-nav">
     <button class="nav-btn" (click)="prevMonth()" aria-label="Previous month">
@@ -47,6 +52,11 @@
 
   <!-- Mood Counts -->
   @if (filteredEntries().length > 0) {
+    <div class="section-header">
+      <span class="material-icons">pie_chart</span>
+      <h2>Count</h2>
+    </div>
+
     <div class="mood-counts">
       @for (score of scores; track score) {
         <div class="count-item">
@@ -68,6 +78,11 @@
 
   <!-- Graph -->
   <app-mood-graph [entries]="moodState.entries()" [currentMonth]="currentMonth()"></app-mood-graph>
+
+  <div class="section-header">
+    <span class="material-icons">list_alt</span>
+    <h2>Log</h2>
+  </div>
 
   <!-- Entries List -->
   @if (filteredEntries().length === 0) {

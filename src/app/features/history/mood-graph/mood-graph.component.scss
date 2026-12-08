@@ -10,10 +10,24 @@
     justify-content: space-between;
     margin-bottom: 1rem;
 
-    h3 {
-      font-size: 1rem;
-      font-weight: 600;
-      margin: 0;
+    .section-header-inline {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      .material-icons {
+        font-size: 1.25rem;
+        color: var(--accent);
+      }
+
+      h3 {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-secondary);
+        margin: 0;
+      }
     }
 
     .avg-score {

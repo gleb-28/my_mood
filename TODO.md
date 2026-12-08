@@ -14,13 +14,15 @@
 ## Backlog
 
 - [] fresh design
-- [] neat subtitles for calendar, mood count, graph, log
 - [] add tags?
 - [] refactor history page
 - [] add week, year view to history page
 - [] short import paths
 - [] reuse scss classes
 - [] change pages animation
+- [] docker compose
+- [] readme
+- [] lazy loading log enries
 
 ### P1 — critical
 
@@ -34,3 +36,4 @@
 - [x] see and log entry pressing on calendar day
 - [x] add graph to history page
 - [x] change emojis to custom colorful icons
+- [x] neat subtitles for calendar, mood count, graph, log
