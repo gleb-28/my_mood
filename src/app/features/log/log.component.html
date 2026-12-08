@@ -22,7 +22,12 @@
       </div>
 
       <div class="today-content">
-        <span class="emoji-large">{{ MOOD_SCALE[entry.score].emoji }}</span>
+        <span
+          class="material-icons mood-icon emoji-large"
+          [style.color]="MOOD_SCALE[entry.score].color"
+        >
+          {{ MOOD_SCALE[entry.score].icon }}
+        </span>
         <div class="today-info">
           <strong>{{ MOOD_SCALE[entry.score].label }}</strong>
           <span class="today-time">Logged at {{ formatTime(entry.timestamp) }}</span>
@@ -47,7 +52,9 @@
             (click)="selectMood(score)"
             [attr.aria-label]="MOOD_SCALE[score].label"
           >
-            <span class="emoji">{{ MOOD_SCALE[score].emoji }}</span>
+            <span class="material-icons mood-icon" [style.color]="MOOD_SCALE[score].color">
+              {{ MOOD_SCALE[score].icon }}
+            </span>
           </button>
         }
       </div>

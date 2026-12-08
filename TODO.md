@@ -13,7 +13,6 @@
 
 ## Backlog
 
-- [] change emojis to custom colorful icons
 - [] fresh design
 - [] neat subtitles for calendar, mood count, graph, log
 - [] add tags?
@@ -21,6 +20,7 @@
 - [] add week, year view to history page
 - [] short import paths
 - [] reuse scss classes
+- [] change pages animation
 
 ### P1 — critical
 
@@ -33,3 +33,4 @@
 - [x] submit button for today log entry and view of today entry. also user log only one entry for each day
 - [x] see and log entry pressing on calendar day
 - [x] add graph to history page
+- [x] change emojis to custom colorful icons

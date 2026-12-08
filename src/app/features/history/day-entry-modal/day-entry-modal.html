@@ -11,7 +11,9 @@
       <!-- View/Edit Mode -->
       <div class="entry-view">
         <div class="entry-display">
-          <span class="emoji-large">{{ MOOD_SCALE[entry.score].emoji }}</span>
+          <span class="material-icons mood-icon" [style.color]="MOOD_SCALE[entry.score].color">
+            {{ MOOD_SCALE[entry.score].icon }}
+          </span>
           <div class="entry-info">
             <strong>{{ MOOD_SCALE[entry.score].label }}</strong>
           </div>
@@ -31,7 +33,12 @@
                   [style.--mood-color]="MOOD_SCALE[score].color"
                   (click)="selectMood(score)"
                 >
-                  <span class="emoji">{{ MOOD_SCALE[score].emoji }}</span>
+                  <span
+                    class="material-icons mood-icon"
+                    [style.color]="MOOD_SCALE[entry.score].color"
+                  >
+                    {{ MOOD_SCALE[entry.score].icon }}
+                  </span>
                 </button>
               }
             </div>
@@ -85,7 +92,9 @@
               [style.--mood-color]="MOOD_SCALE[score].color"
               (click)="selectMood(score)"
             >
-              <span class="emoji">{{ MOOD_SCALE[score].emoji }}</span>
+              <span class="material-icons mood-icon" [style.color]="MOOD_SCALE[score].color">
+                {{ MOOD_SCALE[score].icon }}
+              </span>
             </button>
           }
         </div>

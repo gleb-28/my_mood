@@ -50,7 +50,9 @@
     <div class="mood-counts">
       @for (score of scores; track score) {
         <div class="count-item">
-          <span class="count-emoji">{{ MOOD_SCALE[score].emoji }}</span>
+          <span class="material-icons count-icon" [style.color]="MOOD_SCALE[score].color">
+            {{ MOOD_SCALE[score].icon }}
+          </span>
           <div class="count-bar-container">
             <div
               class="count-bar"
@@ -79,8 +81,8 @@
       @for (entry of filteredEntries(); track entry.id) {
         <li class="mood-item">
           <div class="mood-info">
-            <span class="emoji" [style.background]="getMoodColor(entry.score)">
-              {{ MOOD_SCALE[entry.score].emoji }}
+            <span class="material-icons mood-icon" [style.color]="MOOD_SCALE[entry.score].color">
+              {{ MOOD_SCALE[entry.score].icon }}
             </span>
             <div class="details">
               <span class="date">{{ formatDate(entry.timestamp) }}</span>

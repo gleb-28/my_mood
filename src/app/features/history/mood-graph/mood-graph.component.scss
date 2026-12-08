@@ -89,4 +89,10 @@
   .ct-series-a .ct-point:hover {
     stroke-width: 14px;
   }
+
+  .ct-labels .ct-vertical .ct-label {
+    font-family: 'Material Icons';
+    font-size: 1.2rem;
+    fill: var(--text-secondary);
+  }
 }

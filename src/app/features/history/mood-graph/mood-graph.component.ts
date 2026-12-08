@@ -162,7 +162,7 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
           ticks: [1, 2, 3, 4, 5],
           labelInterpolationFnc: (value: number) => {
             if (value >= 1 && value <= 5) {
-              return MOOD_SCALE[value as 1 | 2 | 3 | 4 | 5].emoji;
+              return MOOD_SCALE[value as 1 | 2 | 3 | 4 | 5].icon;
             }
             return null;
           },
