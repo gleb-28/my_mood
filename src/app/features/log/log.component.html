@@ -1,1 +1,39 @@
-<div class="container"><h1>Log Mood</h1><p>This is where the 5 emojis will go.</p></div>
+ <div class="container log-view">
+      <header class="header">
+        <h1>How are you?</h1>
+        <p class="date">{{ today | date:'fullDate' }}</p>
+      </header>
+
+      <!-- Show today's logged mood if it exists -->
+      @if (todayEntry; as entry) {
+        <div class="current-mood">
+          <span class="emoji-large">{{ MOOD_SCALE[entry.score].emoji }}</span>
+          <p>You're feeling <strong>{{ MOOD_SCALE[entry.score].label }}</strong> today.</p>
+        </div>
+      }
+
+      <!-- The 5-Point Emoji Scale -->
+      <div class="mood-scale">
+        @for (score of scores; track score) {
+          <button
+            class="mood-btn"
+            [class.selected]="todayEntry?.score === score"
+            [style.--mood-color]="MOOD_SCALE[score].color"
+            (click)="logMood(score)"
+            [attr.aria-label]="MOOD_SCALE[score].label"
+          >
+            <span class="emoji">{{ MOOD_SCALE[score].emoji }}</span>
+          </button>
+        }
+      </div>
+
+      <!-- Optional Note -->
+      <div class="note-section">
+        <textarea
+          placeholder="Add a short note (optional)..."
+          [ngModel]="note()"
+          (ngModelChange)="note.set($event)"
+          rows="2"
+        ></textarea>
+      </div>
+    </div>
