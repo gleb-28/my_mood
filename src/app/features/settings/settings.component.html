@@ -9,6 +9,18 @@
 
     <div class="setting-item">
       <div class="setting-info">
+        <h3>Import Data</h3>
+        <p>Restore from a previously exported JSON file</p>
+      </div>
+      <label class="btn btn-secondary">
+        <span class="material-icons">upload</span>
+        Import
+        <input type="file" accept=".json" (change)="importData($event)" hidden />
+      </label>
+    </div>
+
+    <div class="setting-item">
+      <div class="setting-info">
         <h3>Export Data</h3>
         <p>Download all your mood entries as a JSON file</p>
       </div>
@@ -16,18 +28,6 @@
         <span class="material-icons">download</span>
         Export
       </button>
-    </div>
-
-    <div class="setting-item">
-      <div class="setting-info">
-        <h3>Import Data</h3>
-        <p>Restore from a previously exported JSON file</p>
-      </div>
-      <label class="btn btn-primary">
-        <span class="material-icons">upload</span>
-        Import
-        <input type="file" accept=".json" (change)="importData($event)" hidden />
-      </label>
     </div>
 
     <div class="setting-item danger-zone">

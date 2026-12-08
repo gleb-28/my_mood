@@ -72,11 +72,26 @@
   white-space: nowrap;
 
   &.btn-primary {
-    background: var(--accent); // Use accent color
+    background: var(--accent);
     color: white;
 
     &:hover {
       background: var(--accent-hover);
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+
+  &.btn-secondary {
+    background: var(--bg-primary);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+
+    &:hover {
+      background: var(--accent-hover);
+      color: var(--bg-primary);
     }
 
     &:active {
