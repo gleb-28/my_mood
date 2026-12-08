@@ -44,7 +44,7 @@ export class MoodState {
       entry = {
         ...existing,
         score,
-        note,
+        note: note?.trim(),
         timestamp: Date.now(), // Update timestamp to reflect the change
       };
 
