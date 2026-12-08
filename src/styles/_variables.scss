@@ -1,10 +1,10 @@
 // Mood Colors
 :root {
-  --mood-1: #972828; // Dark Red
-  --mood-2: #E45742; // Red
-  --mood-3: #39B1D1; // Blue
-  --mood-4: #9AD872; // Light Green
-  --mood-5: #4ADD82; // Green
+  --mood-1: #972828; // Dark Red(Terrible)
+  --mood-2: #E45742; // Red(Bad)
+  --mood-3: #39B1D1; // Blue(Okay)
+  --mood-4: #9AD872; // Light Green(Good)
+  --mood-5: #4ADD82; // Green(Great)
 
   // Theme (Light Mode Default)
   --bg-primary: #ffffff;
@@ -12,6 +12,7 @@
   --text-primary: #1a1a1a;
   --text-secondary: #666666;
   --border-color: #e8e8e8;
+  --nav-bg: rgba(255, 255, 255, 0.9); // Frosted glass effect
 }
 
 // Dark Mode
@@ -22,5 +23,6 @@
     --text-primary: #e0e0e0;
     --text-secondary: #a0a0a0;
     --border-color: #333333;
+    --nav-bg: rgba(18, 18, 18, 0.9);
   }
 }
