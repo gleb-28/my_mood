@@ -8,7 +8,7 @@
 }
 
 .header {
-  text-align: center;
+  width: 100%;
 
   h1 {
     font-size: 1.75rem;
@@ -21,11 +21,12 @@
     font-size: 0.9rem;
     text-transform: capitalize;
   }
+
+  margin-bottom: 1.5rem;
 }
 
 .today-entry {
   width: 100%;
-  max-width: 400px;
   padding: 1.25rem;
   background: var(--bg-secondary);
   border-radius: 16px;
@@ -118,7 +119,6 @@
 
 .mood-form {
   width: 100%;
-  max-width: 400px;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
