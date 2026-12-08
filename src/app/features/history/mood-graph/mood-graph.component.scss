@@ -104,8 +104,8 @@
     stroke-width: 14px;
   }
 
-  .ct-labels .ct-vertical .ct-label {
-    font-family: 'Material Icons';
+  .ct-label.ct-vertical.ct-start {
+    font-family: 'Material Icons' !important;
     font-size: 1.2rem;
     fill: var(--text-secondary);
   }

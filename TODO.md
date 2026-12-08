@@ -23,6 +23,7 @@
 - [] readme
 - [] lazy loading log enries
 - [] env file
+- [] install google font manually
 
 ### P1 — critical
 

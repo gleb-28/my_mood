@@ -1,5 +1,4 @@
 @use '_variables';
-@use 'material-icons/iconfont/material-icons.css';
 @use 'chartist/dist/index.css';
 
 // 1. Minimal Reset
@@ -43,6 +42,15 @@ body {
   max-width: 800px; // Keep content narrow and readable on large phones/tablets
   margin: 0 auto;
   padding: 0 1rem;
+}
+
+@font-face {
+  font-family: 'Material Icons';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  /* This path is relative to the compiled CSS file in the dist folder */
+  src: url('../../public/fonts/material-icons.woff2') format('woff2');
 }
 
 .material-icons {
