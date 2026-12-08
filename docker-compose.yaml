@@ -1,0 +1,17 @@
+name: my_mood
+services:
+  # --- FRONTEND (Angular PWA) ---
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: my_mood-frontend
+    restart: unless-stopped
+    ports:
+      - '8880:80' # Map host port 8880 to container port 80
+    networks:
+      - my_mood-net
+
+networks:
+  my_mood-net:
+    driver: bridge

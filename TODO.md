@@ -20,9 +20,9 @@
 - [] short import paths
 - [] reuse scss classes
 - [] change pages animation
-- [] docker compose
 - [] readme
 - [] lazy loading log enries
+- [] env file
 
 ### P1 — critical
 
@@ -37,3 +37,4 @@
 - [x] add graph to history page
 - [x] change emojis to custom colorful icons
 - [x] neat subtitles for calendar, mood count, graph, log
+- [x] docker compose
