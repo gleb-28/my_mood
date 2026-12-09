@@ -2,7 +2,8 @@ export type MoodScore = 1 | 2 | 3 | 4 | 5;
 
 export interface MoodEntry {
   id: string; // UUID
-  timestamp: number; // Unix epoch in milliseconds
+  timestamp: number; // The day this entry represents (start of day 00:00:00)
+  loggedAt?: number; // When the entry was actually saved/created
   score: MoodScore;
   note?: string; // Optional short text
 }

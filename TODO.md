@@ -22,15 +22,12 @@
 - [] readme
 - [] lazy loading log enries
 - [] env file
-- [] graph colorful dots and line depended on mood color
 - [] also add percent in mood count
 - [] if u press on month u can see full month list to slide(but only for months with entries)
 - [] daylio compatible data model?
 - [] add subpages to history: week, month, year
 
 ### P1 — critical
-
-- [] add to model also logged timestamp and if it logged on different day do not show time, show full date when it was logged(now it shows 12:00)
 
 ### P2 — soon
 
@@ -41,6 +38,7 @@
 
 - [] crypto.randomUUID() polyfill for http hosting
 - [] localization
+- [] graph colorful dots and line depended on mood color
 
 ## Done
 
@@ -54,3 +52,4 @@
 - [x] graph enhancements: smooth line, make icons colored also and marging left them so they aligned with mood count icons, graph labels should auto hide when there is a lot of them
 - [x] add pages animation
 - [x] no-select, no zoom for mobiles
+- [x] add to model also logged timestamp and if it logged on different day do not show time, show full date when it was logged(now it shows 12:00)

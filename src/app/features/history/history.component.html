@@ -100,8 +100,11 @@
               {{ MOOD_SCALE[entry.score].icon }}
             </span>
             <div class="details">
+              <!-- The date the mood belongs to -->
               <span class="date">{{ formatDate(entry.timestamp) }}</span>
-              <span class="time">{{ formatTime(entry.timestamp) }}</span>
+              <!-- The time/date it was actually logged -->
+              <span class="time">Logged at {{ entry | loggedAt }}</span>
+
               @if (entry.note) {
                 <p class="note selectable">{{ entry.note }}</p>
               }

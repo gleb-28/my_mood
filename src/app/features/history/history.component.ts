@@ -4,6 +4,7 @@ import { MoodState } from '../../core/data/mood.state';
 import { MOOD_SCALE, MoodEntry, MoodScore } from '../../core/data/mood.model';
 import { DayEntryModalComponent } from './day-entry-modal/day-entry-modal';
 import { MoodGraphComponent } from './mood-graph/mood-graph.component';
+import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
 
 interface CalendarDay {
   date: Date | null;
@@ -15,7 +16,7 @@ interface CalendarDay {
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [DatePipe, DayEntryModalComponent, MoodGraphComponent],
+  imports: [DatePipe, DayEntryModalComponent, MoodGraphComponent, LoggedAtPipe],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
@@ -29,7 +30,7 @@ export class HistoryComponent {
   // Current month being viewed
   protected currentMonth = signal(new Date());
 
-  // Entries filtered by current month
+  // Entries filtered by current month and sorted by loggedAt
   protected filteredEntries = computed(() => {
     const month = this.currentMonth();
     const startOfMonth = new Date(month.getFullYear(), month.getMonth(), 1).getTime();
@@ -43,9 +44,17 @@ export class HistoryComponent {
       999,
     ).getTime();
 
-    return this.moodState
-      .entries()
-      .filter((entry) => entry.timestamp >= startOfMonth && entry.timestamp <= endOfMonth);
+    return (
+      this.moodState
+        .entries()
+        .filter((entry) => entry.timestamp >= startOfMonth && entry.timestamp <= endOfMonth)
+        // Sort here: Newest loggedAt first, falling back to timestamp
+        .sort((a, b) => {
+          const timestampA = a.loggedAt ?? a.timestamp;
+          const timestampB = b.loggedAt ?? b.timestamp;
+          return b.timestamp - a.timestamp;
+        })
+    );
   });
 
   // Calendar grid for current month

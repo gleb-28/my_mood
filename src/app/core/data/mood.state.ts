@@ -24,8 +24,13 @@ export class MoodState {
     this._isLoading.set(true);
     this._error.set(null);
     try {
-      const data = await this.repo.getAll();
-      this._entries.set(data);
+      const raw = await this.repo.getAll();
+      // Normalize: backfill loggedAt for old entries that don't have it
+      const normalized = raw.map((e) => ({
+        ...e,
+        loggedAt: e.loggedAt ?? e.timestamp,
+      }));
+      this._entries.set(normalized);
     } catch (e) {
       this._error.set('Failed to load moods. Please try again.');
     } finally {
@@ -33,41 +38,39 @@ export class MoodState {
     }
   }
 
-  // Replaces logMood - handles both create and update for today's entry
   async saveTodayEntry(score: MoodScore, note?: string) {
+    const today = new Date();
+    const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+
     const existing = this.todayEntry();
 
-    let entry: MoodEntry;
-
     if (existing) {
-      // Update existing today's entry (keep same ID, update timestamp)
-      entry = {
+      // Update: preserve original timestamp (day key) and loggedAt (first save moment)
+      const entry: MoodEntry = {
         ...existing,
         score,
         note: note?.trim(),
-        timestamp: Date.now(), // Update timestamp to reflect the change
+        // timestamp and loggedAt intentionally NOT updated
       };
 
-      // Optimistic update
       this._entries.update((current) => current.map((e) => (e.id === entry.id ? entry : e)));
 
       try {
         await this.repo.update(entry);
       } catch (e) {
-        // Revert on failure
         this._entries.update((current) => current.map((e) => (e.id === entry.id ? existing : e)));
         this._error.set('Failed to update mood.');
       }
     } else {
       // Create new entry
-      entry = {
+      const entry: MoodEntry = {
         id: crypto.randomUUID(),
-        timestamp: Date.now(),
+        timestamp: startOfDay, // Day this mood belongs to
+        loggedAt: Date.now(), // Exact moment of save
         score,
-        note,
+        note: note?.trim(),
       };
 
-      // Optimistic update
       this._entries.update((current) => [entry, ...current]);
 
       try {
@@ -79,25 +82,20 @@ export class MoodState {
     }
   }
 
-  // Save entry for a specific date (not just today)
   async saveEntryForDate(date: Date, score: MoodScore, note?: string) {
     const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
     const endOfDay = startOfDay + 86400000;
 
-    // Check if entry already exists for this date
     const existing = this._entries().find(
       (e) => e.timestamp >= startOfDay && e.timestamp < endOfDay,
     );
 
-    let entry: MoodEntry;
-
     if (existing) {
-      // Update existing entry
-      entry = {
+      // Update: preserve original timestamp and loggedAt
+      const entry: MoodEntry = {
         ...existing,
         score,
-        note,
-        timestamp: existing.timestamp, // Keep original timestamp
+        note: note?.trim(),
       };
 
       this._entries.update((current) => current.map((e) => (e.id === entry.id ? entry : e)));
@@ -110,22 +108,18 @@ export class MoodState {
       }
     } else {
       // Create new entry
-      entry = {
+      const entry: MoodEntry = {
         id: crypto.randomUUID(),
-        timestamp: startOfDay + 12 * 3600000, // Noon on that day
+        timestamp: startOfDay, // Day this mood belongs to
+        loggedAt: Date.now(), // Exact moment of save
         score,
-        note,
+        note: note?.trim(),
       };
 
-      // Insert in correct sorted position (by timestamp descending)
-      this._entries.update((current) => {
-        const newEntries = [...current, entry];
-        // Sort by timestamp descending (newest first)
-        return newEntries.sort((a, b) => b.timestamp - a.timestamp);
-      });
+      this._entries.update((current) => [...current, entry]);
 
       try {
-        await this.repo.addWithTimestamp(entry);
+        await this.repo.add(entry);
       } catch (e) {
         this._entries.update((current) => current.filter((e) => e.id !== entry.id));
         this._error.set('Failed to save mood.');
@@ -144,18 +138,20 @@ export class MoodState {
   }
 
   async importEntries(entries: MoodEntry[]) {
-    // Optimistic update - add all entries to local state
-    this._entries.update((current) => [...entries, ...current]);
+    const normalized = entries.map((e) => ({
+      ...e,
+      loggedAt: e.loggedAt ?? e.timestamp,
+    }));
+
+    this._entries.update((current) => [...normalized, ...current]);
 
     try {
-      // Add each entry to the database
-      for (const entry of entries) {
+      for (const entry of normalized) {
         await this.repo.add(entry);
       }
     } catch (e) {
-      // Revert on failure
       this._entries.update((current) =>
-        current.filter((entry) => !entries.some((imported) => imported.id === entry.id)),
+        current.filter((entry) => !normalized.some((i) => i.id === entry.id)),
       );
       this._error.set('Failed to import entries.');
     }
