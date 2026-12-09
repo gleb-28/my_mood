@@ -19,7 +19,6 @@
 - [] refactor history page
 - [] short import paths
 - [] reuse scss classes
-- [] change pages animation
 - [] readme
 - [] lazy loading log enries
 - [] env file
@@ -54,3 +53,4 @@
 - [x] docker compose
 - [x] install google font manually
 - [x] graph enhancements: smooth line, make icons colored also and marging left them so they aligned with mood count icons, graph labels should auto hide when there is a lot of them
+- [x] add pages animation
