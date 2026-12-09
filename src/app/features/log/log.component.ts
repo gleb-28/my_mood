@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MOOD_SCALE } from '../../core/data/mood.model';
+import { MOOD_SCALE, MoodScore } from '../../core/data/mood.model';
 import { MoodState } from '../../core/data/mood.state';
 
 @Component({
@@ -17,7 +17,7 @@ export class LogComponent {
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
 
-  protected selectedScore = signal<1 | 2 | 3 | 4 | 5 | undefined>(undefined);
+  protected selectedScore = signal<MoodScore | undefined>(undefined);
   protected note = signal('');
   protected isSaving = signal(false);
   protected isEditing = signal(false);
@@ -39,7 +39,7 @@ export class LogComponent {
     return this.moodState.todayEntry();
   }
 
-  selectMood(score: 1 | 2 | 3 | 4 | 5) {
+  selectMood(score: MoodScore) {
     this.selectedScore.set(score);
   }
 

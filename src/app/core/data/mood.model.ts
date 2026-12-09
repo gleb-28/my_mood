@@ -1,7 +1,9 @@
+export type MoodScore = 1 | 2 | 3 | 4 | 5;
+
 export interface MoodEntry {
   id: string; // UUID
   timestamp: number; // Unix epoch in milliseconds
-  score: 1 | 2 | 3 | 4 | 5;
+  score: MoodScore;
   note?: string; // Optional short text
 }
 

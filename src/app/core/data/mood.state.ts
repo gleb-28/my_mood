@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MoodRepositoryProvider } from './mood.repository';
-import { MoodEntry } from './mood.model';
+import { MoodEntry, MoodScore } from './mood.model';
 
 @Injectable({ providedIn: 'root' })
 export class MoodState {
@@ -34,7 +34,7 @@ export class MoodState {
   }
 
   // Replaces logMood - handles both create and update for today's entry
-  async saveTodayEntry(score: 1 | 2 | 3 | 4 | 5, note?: string) {
+  async saveTodayEntry(score: MoodScore, note?: string) {
     const existing = this.todayEntry();
 
     let entry: MoodEntry;
@@ -80,7 +80,7 @@ export class MoodState {
   }
 
   // Save entry for a specific date (not just today)
-  async saveEntryForDate(date: Date, score: 1 | 2 | 3 | 4 | 5, note?: string) {
+  async saveEntryForDate(date: Date, score: MoodScore, note?: string) {
     const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
     const endOfDay = startOfDay + 86400000;
 

@@ -10,7 +10,7 @@ import {
   inject,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { MoodEntry, MOOD_SCALE } from '../../../core/data/mood.model';
+import { MoodEntry, MOOD_SCALE, MoodScore } from '../../../core/data/mood.model';
 import { lineChart } from 'chartist';
 
 interface GraphPoint {
@@ -164,9 +164,9 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
           showLabel: true,
           showGrid: true,
           ticks: [1, 2, 3, 4, 5],
-          labelInterpolationFnc: (value: number) => {
+          labelInterpolationFnc: (value: MoodScore) => {
             if (value >= 1 && value <= 5) {
-              return MOOD_SCALE[value as 1 | 2 | 3 | 4 | 5].icon;
+              return MOOD_SCALE[value].icon;
             }
             return null;
           },

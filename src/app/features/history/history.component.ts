@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MoodState } from '../../core/data/mood.state';
-import { MOOD_SCALE, MoodEntry } from '../../core/data/mood.model';
+import { MOOD_SCALE, MoodEntry, MoodScore } from '../../core/data/mood.model';
 import { DayEntryModalComponent } from './day-entry-modal/day-entry-modal';
 import { MoodGraphComponent } from './mood-graph/mood-graph.component';
 
@@ -9,7 +9,7 @@ interface CalendarDay {
   date: Date | null;
   day: number;
   isToday: boolean;
-  moodScore?: 1 | 2 | 3 | 4 | 5;
+  moodScore?: MoodScore;
 }
 
 @Component({
@@ -145,14 +145,14 @@ export class HistoryComponent {
     });
   }
 
-  getCountPercentage(score: 1 | 2 | 3 | 4 | 5): number {
+  getCountPercentage(score: MoodScore): number {
     const counts = this.moodCounts();
     const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
     if (total === 0) return 0;
     return (counts[score] / total) * 100;
   }
 
-  getMoodColor(score: 1 | 2 | 3 | 4 | 5): string {
+  getMoodColor(score: MoodScore): string {
     return `${MOOD_SCALE[score].color}20`;
   }
 
