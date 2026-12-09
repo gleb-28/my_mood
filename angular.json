@@ -51,7 +51,11 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles/styles.scss"]
+            "styles": [
+              "@fontsource/lato/400.css",
+              "@fontsource/lato/700.css",
+              "src/styles/styles.scss"
+            ]
           },
           "configurations": {
             "production": {

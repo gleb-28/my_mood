@@ -1,5 +1,5 @@
 @use '_variables';
-@use 'chartist/dist/index.css';
+@use 'chartist/dist/index.min.css';
 
 // 1. Minimal Reset
 *,
@@ -16,7 +16,7 @@ body {
   height: 100%;
   // Use system fonts for a native, lightweight feel
   font-family: 'Lato', sans-serif;
-  font-weight: 100;
+  font-weight: 400;
   font-style: normal;
   background-color: var(--bg-primary);
   color: var(--text-primary);

@@ -17,7 +17,7 @@
 
   .section-title {
     font-size: 0.85rem;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     color: var(--text-secondary);
     margin-bottom: 0.75rem;
@@ -46,7 +46,7 @@
 
     h3 {
       font-size: 1rem;
-      font-weight: 600;
+      font-weight: 700;
       margin-bottom: 0.25rem;
     }
 
@@ -66,7 +66,7 @@
   border: none;
   border-radius: 8px;
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
@@ -134,7 +134,7 @@
     }
 
     .value {
-      font-weight: 600;
+      font-weight: 700;
       font-size: 0.9rem;
     }
   }
@@ -156,7 +156,7 @@
 
   h4 {
     font-size: 0.95rem;
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 0.25rem;
   }
 
@@ -175,7 +175,7 @@
   padding: 0.75rem 1.5rem;
   border-radius: 8px;
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 400;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   animation: slideUp 0.3s ease;
   z-index: 1000;
