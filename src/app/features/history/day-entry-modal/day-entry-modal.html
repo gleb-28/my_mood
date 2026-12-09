@@ -33,11 +33,8 @@
                   [style.--mood-color]="MOOD_SCALE[score].color"
                   (click)="selectMood(score)"
                 >
-                  <span
-                    class="material-icons mood-icon"
-                    [style.color]="MOOD_SCALE[entry.score].color"
-                  >
-                    {{ MOOD_SCALE[entry.score].icon }}
+                  <span class="material-icons mood-icon" [style.color]="MOOD_SCALE[score].color">
+                    {{ MOOD_SCALE[score].icon }}
                   </span>
                 </button>
               }
