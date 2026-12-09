@@ -148,13 +148,17 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
         showArea: true,
         showPoint: true,
         fullWidth: true,
-        chartPadding: { top: 10, right: 20, bottom: 0, left: 0 },
-        lineSmooth: false,
+        chartPadding: { top: 0, right: 10, bottom: 0, left: 0 },
+        lineSmooth: true,
         axisX: {
           showLabel: true,
           showGrid: false,
-          // Use index to show first, middle, and last label of the actual data range
-          labelInterpolationFnc: (value: string) => value,
+          labelInterpolationFnc: (value: string, index: number) => {
+            const total = labels.length;
+            if (total <= 10) return value; // Show all if 10 or fewer days
+            if (total <= 20) return index % 2 === 0 ? value : null; // Every 2nd day
+            return index % 3 === 0 ? value : null; // Every 3rd day for busy months
+          },
         },
         axisY: {
           showLabel: true,
@@ -169,19 +173,6 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
         },
       },
     );
-
-    this.chart.on('draw', (data: any) => {
-      if (data.type === 'point') {
-        const idx = data.index;
-        const score = series[idx];
-        if (score !== null && score !== undefined) {
-          const color = MOOD_SCALE[score as 1 | 2 | 3 | 4 | 5].color;
-          data.element.attr({
-            style: `stroke: ${color}`,
-          });
-        }
-      }
-    });
   }
 
   getAverageColor(): string {

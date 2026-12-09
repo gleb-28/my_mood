@@ -14,23 +14,35 @@
 ## Backlog
 
 - [] fresh design
-- [] add tags?
+- [] add custom tag group and tags
+- [] add custom scale with custom scaling from 3 to 10
 - [] refactor history page
-- [] add week, year view to history page
 - [] short import paths
 - [] reuse scss classes
 - [] change pages animation
 - [] readme
 - [] lazy loading log enries
 - [] env file
-- [] install google font manually
-- [] remove time in log if logged prev day(now it says 12:00)
+- [] graph colorful dots and line depended on mood color
+- [] also add percent in mood count
+- [] if u press on month u can see full month list to slide(but only for months with entries)
+- [] no-select, no zoom for mobiles
+- [] daylio compatible data model?
+- [] add subpages to history: week, month, year
 
 ### P1 — critical
 
+- [] add to model also logged timestamp and if it logged on different day do not show time, show full date when it was logged(now it shows 12:00)
+
 ### P2 — soon
 
+- [] beatiful pdf data export
+- [] auth
+
 ### P3 — nice-to-have
+
+- [] crypto.randomUUID() polyfill for http hosting
+- [] localization
 
 ## Done
 
@@ -40,3 +52,5 @@
 - [x] change emojis to custom colorful icons
 - [x] neat subtitles for calendar, mood count, graph, log
 - [x] docker compose
+- [x] install google font manually
+- [x] graph enhancements: smooth line, make icons colored also and marging left them so they aligned with mood count icons, graph labels should auto hide when there is a lot of them

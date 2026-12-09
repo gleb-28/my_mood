@@ -1,7 +1,7 @@
 .graph-container {
   background: var(--bg-secondary);
   border-radius: 12px;
-  padding: 1.25rem;
+  padding: 1rem;
   margin-bottom: 1.5rem;
 
   .graph-header {
@@ -66,7 +66,7 @@
   .ct-grid {
     stroke: var(--border-color);
     stroke-dasharray: 4px;
-    opacity: 0.6;
+    opacity: 0.4;
   }
 
   .ct-label {
@@ -75,38 +75,62 @@
     font-size: 0.85rem;
   }
 
-  /* Make X-axis labels slightly smaller to prevent overlap */
-  .ct-labels span:nth-child(odd) {
-    /* Targets X-axis labels in Chartist */
-    font-size: 0.8rem;
-  }
-
+  /* Smooth, colorful line */
   .ct-series-a .ct-line {
     stroke: var(--accent);
-    stroke-width: 2.5px;
+    stroke-width: 3px;
     fill: none;
+    /* Optional: subtle gradient for the line */
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
+  .ct-series-a {
+    --ct-color: var(--accent);
+  }
+
+  /* Colorful area under the line */
   .ct-series-a .ct-area {
     fill: var(--accent);
-    opacity: 0.1;
   }
 
+  /* Colorful, glowing dots */
   .ct-series-a .ct-point {
-    stroke: var(--accent);
     stroke-width: 10px;
     stroke-linecap: round;
     cursor: pointer;
-    transition: stroke-width 0.15s ease;
+    transition: stroke-width 0.2s ease;
   }
 
   .ct-series-a .ct-point:hover {
-    stroke-width: 14px;
+    stroke-width: 12px;
   }
 
+  /* Y-axis specific styling for the Material Icons */
   .ct-label.ct-vertical.ct-start {
     font-family: 'Material Icons' !important;
-    font-size: 1.2rem;
-    fill: var(--text-secondary);
+    font-size: 1.4rem !important;
   }
+
+  .ct-labels .ct-label.ct-vertical {
+    /* Align them nicely with the grid */
+    transform: translateX(-6px) translateY(12px);
+    font-size: 24px !important;
+  }
+
+  .ct-labels foreignObject:nth-last-child(1) span.ct-vertical {
+    color: var(--mood-5);
+  } /* Great  */
+  .ct-labels foreignObject:nth-last-child(2) span.ct-vertical {
+    color: var(--mood-4);
+  } /* Good   */
+  .ct-labels foreignObject:nth-last-child(3) span.ct-vertical {
+    color: var(--mood-3);
+  } /* Okay   */
+  .ct-labels foreignObject:nth-last-child(4) span.ct-vertical {
+    color: var(--mood-2);
+  } /* Bad    */
+  .ct-labels foreignObject:nth-last-child(5) span.ct-vertical {
+    color: var(--mood-1);
+  } /* Terrible */
 }
