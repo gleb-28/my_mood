@@ -70,7 +70,10 @@
               [style.background]="MOOD_SCALE[score].color"
             ></div>
           </div>
-          <span class="count-number">{{ moodCounts()[score] }}</span>
+          <span class="count-value">
+            {{ moodCounts()[score] }}
+            <span class="percentage">({{ getCountPercentage(score) }}%)</span>
+          </span>
         </div>
       }
     </div>

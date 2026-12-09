@@ -154,11 +154,13 @@ export class HistoryComponent {
     });
   }
 
-  getCountPercentage(score: MoodScore): number {
+  getCountPercentage(score: MoodScore): string {
     const counts = this.moodCounts();
     const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-    if (total === 0) return 0;
-    return (counts[score] / total) * 100;
+    if (total === 0) return '0';
+
+    // Round to nearest whole number and return as string
+    return Math.round((counts[score] / total) * 100).toString();
   }
 
   getMoodColor(score: MoodScore): string {
