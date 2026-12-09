@@ -20,7 +20,7 @@
         </div>
 
         @if (entry.note && !isEditing()) {
-          <p class="entry-note">{{ entry.note }}</p>
+          <p class="entry-note selectable">{{ entry.note }}</p>
         }
 
         @if (isEditing()) {

@@ -25,7 +25,6 @@
 - [] graph colorful dots and line depended on mood color
 - [] also add percent in mood count
 - [] if u press on month u can see full month list to slide(but only for months with entries)
-- [] no-select, no zoom for mobiles
 - [] daylio compatible data model?
 - [] add subpages to history: week, month, year
 
@@ -54,3 +53,4 @@
 - [x] install google font manually
 - [x] graph enhancements: smooth line, make icons colored also and marging left them so they aligned with mood count icons, graph labels should auto hide when there is a lot of them
 - [x] add pages animation
+- [x] no-select, no zoom for mobiles

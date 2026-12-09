@@ -14,7 +14,6 @@
 html,
 body {
   height: 100%;
-  // Use system fonts for a native, lightweight feel
   font-family: 'Lato', sans-serif;
   font-weight: 400;
   font-style: normal;
@@ -22,6 +21,40 @@ body {
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* DISABLE TEXT SELECTION GLOBALLY */
+  -webkit-user-select: none; /* Safari */
+  -ms-user-select: none; /* IE 10/11 */
+  user-select: none; /* Standard */
+}
+
+/* RE-ENABLE SELECTION FOR INPUTS AND TEXTAREAS */
+input,
+textarea,
+[contenteditable='true'],
+.selectable {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+
+  /* Optional: Prevents the default iOS "callout" menu when long-pressing an input */
+  -webkit-touch-callout: none;
+}
+
+/* =========================================
+   Custom Text Selection Colors
+   ========================================= */
+::selection {
+  /* Creates a 25% opacity tint of your accent color */
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  color: var(--text-primary);
+}
+
+/* Fallback for older Safari/iOS versions */
+::-webkit-selection {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  color: var(--text-primary);
 }
 
 // Prevent pull-to-refresh and overscroll bounce on mobile
