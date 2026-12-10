@@ -148,7 +148,7 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
         showArea: true,
         showPoint: true,
         fullWidth: true,
-        chartPadding: { top: 0, right: 10, bottom: 0, left: 0 },
+        chartPadding: { top: 0, right: 18, bottom: 0, left: 0 },
         lineSmooth: true,
         axisX: {
           showLabel: true,
