@@ -58,49 +58,6 @@
 }
 
 :host ::ng-deep {
-  .ct-grid {
-    stroke: var(--border-color);
-    stroke-dasharray: 4px;
-    opacity: 0.4;
-  }
-
-  .ct-label {
-    color: var(--text-secondary);
-    fill: var(--text-secondary);
-    font-size: 0.85rem;
-  }
-
-  /* Smooth, colorful line */
-  .ct-series-a .ct-line {
-    stroke: var(--accent);
-    stroke-width: 3px;
-    fill: none;
-    /* Optional: subtle gradient for the line */
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .ct-series-a {
-    --ct-color: var(--accent);
-  }
-
-  /* Colorful area under the line */
-  .ct-series-a .ct-area {
-    fill: var(--accent);
-  }
-
-  /* Colorful, glowing dots */
-  .ct-series-a .ct-point {
-    stroke-width: 10px;
-    stroke-linecap: round;
-    cursor: pointer;
-    transition: stroke-width 0.2s ease;
-  }
-
-  .ct-series-a .ct-point:hover {
-    stroke-width: 12px;
-  }
-
   /* Y-axis specific styling for the Material Icons */
   .ct-label.ct-vertical.ct-start {
     font-family: 'Material Icons' !important;

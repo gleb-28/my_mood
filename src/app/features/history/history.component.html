@@ -82,6 +82,39 @@
   <!-- Graph -->
   <app-mood-graph [entries]="moodState.entries()" [currentMonth]="currentMonth()"></app-mood-graph>
 
+  @if (activeMetricDefinitions().length > 0) {
+    <div class="custom-graphs-section">
+      @for (metric of activeMetricDefinitions(); track metric.id) {
+        <div class="metric-graph-card">
+          <!-- Collapsible Header -->
+          <div class="graph-header" (click)="toggleGraph(metric.id)">
+            <div class="header-left">
+              @if (metric.isEmoji) {
+                <span class="emoji-icon">{{ metric.icon }}</span>
+              } @else {
+                <span class="material-icons" [style.color]="metric.color">{{ metric.icon }}</span>
+              }
+              <span class="metric-label">{{ metric.label }}</span>
+            </div>
+            <span class="material-icons chevron">
+              {{ isGraphExpanded(metric.id) ? 'expand_less' : 'expand_more' }}
+            </span>
+          </div>
+
+          <div class="graph-content-wrapper" [class.open]="isGraphExpanded(metric.id)">
+            <div class="graph-content">
+              <app-metric-graph
+                [metric]="metric"
+                [entries]="filteredEntries()"
+                [currentMonth]="currentMonth()"
+              />
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
   <div class="section-header">
     <span class="material-icons">list_alt</span>
     <h2 class="section-title">Log</h2>

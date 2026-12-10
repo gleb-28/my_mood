@@ -13,7 +13,7 @@
 
 ## Backlog
 
-- [] add custom tag group and tags
+- [] add custom tag group and tags(and frouped tagged count in history)
 - [] add cusom checkmark
 - [] refactor history page
 - [] short import paths
@@ -25,7 +25,6 @@
 - [] daylio compatible data model?
 - [] add subpages to history: week, month, year
 - [] toggle stress and energy scale line on mood graph
-- [] add hideble graphs for every scale
 - [] beautiful prompt dialog, non blovking prompt for pwa updates
 - [] in-app notifications
 - [] add settings to import/export
@@ -59,3 +58,4 @@
 - [x] also add percent in mood count
 - [x] add custom scale with custom scaling from 3 to 10
 - [x] refreshed design
+- [x] add hideble graphs for every scale

@@ -1,0 +1,8 @@
+@if (hasData()) {
+  <div #chartContainer class="chart-container"></div>
+} @else {
+  <div class="no-data-placeholder">
+    <span class="material-icons">show_chart</span>
+    <p>No data logged for this period</p>
+  </div>
+}

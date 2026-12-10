@@ -56,17 +56,17 @@
 
 .entry-view,
 .create-form {
-  padding: 1.25rem;
+  padding: 1rem;
 }
 
 .entry-display {
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
 
   .emoji-large {
-    font-size: 3rem;
+    font-size: 2rem;
   }
 
   .entry-info {
@@ -79,7 +79,6 @@
 
 .note {
   padding: 0.75rem;
-  margin-bottom: 1rem;
 }
 
 .no-entry {
@@ -163,6 +162,7 @@
 .action-buttons {
   display: flex;
   gap: 0.75rem;
+  margin-top: 1rem;
 
   .btn {
     flex: 1;

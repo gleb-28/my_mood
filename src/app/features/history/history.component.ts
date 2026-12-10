@@ -6,6 +6,7 @@ import { DayEntryModalComponent } from './day-entry-modal/day-entry-modal.compon
 import { MoodGraphComponent } from './mood-graph/mood-graph.component';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
 import { MetricConfigState } from '../../core/data/metric-config.state';
+import { MetricGraphComponent } from './metric-graph/metric-graph.component';
 
 interface CalendarDay {
   date: Date | null;
@@ -14,10 +15,18 @@ interface CalendarDay {
   moodScore?: MoodScore;
 }
 
+const EXPANDED_GRAPHS_KEY = 'mood_tracker_expanded_graphs';
+
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [DatePipe, DayEntryModalComponent, MoodGraphComponent, LoggedAtPipe],
+  imports: [
+    DatePipe,
+    DayEntryModalComponent,
+    MoodGraphComponent,
+    LoggedAtPipe,
+    MetricGraphComponent,
+  ],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
@@ -33,6 +42,9 @@ export class HistoryComponent {
   protected currentMonth = signal(new Date());
 
   protected selectedDay = signal<CalendarDay | null>(null);
+  protected activeMetricDefinitions = this.metricConfigState.definitions;
+
+  protected expandedGraphs = signal<Record<string, boolean>>(this.loadExpandedState());
 
   // Entries filtered by current month and sorted by loggedAt
   protected filteredEntries = computed(() => {
@@ -167,6 +179,41 @@ export class HistoryComponent {
 
   getMoodColor(score: MoodScore): string {
     return `${MOOD_SCALE[score].color}20`;
+  }
+
+  protected isGraphExpanded(metricId: string): boolean {
+    return this.expandedGraphs()[metricId] === true;
+  }
+
+  protected toggleGraph(metricId: string) {
+    this.expandedGraphs.update((current) => {
+      const newState = {
+        ...current,
+        [metricId]: !current[metricId],
+      };
+
+      // Save to localStorage
+      localStorage.setItem(EXPANDED_GRAPHS_KEY, JSON.stringify(newState));
+
+      return newState;
+    });
+  }
+
+  // Helper to get labels for the graph (e.g., "Dec 1", "Dec 2")
+  protected graphLabels = computed(() => {
+    return this.filteredEntries().map((entry) => {
+      const date = new Date(entry.timestamp);
+      return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    });
+  });
+
+  private loadExpandedState(): Record<string, boolean> {
+    try {
+      const stored = localStorage.getItem(EXPANDED_GRAPHS_KEY);
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
   }
 
   formatDate(timestamp: number): string {

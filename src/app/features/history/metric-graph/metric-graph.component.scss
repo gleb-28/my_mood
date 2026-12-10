@@ -1,0 +1,33 @@
+.chart-container {
+  height: 240px;
+  width: 100%;
+}
+
+.no-data-placeholder {
+  height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  gap: 0.5rem;
+
+  .material-icons {
+    font-size: 2rem;
+    opacity: 0.4;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+}
+
+:host ::ng-deep {
+  .ct-labels .ct-label.ct-vertical {
+    /* Align them nicely with the grid */
+    transform: translateX(-12px);
+    font-size: 12px !important;
+  }
+}
