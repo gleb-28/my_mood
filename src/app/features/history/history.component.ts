@@ -2,9 +2,10 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MoodState } from '../../core/data/mood.state';
 import { MOOD_SCALE, MoodEntry, MoodScore } from '../../core/data/mood.model';
-import { DayEntryModalComponent } from './day-entry-modal/day-entry-modal';
+import { DayEntryModalComponent } from './day-entry-modal/day-entry-modal.component';
 import { MoodGraphComponent } from './mood-graph/mood-graph.component';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
+import { MetricConfigState } from '../../core/data/metric-config.state';
 
 interface CalendarDay {
   date: Date | null;
@@ -22,6 +23,7 @@ interface CalendarDay {
 })
 export class HistoryComponent {
   protected moodState = inject(MoodState);
+  protected metricConfigState = inject(MetricConfigState);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
@@ -29,6 +31,8 @@ export class HistoryComponent {
 
   // Current month being viewed
   protected currentMonth = signal(new Date());
+
+  protected selectedDay = signal<CalendarDay | null>(null);
 
   // Entries filtered by current month and sorted by loggedAt
   protected filteredEntries = computed(() => {
@@ -101,8 +105,6 @@ export class HistoryComponent {
 
     return days;
   });
-
-  protected selectedDay = signal<CalendarDay | null>(null);
 
   isFutureDate(date: Date | null): boolean {
     if (!date) return false;

@@ -6,6 +6,31 @@ export interface MoodEntry {
   loggedAt?: number; // When the entry was actually saved/created
   score: MoodScore;
   note?: string; // Optional short text
+  metrics: UserMetric[];
+}
+
+// The Definition (What the user creates in Settings)
+export interface UserMetricDefinition {
+  id: string;
+  label: string;
+  min: number;
+  max: number;
+  icon: string; // Material icon name OR emoji
+  color: string;
+  isPreset: boolean;
+  isEmoji: boolean; // True if 'icon' field contains an emoji
+}
+
+// The Instance (What is saved inside a MoodEntry)
+export interface UserMetric {
+  definitionId: string; // Unique identifier for the metric type (e.g., 'stress', 'sleep'), links back to the definition
+  label: string; // What the user named it (e.g., 'Stress Level')
+  value: number; // The value they selected
+  min: number;
+  max: number;
+  icon: string;
+  color: string;
+  isEmoji: boolean;
 }
 
 // The 5-point emoji scale mapping

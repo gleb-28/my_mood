@@ -15,7 +15,7 @@
 
 - [] fresh design
 - [] add custom tag group and tags
-- [] add custom scale with custom scaling from 3 to 10
+- [] add cusom checkmark
 - [] refactor history page
 - [] short import paths
 - [] reuse scss classes
@@ -25,6 +25,8 @@
 - [] if u press on month u can see full month list to slide(but only for months with entries)
 - [] daylio compatible data model?
 - [] add subpages to history: week, month, year
+- [] toggle stress and energy scale line on mood graph
+- [] add hideble graphs for every scale
 
 ### P1 — critical
 
@@ -53,3 +55,4 @@
 - [x] no-select, no zoom for mobiles
 - [x] add to model also logged timestamp and if it logged on different day do not show time, show full date when it was logged(now it shows 12:00)
 - [x] also add percent in mood count
+- [x] add custom scale with custom scaling from 3 to 10

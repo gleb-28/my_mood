@@ -1,0 +1,128 @@
+<div class="manage-metrics">
+  <!-- 1. Built-in Presets -->
+  <div class="section">
+    <h3 class="section-title">Built-in Trackers</h3>
+    <div class="preset-list">
+      @for (preset of allPresets; track preset.id) {
+        <div class="preset-item">
+          <div class="preset-info">
+            <span class="material-icons" [style.color]="preset.color">{{ preset.icon }}</span>
+            <span class="label">{{ preset.label }} <small>(1-10)</small></span>
+          </div>
+          <!-- Custom Toggle Switch -->
+          <label class="switch">
+            <input
+              type="checkbox"
+              [checked]="state.isPresetActive(preset.id)"
+              (change)="state.togglePreset(preset.id)"
+            />
+            <span class="slider round"></span>
+          </label>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- 2. Custom Metrics -->
+  <div class="section">
+    <div class="section-header">
+      <h3 class="section-title">Custom Trackers</h3>
+      <button class="btn-add" (click)="isModalOpen.set(true)">+ Add</button>
+    </div>
+
+    @if (state.customMetrics().length === 0) {
+      <p class="empty-text">No custom trackers yet.</p>
+    } @else {
+      <div class="custom-list">
+        @for (metric of state.customMetrics(); track metric.id) {
+          <div class="custom-item">
+            <div class="custom-info">
+              @if (metric.isEmoji) {
+                <span class="emoji-icon">{{ metric.icon }}</span>
+              } @else {
+                <span class="material-icons" [style.color]="metric.color">{{ metric.icon }}</span>
+              }
+              <span class="label"
+                >{{ metric.label }} <small>({{ metric.min }}-{{ metric.max }})</small></span
+              >
+            </div>
+            <div>
+              <button class="btn-edit" (click)="openModal(metric)" aria-label="Edit metric">
+                <span class="material-icons">edit</span>
+              </button>
+              <button class="btn-delete" (click)="confirmDelete(metric)" aria-label="Delete metric">
+                <span class="material-icons">delete</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- 3. Add Custom Metric Modal -->
+  @if (isModalOpen()) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <h2>{{ editingMetricId() ? 'Edit' : 'Add' }} Custom Tracker</h2>
+
+        <div class="form-group">
+          <label>Label</label>
+          <input type="text" [(ngModel)]="formLabel" placeholder="e.g. Sleep Quality" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Min (min 1)</label>
+            <input type="number" [(ngModel)]="formMin" min="1" max="10" />
+          </div>
+          <div class="form-group">
+            <label>Max (max 10)</label>
+            <input type="number" [(ngModel)]="formMax" min="2" max="10" />
+          </div>
+        </div>
+        @if (formMin() > formMax()) {
+          <p class="error-text">Min cannot be greater than Max</p>
+        }
+
+        <div class="form-group">
+          <label
+            ><a
+              target="_blank"
+              href="https://fonts.google.com/icons?icon.size=24&icon.set=Material+Icons"
+              >Material</a
+            >
+            Icon name or Emoji (optional)</label
+          >
+          <div class="icon-input-row">
+            <input type="text" [(ngModel)]="formIcon" placeholder="e.g. bed or 🌙" />
+            <label class="checkbox-label">
+              <input type="checkbox" [(ngModel)]="formIsEmoji" /> Is Emoji?
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Color</label>
+          <div class="color-swatches">
+            @for (c of colorPresets; track c) {
+              <div
+                class="swatch"
+                [class.selected]="formColor() === c"
+                [style.background-color]="c"
+                (click)="formColor.set(c)"
+              ></div>
+            }
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-cancel" (click)="closeModal()">Cancel</button>
+          <button class="btn-save" [disabled]="!isValid()" (click)="saveCustomMetric()">
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

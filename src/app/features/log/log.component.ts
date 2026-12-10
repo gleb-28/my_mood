@@ -1,13 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MOOD_SCALE, MoodScore } from '../../core/data/mood.model';
+import { MOOD_SCALE, MoodScore, UserMetric } from '../../core/data/mood.model';
 import { MoodState } from '../../core/data/mood.state';
+import { RangePickerComponent } from '../../shared/components/range-picker/range-picker.component';
+import { MetricConfigState } from '../../core/data/metric-config.state';
+import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
 
 @Component({
   selector: 'app-log',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RangePickerComponent, LoggedAtPipe],
   templateUrl: './log.component.html',
   styleUrl: './log.component.scss',
 })
@@ -23,6 +26,10 @@ export class LogComponent {
   protected isEditing = signal(false);
   protected today = new Date();
 
+  protected metricConfigState = inject(MetricConfigState);
+  protected selectedMetricValues = signal<Record<string, number>>({});
+  protected activeMetricDefinitions = this.metricConfigState.definitions;
+
   ngOnInit() {
     this.initializeForm();
   }
@@ -32,6 +39,14 @@ export class LogComponent {
     if (entry) {
       this.selectedScore.set(entry.score);
       this.note.set(entry.note || '');
+      if (entry.metrics && entry.metrics.length > 0) {
+        const metricsRecord = Object.fromEntries(
+          entry.metrics.map((m) => [m.definitionId, m.value]),
+        );
+        this.selectedMetricValues.set(metricsRecord);
+      } else {
+        this.selectedMetricValues.set({});
+      }
     }
   }
 
@@ -65,12 +80,41 @@ export class LogComponent {
     this.isSaving.set(true);
 
     try {
-      await this.moodState.saveTodayEntry(score, this.note() || undefined);
+      await this.moodState.saveTodayEntry(
+        score,
+        this.buildMetricInstances(),
+        this.note() || undefined,
+      );
       // Exit edit mode after successful save
       this.isEditing.set(false);
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  onMetricValueChange(definitionId: string, value: number) {
+    this.selectedMetricValues.update((current) => ({ ...current, [definitionId]: value }));
+  }
+
+  private buildMetricInstances(): UserMetric[] {
+    const values = this.selectedMetricValues();
+    return this.activeMetricDefinitions().flatMap((def) => {
+      const val = values[def.id];
+      if (val === undefined) return []; // Skip if user didn't touch this slider
+
+      return [
+        {
+          definitionId: def.id,
+          label: def.label,
+          value: val,
+          min: def.min,
+          max: def.max,
+          icon: def.icon,
+          color: def.color,
+          isEmoji: def.isEmoji,
+        },
+      ];
+    });
   }
 
   formatTime(timestamp: number): string {

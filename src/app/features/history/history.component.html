@@ -108,6 +108,31 @@
               <!-- The time/date it was actually logged -->
               <span class="time">Logged at {{ entry | loggedAt }}</span>
 
+              @let activeMetrics = metricConfigState.getActiveMetrics(entry.metrics);
+
+              @if (activeMetrics && activeMetrics.length > 0) {
+                <div class="entry-metrics">
+                  @for (metric of activeMetrics; track metric.definitionId) {
+                    <div class="metric-chip" [style.background-color]="metric.color + '20'">
+                      @if (metric.isEmoji) {
+                        <span class="emoji-icon" style="font-size: 14px">{{ metric.icon }}</span>
+                      } @else {
+                        <span
+                          class="material-icons"
+                          [style.color]="metric.color"
+                          style="font-size: 14px"
+                        >
+                          {{ metric.icon }}
+                        </span>
+                      }
+                      <span class="metric-value" [style.color]="metric.color">
+                        {{ metric.label }}: {{ metric.value }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+
               @if (entry.note) {
                 <p class="note selectable">{{ entry.note }}</p>
               }

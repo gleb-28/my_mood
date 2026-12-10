@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { MoodState } from '../../core/data/mood.state';
 import { MoodEntry } from '../../core/data/mood.model';
+import { ManageMetricsComponent } from './manage-metrics/manage-metrics.component';
 
 interface ExportData {
   version: number;
@@ -11,7 +12,7 @@ interface ExportData {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [],
+  imports: [ManageMetricsComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })

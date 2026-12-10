@@ -1,14 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { MoodState } from './core/data/mood.state';
-import { BottomNavComponent } from './shared/botom-nav/bottom-nav.component';
-
+import { BottomNavComponent } from './shared/components/botom-nav/bottom-nav.component';
 
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, BottomNavComponent],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
+  styleUrl: './app.scss',
 })
 export class App {
   private moodState = inject(MoodState);

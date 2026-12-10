@@ -1,0 +1,27 @@
+<div class="range-picker">
+  <div class="range-header">
+    <div class="label-group">
+      @if (config().isEmoji) {
+        <span class="emoji-icon">{{ config().icon }}</span>
+      } @else {
+        <span class="material-icons" [style.color]="config().color">{{ config().icon }}</span>
+      }
+      <span class="range-label">{{ config().label }}</span>
+    </div>
+    <span class="range-value" [style.color]="config().color">
+      {{ value() ?? '-' }}
+    </span>
+  </div>
+
+  <mat-slider
+    [min]="config().min"
+    [max]="config().max"
+    [step]="1"
+    discrete
+    showTickMarks
+    class="custom-colored-slider"
+    [style.--slider-color]="config().color"
+  >
+    <input matSliderThumb [value]="value() ?? config().min" (valueChange)="onValueChange($event)" />
+  </mat-slider>
+</div>

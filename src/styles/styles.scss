@@ -1,3 +1,4 @@
+@use '@angular/material' as mat;
 @use '_variables';
 @use 'chartist/dist/index.min.css';
 @use '@fontsource/material-icons';
@@ -14,6 +15,15 @@
 // 2. Base Typography & Body
 html,
 body {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+    )
+  );
+
   height: 100%;
   font-family: 'Lato', sans-serif;
   font-weight: 400;
@@ -78,6 +88,15 @@ body {
   padding: 0 1rem;
 }
 
+.section-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.5px;
+}
+
 .material-icons {
   font-family: 'Material Icons';
   font-weight: normal;
@@ -132,6 +151,45 @@ a {
 ::selection {
   background: rgba(var(--accent-rgb), 0.2);
   color: var(--text-primary);
+}
+
+/* Custom Metrics Chips */
+.entry-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-color); /* Optional: separates it from the note */
+}
+
+.metric-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 700;
+
+  .material-icons {
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  .metric-value {
+    line-height: 1.5;
+  }
+}
+
+.note {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* =========================================
