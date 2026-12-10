@@ -26,7 +26,9 @@
 - [] add subpages to history: week, month, year
 - [] toggle stress and energy scale line on mood graph
 - [] add hideble graphs for every scale
-- [] beautiful prompt dialog
+- [] beautiful prompt dialog, non blovking prompt for pwa updates
+- [] in-app notifications
+- [] add settings to import/export
 
 ### P1 — critical
 

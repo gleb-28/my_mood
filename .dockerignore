@@ -8,3 +8,4 @@ dist
 .angular
 docker-compose.yml
 Dockerfile
+deploy/
