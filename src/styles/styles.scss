@@ -34,6 +34,9 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
+  // Prevent pull-to-refresh and overscroll bounce on mobile
+  overscroll-behavior: none;
+
   /* DISABLE TEXT SELECTION GLOBALLY */
   -webkit-user-select: none; /* Safari */
   -ms-user-select: none; /* IE 10/11 */
@@ -69,9 +72,14 @@ textarea,
   color: var(--text-primary);
 }
 
-// Prevent pull-to-refresh and overscroll bounce on mobile
-body {
-  overscroll-behavior: none;
+/* =========================================
+   Global Fix for Stuck Hover on Mobile
+   ========================================= */
+button,
+a,
+[role='button'] {
+  /* Prevents double-tap zoom and fixes the "ghost hover" bug on touch devices */
+  touch-action: manipulation;
 }
 
 // 3. Utility Classes
