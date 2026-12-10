@@ -19,9 +19,9 @@
     "@angular/router": "^21.2.0",
     "@angular/service-worker": "^21.2.0",
     "@fontsource/lato": "^5.3.1",
+    "@fontsource/material-icons": "^5.3.1",
     "chartist": "^2.4.0",
     "idb": "^8.0.4",
-    "material-icons": "^1.13.14",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

@@ -1,5 +1,6 @@
 @use '_variables';
 @use 'chartist/dist/index.min.css';
+@use '@fontsource/material-icons';
 
 // 1. Minimal Reset
 *,
@@ -77,29 +78,29 @@ body {
   padding: 0 1rem;
 }
 
-@font-face {
-  font-family: 'Material Icons';
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  /* This path is relative to the compiled CSS file in the dist folder */
-  src: url('../../public/fonts/material-icons.woff2') format('woff2');
-}
-
 .material-icons {
   font-family: 'Material Icons';
   font-weight: normal;
   font-style: normal;
-  font-size: 24px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
+  font-size: 24px; /* Preferred icon size */
   display: inline-block;
-  white-space: nowrap;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: normal;
   word-wrap: normal;
+  white-space: nowrap;
   direction: ltr;
+
+  /* Support for all WebKit browsers. */
   -webkit-font-smoothing: antialiased;
-  color: inherit;
+  /* Support for Safari and Chrome. */
+  text-rendering: optimizeLegibility;
+
+  /* Support for Firefox. */
+  -moz-osx-font-smoothing: grayscale;
+
+  /* Support for IE. */
+  font-feature-settings: 'liga';
 }
 
 .mood-icon {
