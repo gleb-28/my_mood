@@ -26,6 +26,7 @@
 - [] add subpages to history: week, month, year
 - [] toggle stress and energy scale line on mood graph
 - [] add hideble graphs for every scale
+- [] beautiful prompt dialog
 
 ### P1 — critical
 
