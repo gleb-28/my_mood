@@ -30,6 +30,7 @@ body {
   font-style: normal;
   background-color: var(--bg-primary);
   color: var(--text-primary);
+  text-transform: lowercase;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
@@ -86,6 +87,11 @@ body {
   max-width: 800px; // Keep content narrow and readable on large phones/tablets
   margin: 0 auto;
   padding: 0 1rem;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
 }
 
 .section-title {

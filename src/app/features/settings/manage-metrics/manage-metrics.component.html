@@ -27,7 +27,7 @@
   <div class="section">
     <div class="section-header">
       <h3 class="section-title">Custom Trackers</h3>
-      <button class="btn-add" (click)="isModalOpen.set(true)">+ Add</button>
+      <button class="btn btn-add" (click)="isModalOpen.set(true)">+ Add</button>
     </div>
 
     @if (state.customMetrics().length === 0) {
@@ -47,10 +47,14 @@
               >
             </div>
             <div>
-              <button class="btn-edit" (click)="openModal(metric)" aria-label="Edit metric">
+              <button class="btn btn-edit" (click)="openModal(metric)" aria-label="Edit metric">
                 <span class="material-icons">edit</span>
               </button>
-              <button class="btn-delete" (click)="confirmDelete(metric)" aria-label="Delete metric">
+              <button
+                class="btn btn-delete"
+                (click)="confirmDelete(metric)"
+                aria-label="Delete metric"
+              >
                 <span class="material-icons">delete</span>
               </button>
             </div>
@@ -68,7 +72,7 @@
 
         <div class="form-group">
           <label>Label</label>
-          <input type="text" [(ngModel)]="formLabel" placeholder="e.g. Sleep Quality" />
+          <input type="text" [(ngModel)]="formLabel" placeholder="e.g. sleep quality" />
         </div>
 
         <div class="form-row">
@@ -117,8 +121,8 @@
         </div>
 
         <div class="modal-actions">
-          <button class="btn-cancel" (click)="closeModal()">Cancel</button>
-          <button class="btn-save" [disabled]="!isValid()" (click)="saveCustomMetric()">
+          <button class="btn btn-cancel" (click)="closeModal()">Cancel</button>
+          <button class="btn btn-save" [disabled]="!isValid()" (click)="saveCustomMetric()">
             Save
           </button>
         </div>

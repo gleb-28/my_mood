@@ -91,7 +91,7 @@ export class ManageMetricsComponent {
   }
 
   confirmDelete(metric: UserMetricDefinition) {
-    const confirmed = confirm(`Delete "${metric.label}"?\n\n`);
+    const confirmed = confirm(`delete "${metric.label}"?`);
     if (confirmed) {
       this.state.deleteCustomMetric(metric.id);
     }

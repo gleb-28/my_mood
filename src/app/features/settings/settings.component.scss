@@ -5,11 +5,6 @@
 
 .header {
   margin-bottom: 1.5rem;
-
-  h1 {
-    font-size: 1.5rem;
-    font-weight: 600;
-  }
 }
 
 .settings-section {
@@ -52,6 +47,7 @@
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   padding: 0.6rem 1rem;
   border: none;
@@ -61,6 +57,8 @@
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
+  text-transform: inherit;
+  min-width: 7rem;
 
   &.btn-primary {
     background: var(--accent);

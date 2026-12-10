@@ -13,7 +13,6 @@
 
 ## Backlog
 
-- [] fresh design
 - [] add custom tag group and tags
 - [] add cusom checkmark
 - [] refactor history page
@@ -56,3 +55,4 @@
 - [x] add to model also logged timestamp and if it logged on different day do not show time, show full date when it was logged(now it shows 12:00)
 - [x] also add percent in mood count
 - [x] add custom scale with custom scaling from 3 to 10
+- [x] refreshed design

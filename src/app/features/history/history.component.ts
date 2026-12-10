@@ -192,7 +192,7 @@ export class HistoryComponent {
   }
 
   deleteEntry(id: string) {
-    if (confirm('Delete this mood entry?')) {
+    if (confirm('delete this mood entry?')) {
       this.moodState.deleteMood(id);
     }
   }

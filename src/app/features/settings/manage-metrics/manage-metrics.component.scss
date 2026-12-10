@@ -51,6 +51,10 @@ small {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 0.75rem;
+
+  h3 {
+    margin: 0;
+  }
 }
 .btn-add {
   background: var(--accent);
@@ -258,4 +262,7 @@ input[type='number'] {
 }
 .btn-delete:hover {
   color: #ef4444;
+}
+.btn {
+  text-transform: inherit;
 }

@@ -1,118 +1,124 @@
-<div class="container log-view">
+<div class="container">
   <header class="header">
     <h1>my mood</h1>
     <p class="date">{{ today | date: 'fullDate' }}</p>
   </header>
 
-  <!-- Today's Entry View (shown if already logged) -->
-  @if (todayEntry(); as entry) {
-    <div class="today-entry">
-      <div class="today-header">
-        <div class="today-label">
-          <span class="material-icons">check_circle</span>
-          <span>Today's Mood</span>
+  <section class="log-view">
+    <!-- Today's Entry View (shown if already logged) -->
+    @if (todayEntry(); as entry) {
+      <div class="today-entry" [style.--mood-color]="MOOD_SCALE[entry.score].color">
+        <div class="today-header">
+          <div class="today-label">
+            <span class="material-icons">check_circle</span>
+            <span>Today's Mood</span>
+          </div>
+          <button
+            class="edit-btn"
+            (click)="toggleEdit()"
+            [attr.aria-label]="isEditing() ? 'Cancel edit' : 'Edit mood'"
+          >
+            <span class="material-icons">{{ isEditing() ? 'close' : 'edit' }}</span>
+          </button>
         </div>
+
+        <div class="today-content">
+          <span
+            class="material-icons mood-icon emoji-large"
+            [style.color]="MOOD_SCALE[entry.score].color"
+          >
+            {{ MOOD_SCALE[entry.score].icon }}
+          </span>
+          <div class="today-info">
+            <strong>{{ MOOD_SCALE[entry.score].label }}</strong>
+            <span class="today-time">Logged at {{ entry | loggedAt }}</span>
+          </div>
+        </div>
+
+        @let activeMetrics = metricConfigState.getActiveMetrics(entry.metrics);
+
+        @if (activeMetrics && activeMetrics.length > 0) {
+          <div class="entry-metrics">
+            @for (metric of activeMetrics; track metric.definitionId) {
+              <div class="metric-chip" [style.background-color]="metric.color + '20'">
+                @if (metric.isEmoji) {
+                  <span class="emoji-icon" style="font-size: 14px">{{ metric.icon }}</span>
+                } @else {
+                  <span class="material-icons" [style.color]="metric.color" style="font-size: 14px">
+                    {{ metric.icon }}
+                  </span>
+                }
+                <span class="metric-value" [style.color]="metric.color">
+                  {{ metric.label }}: {{ metric.value }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+
+        @if (entry.note) {
+          <p class="note selectable">{{ entry.note }}</p>
+        }
+      </div>
+    }
+
+    <!-- Mood Selection Form (shown when no entry or editing) -->
+    @if (!todayEntry() || isEditing()) {
+      <div class="mood-form">
+        <div class="mood-scale">
+          @for (score of scores; track score) {
+            <button
+              class="mood-btn"
+              [class.selected]="selectedScore() === score"
+              [style.--mood-color]="MOOD_SCALE[score].color"
+              (click)="selectMood(score)"
+              [attr.aria-label]="MOOD_SCALE[score].label"
+            >
+              <span class="material-icons mood-icon" [style.color]="MOOD_SCALE[score].color">
+                {{ MOOD_SCALE[score].icon }}
+              </span>
+            </button>
+          }
+        </div>
+
+        @if (activeMetricDefinitions().length > 0) {
+          <div class="custom-metrics-section">
+            @for (def of activeMetricDefinitions(); track def.id) {
+              <app-range-picker
+                [config]="def"
+                [value]="selectedMetricValues()[def.id]"
+                (valueChange)="onMetricValueChange(def.id, $event)"
+              />
+            }
+          </div>
+        }
+
+        <div class="note-section">
+          <textarea
+            placeholder="add a short note (optional)..."
+            [ngModel]="note()"
+            (ngModelChange)="note.set($event)"
+            rows="2"
+          ></textarea>
+        </div>
+
         <button
-          class="edit-btn"
-          (click)="toggleEdit()"
-          [attr.aria-label]="isEditing() ? 'Cancel edit' : 'Edit mood'"
+          class="submit-btn"
+          [disabled]="!selectedScore() || isSaving()"
+          (click)="submitMood()"
         >
-          <span class="material-icons">{{ isEditing() ? 'close' : 'edit' }}</span>
+          @if (isSaving()) {
+            <span class="material-icons spinning">progress_activity</span>
+            <span>Saving...</span>
+          } @else if (todayEntry()) {
+            <span class="material-icons">edit</span>
+            <span>Update Mood</span>
+          } @else {
+            <span class="material-icons">save</span>
+            <span>Save Mood</span>
+          }
         </button>
       </div>
-
-      <div class="today-content">
-        <span
-          class="material-icons mood-icon emoji-large"
-          [style.color]="MOOD_SCALE[entry.score].color"
-        >
-          {{ MOOD_SCALE[entry.score].icon }}
-        </span>
-        <div class="today-info">
-          <strong>{{ MOOD_SCALE[entry.score].label }}</strong>
-          <span class="today-time">Logged at {{ entry | loggedAt }}</span>
-        </div>
-      </div>
-
-      @let activeMetrics = metricConfigState.getActiveMetrics(entry.metrics);
-
-      @if (activeMetrics && activeMetrics.length > 0) {
-        <div class="entry-metrics">
-          @for (metric of activeMetrics; track metric.definitionId) {
-            <div class="metric-chip" [style.background-color]="metric.color + '20'">
-              @if (metric.isEmoji) {
-                <span class="emoji-icon" style="font-size: 14px">{{ metric.icon }}</span>
-              } @else {
-                <span class="material-icons" [style.color]="metric.color" style="font-size: 14px">
-                  {{ metric.icon }}
-                </span>
-              }
-              <span class="metric-value" [style.color]="metric.color">
-                {{ metric.label }}: {{ metric.value }}
-              </span>
-            </div>
-          }
-        </div>
-      }
-
-      @if (entry.note) {
-        <p class="note selectable">{{ entry.note }}</p>
-      }
-    </div>
-  }
-
-  <!-- Mood Selection Form (shown when no entry or editing) -->
-  @if (!todayEntry() || isEditing()) {
-    <div class="mood-form">
-      <div class="mood-scale">
-        @for (score of scores; track score) {
-          <button
-            class="mood-btn"
-            [class.selected]="selectedScore() === score"
-            [style.--mood-color]="MOOD_SCALE[score].color"
-            (click)="selectMood(score)"
-            [attr.aria-label]="MOOD_SCALE[score].label"
-          >
-            <span class="material-icons mood-icon" [style.color]="MOOD_SCALE[score].color">
-              {{ MOOD_SCALE[score].icon }}
-            </span>
-          </button>
-        }
-      </div>
-
-      @if (activeMetricDefinitions().length > 0) {
-        <div class="custom-metrics-section">
-          @for (def of activeMetricDefinitions(); track def.id) {
-            <app-range-picker
-              [config]="def"
-              [value]="selectedMetricValues()[def.id]"
-              (valueChange)="onMetricValueChange(def.id, $event)"
-            />
-          }
-        </div>
-      }
-
-      <div class="note-section">
-        <textarea
-          placeholder="Add a short note (optional)..."
-          [ngModel]="note()"
-          (ngModelChange)="note.set($event)"
-          rows="2"
-        ></textarea>
-      </div>
-
-      <button class="submit-btn" [disabled]="!selectedScore() || isSaving()" (click)="submitMood()">
-        @if (isSaving()) {
-          <span class="material-icons spinning">progress_activity</span>
-          <span>Saving...</span>
-        } @else if (todayEntry()) {
-          <span class="material-icons">edit</span>
-          <span>Update Mood</span>
-        } @else {
-          <span class="material-icons">save</span>
-          <span>Save Mood</span>
-        }
-      </button>
-    </div>
-  }
+    }
+  </section>
 </div>

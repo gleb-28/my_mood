@@ -46,9 +46,9 @@ export class SettingsComponent {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      this.showFeedback('Data exported successfully!', 'success');
+      this.showFeedback('data exported successfully!', 'success');
     } catch (error) {
-      this.showFeedback('Failed to export data', 'error');
+      this.showFeedback('failed to export data', 'error');
     }
   }
 
@@ -69,7 +69,7 @@ export class SettingsComponent {
 
       // Confirm before importing
       if (
-        !confirm(`Import ${data.entries.length} mood entries? This will replace all existing data.`)
+        !confirm(`import ${data.entries.length} mood entries? this will replace all existing data.`)
       ) {
         input.value = '';
         return;
@@ -84,9 +84,9 @@ export class SettingsComponent {
       // Import all entries at once (preserves original timestamps)
       await this.moodState.importEntries(data.entries);
 
-      this.showFeedback(`Imported ${data.entries.length} entries successfully!`, 'success');
+      this.showFeedback(`imported ${data.entries.length} entries successfully!`, 'success');
     } catch (error) {
-      this.showFeedback('Failed to import data. Invalid file format.', 'error');
+      this.showFeedback('failed to import data. invalid file format.', 'error');
     }
 
     input.value = '';
@@ -96,13 +96,13 @@ export class SettingsComponent {
     const count = this.moodState.entries().length;
 
     if (
-      !confirm(`Are you sure you want to delete all ${count} mood entries? This cannot be undone.`)
+      !confirm(`are you sure you want to delete all ${count} mood entries? this cannot be undone.`)
     ) {
       return;
     }
 
     // Double confirmation for destructive action
-    if (!confirm('This is your last chance. All data will be permanently deleted. Continue?')) {
+    if (!confirm('this is your last chance. all data will be permanently deleted. continue?')) {
       return;
     }
 
@@ -112,9 +112,9 @@ export class SettingsComponent {
         await this.moodState.deleteMood(entry.id);
       }
 
-      this.showFeedback('All data cleared successfully', 'success');
+      this.showFeedback('all data cleared successfully', 'success');
     } catch (error) {
-      this.showFeedback('Failed to clear data', 'error');
+      this.showFeedback('failed to clear data', 'error');
     }
   }
 
