@@ -1,15 +1,14 @@
 // Mood Colors
 :root {
   --mood-1: #972828; // Dark Red(Terrible)
-  --mood-2: #E45742; // Red(Bad)
-  --mood-3: #39B1D1; // Blue(Okay)
-  --mood-4: #9AD872; // Light Green(Good)
-  --mood-5: #4ADD82; // Green(Great)
+  --mood-2: #e45742; // Red(Bad)
+  --mood-3: #39b1d1; // Blue(Okay)
+  --mood-4: #9ad872; // Light Green(Good)
+  --mood-5: #4add82; // Green(Great)
 
   // Accent Color (Teal)
-  --accent: #5BC0BE;
+  --accent: #5bc0be;
   --accent-hover: #1ea6a3;
-  --accent-light: #b2f0ef;
 
   // Theme (Light Mode Default)
   --bg-primary: #ffffff;
@@ -24,9 +23,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     // Adjusted accent for dark mode (lighter for better contrast)
-    --accent: #5bcbc9;
-    --accent-hover: #30afad;
-    --accent-light: #205e5d;
+    --accent: #5bc0be;
+    --accent-hover: #1ea6a3;
 
     --bg-primary: #121212;
     --bg-secondary: #1e1e1e;
