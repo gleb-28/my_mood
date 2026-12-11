@@ -161,31 +161,6 @@
   flex-direction: column;
 }
 
-.note-section {
-  textarea {
-    width: 100%;
-    padding: 1rem;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 1rem;
-    resize: none;
-    outline: none;
-    transition: border-color 0.2s ease;
-
-    &::placeholder {
-      color: var(--text-secondary);
-    }
-
-    &:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
-    }
-  }
-}
-
 .submit-btn {
   display: flex;
   align-items: center;

@@ -5,10 +5,11 @@ import { MoodState } from '../../../core/data/mood.state';
 import { MOOD_SCALE, MoodEntry, MoodScore, UserMetric } from '../../../core/data/mood.model';
 import { RangePickerComponent } from '../../../shared/components/range-picker/range-picker.component';
 import { MetricConfigState } from '../../../core/data/metric-config.state';
+import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea-auto-resize.directive';
 
 @Component({
   selector: 'app-day-entry-modal',
-  imports: [CommonModule, FormsModule, RangePickerComponent],
+  imports: [CommonModule, FormsModule, RangePickerComponent, TextareaAutoResizeDirective],
   templateUrl: './day-entry-modal.component.html',
   styleUrl: './day-entry-modal.component.scss',
 })

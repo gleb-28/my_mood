@@ -6,11 +6,18 @@ import { MoodState } from '../../core/data/mood.state';
 import { RangePickerComponent } from '../../shared/components/range-picker/range-picker.component';
 import { MetricConfigState } from '../../core/data/metric-config.state';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
+import { TextareaAutoResizeDirective } from '../../shared/directives/textarea-auto-resize.directive';
 
 @Component({
   selector: 'app-log',
   standalone: true,
-  imports: [CommonModule, FormsModule, RangePickerComponent, LoggedAtPipe],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RangePickerComponent,
+    LoggedAtPipe,
+    TextareaAutoResizeDirective,
+  ],
   templateUrl: './log.component.html',
   styleUrl: './log.component.scss',
 })

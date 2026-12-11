@@ -134,31 +134,9 @@
   }
 }
 
-.note-section {
+.note-input-section {
   margin-bottom: 1.5rem;
   margin-top: 1.5rem;
-
-  textarea {
-    width: 100%;
-    padding: 0.75rem;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.95rem;
-    resize: none;
-    outline: none;
-    transition: border-color 0.2s ease;
-
-    &::placeholder {
-      color: var(--text-secondary);
-    }
-
-    &:focus {
-      border-color: var(--accent);
-    }
-  }
 }
 
 .action-buttons {
