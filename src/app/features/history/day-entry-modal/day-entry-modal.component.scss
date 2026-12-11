@@ -93,7 +93,6 @@
 .mood-scale {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 1.5rem;
   padding: 0 0.5rem;
 }
 
@@ -134,15 +133,13 @@
   }
 }
 
-.note-input-section {
-  margin-bottom: 1.5rem;
-  margin-top: 1.5rem;
+.modal-actions-buttons {
+  margin-top: 1rem;
 }
 
 .action-buttons {
   display: flex;
   gap: 0.75rem;
-  margin-top: 1rem;
 
   .btn {
     flex: 1;

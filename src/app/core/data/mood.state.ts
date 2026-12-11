@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MoodRepositoryProvider } from './mood.repository';
-import { MoodEntry, MoodScore, UserMetric } from './mood.model';
+import { CheckIn, MoodEntry, MoodScore, UserMetric } from './mood.model';
 
 @Injectable({ providedIn: 'root' })
 export class MoodState {
@@ -38,7 +38,12 @@ export class MoodState {
     }
   }
 
-  async saveTodayEntry(score: MoodScore, metrics: UserMetric[], note?: string) {
+  async saveTodayEntry(
+    score: MoodScore,
+    metrics: UserMetric[],
+    checkIns: CheckIn[],
+    note?: string,
+  ) {
     const today = new Date();
     const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
 
@@ -51,6 +56,7 @@ export class MoodState {
         score,
         note: note?.trim(),
         metrics,
+        checkIns: [...checkIns],
         // timestamp and loggedAt intentionally NOT updated
       };
 
@@ -71,6 +77,7 @@ export class MoodState {
         score,
         note: note?.trim(),
         metrics,
+        checkIns: [...checkIns],
       };
 
       this._entries.update((current) => [entry, ...current]);
@@ -84,7 +91,13 @@ export class MoodState {
     }
   }
 
-  async saveEntryForDate(date: Date, score: MoodScore, metrics: UserMetric[], note?: string) {
+  async saveEntryForDate(
+    date: Date,
+    score: MoodScore,
+    metrics: UserMetric[],
+    checkIns: CheckIn[],
+    note?: string,
+  ) {
     const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
     const endOfDay = startOfDay + 86400000;
 
@@ -99,6 +112,7 @@ export class MoodState {
         score,
         note: note?.trim(),
         metrics,
+        checkIns: [...checkIns],
       };
 
       this._entries.update((current) => current.map((e) => (e.id === entry.id ? entry : e)));
@@ -118,6 +132,7 @@ export class MoodState {
         score,
         note: note?.trim(),
         metrics,
+        checkIns: [...checkIns],
       };
 
       this._entries.update((current) => [...current, entry]);

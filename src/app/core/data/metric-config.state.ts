@@ -1,43 +1,10 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { UserMetric, UserMetricDefinition } from './mood.model';
-
-const STORAGE_KEY = 'mood_tracker_metric_definitions';
-
-export const METRIC_PRESETS: UserMetricDefinition[] = [
-  {
-    id: 'preset-stress',
-    label: 'Stress',
-    min: 1,
-    max: 10,
-    icon: 'waves',
-    color: '#D9361E',
-    isPreset: true,
-    isEmoji: false,
-  },
-  {
-    id: 'preset-energy',
-    label: 'energy',
-    min: 1,
-    max: 10,
-    icon: 'bolt',
-    color: '#F2A900',
-    isPreset: true,
-    isEmoji: false,
-  },
-];
-
-export const CUSTOM_METRIC_COLORS = [
-  '#E65747',
-  '#f97316',
-  '#FF9808',
-  '#637545',
-  '#4ADD82',
-  '#123458',
-  '#9FA0FF',
-  '#6061B6',
-  '#FF6082',
-  '#3A506B',
-];
+import {
+  METRIC_PRESETS,
+  METRIC_TRACKER_STORAGE_KEY,
+  UserMetric,
+  UserMetricDefinition,
+} from './mood.model';
 
 @Injectable({ providedIn: 'root' })
 export class MetricConfigState {
@@ -59,7 +26,7 @@ export class MetricConfigState {
 
   private loadFromStorage(): UserMetricDefinition[] {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = localStorage.getItem(METRIC_TRACKER_STORAGE_KEY);
       return stored ? JSON.parse(stored) : [];
     } catch {
       return [];
@@ -86,7 +53,7 @@ export class MetricConfigState {
   }
 
   private saveToStorage() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(this._definitions()));
+    localStorage.setItem(METRIC_TRACKER_STORAGE_KEY, JSON.stringify(this._definitions()));
   }
 
   addCustomMetric(def: UserMetricDefinition) {

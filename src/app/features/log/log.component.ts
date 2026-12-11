@@ -1,12 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MOOD_SCALE, MoodScore, UserMetric } from '../../core/data/mood.model';
+import { CheckIn, MOOD_SCALE, MoodScore, UserMetric } from '../../core/data/mood.model';
 import { MoodState } from '../../core/data/mood.state';
 import { RangePickerComponent } from '../../shared/components/range-picker/range-picker.component';
 import { MetricConfigState } from '../../core/data/metric-config.state';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
 import { TextareaAutoResizeDirective } from '../../shared/directives/textarea-auto-resize.directive';
+import { CheckInState } from '../../core/data/check-in.state';
 
 @Component({
   selector: 'app-log',
@@ -23,6 +24,7 @@ import { TextareaAutoResizeDirective } from '../../shared/directives/textarea-au
 })
 export class LogComponent {
   private moodState = inject(MoodState);
+  protected checkInState = inject(CheckInState);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
@@ -36,6 +38,8 @@ export class LogComponent {
   protected metricConfigState = inject(MetricConfigState);
   protected selectedMetricValues = signal<Record<string, number>>({});
   protected activeMetricDefinitions = this.metricConfigState.definitions;
+  protected activeCheckIns = this.checkInState.definitions;
+  protected selectedCheckIns = signal<string[]>([]);
 
   ngOnInit() {
     this.initializeForm();
@@ -51,8 +55,10 @@ export class LogComponent {
           entry.metrics.map((m) => [m.definitionId, m.value]),
         );
         this.selectedMetricValues.set(metricsRecord);
+        this.selectedCheckIns.set(entry.checkIns?.map((c) => c.definitionId) || []);
       } else {
         this.selectedMetricValues.set({});
+        this.selectedCheckIns.set([]);
       }
     }
   }
@@ -90,7 +96,8 @@ export class LogComponent {
       await this.moodState.saveTodayEntry(
         score,
         this.buildMetricInstances(),
-        this.note() || undefined,
+        this.buildCheckInInstances(),
+        this.note() || '',
       );
       // Exit edit mode after successful save
       this.isEditing.set(false);
@@ -122,6 +129,26 @@ export class LogComponent {
         },
       ];
     });
+  }
+
+  onCheckInToggle(definitionId: string, isChecked: boolean) {
+    this.selectedCheckIns.update((current) => {
+      if (isChecked) return [...current, definitionId];
+      return current.filter((id) => id !== definitionId);
+    });
+  }
+
+  private buildCheckInInstances(): CheckIn[] {
+    const selectedIds = this.selectedCheckIns();
+    return this.activeCheckIns()
+      .filter((def) => selectedIds.includes(def.id))
+      .map((def) => ({
+        definitionId: def.id,
+        label: def.label,
+        icon: def.icon,
+        isEmoji: def.isEmoji,
+        color: def.color,
+      }));
   }
 
   formatTime(timestamp: number): string {

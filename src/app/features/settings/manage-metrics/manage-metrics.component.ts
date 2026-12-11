@@ -1,10 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import {
-  CUSTOM_METRIC_COLORS,
-  METRIC_PRESETS,
-  MetricConfigState,
-} from '../../../core/data/metric-config.state';
+import { MetricConfigState } from '../../../core/data/metric-config.state';
+import { CUSTOM_METRIC_COLORS, METRIC_PRESETS } from '../../../core/data/mood.model';
 import { UserMetricDefinition } from '../../../core/data/mood.model';
 
 @Component({

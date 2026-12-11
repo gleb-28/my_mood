@@ -5,7 +5,7 @@
 
   <div class="section-header">
     <span class="material-icons">calendar_month</span>
-    <h2 class="section-title">Calendar</h2>
+    <h2 class="section-title">Mood Calendar</h2>
   </div>
 
   <!-- Month Navigation -->
@@ -117,6 +117,19 @@
     </div>
   }
 
+  <!-- Month View for Check-ins -->
+  @if (activeCheckIns().length > 0) {
+    <div class="custom-graphs-section">
+      @for (checkIn of activeCheckIns(); track checkIn.id) {
+        <app-check-in-map-list
+          [checkIn]="checkIn"
+          [entries]="moodState.entries()"
+          [currentMonth]="currentMonth()"
+        />
+      }
+    </div>
+  }
+
   <div class="section-header">
     <span class="material-icons">list_alt</span>
     <h2 class="section-title">Log</h2>
@@ -162,6 +175,34 @@
                       }
                       <span class="metric-value" [style.color]="metric.color">
                         {{ metric.label }}: {{ metric.value }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- Check-in Chips -->
+              @let activeEntryCheckIns = checkInState.getActiveCheckIns(entry.checkIns);
+
+              @if (activeEntryCheckIns.length > 0) {
+                <div class="entry-metrics">
+                  @for (checkIn of activeEntryCheckIns; track checkIn.definitionId) {
+                    <div
+                      class="metric-chip check-in-chip"
+                      [style.background-color]="checkIn.color + '20'"
+                    >
+                      @if (checkIn.isEmoji) {
+                        <span class="emoji-icon" style="font-size: 14px">{{ checkIn.icon }}</span>
+                      } @else {
+                        <span
+                          class="material-icons"
+                          [style.color]="checkIn.color"
+                          style="font-size: 14px"
+                          >{{ checkIn.icon }}</span
+                        >
+                      }
+                      <span class="metric-value" [style.color]="checkIn.color">
+                        {{ checkIn.label }}
                       </span>
                     </div>
                   }

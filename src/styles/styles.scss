@@ -175,7 +175,13 @@ a {
   gap: 0.5rem;
   margin-top: 0.5rem;
   padding-top: 0.5rem;
-  border-top: 1px solid var(--border-color); /* Optional: separates it from the note */
+}
+
+.custom-metrics-section {
+  gap: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px;
 }
 
 .metric-chip {
@@ -196,6 +202,55 @@ a {
   .metric-value {
     line-height: 1.5;
   }
+}
+
+.check-ins-section {
+  padding: 0 12px;
+}
+
+.check-in-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.check-in-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .material-icons,
+  .emoji-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &.active {
+    background: color-mix(in srgb, var(--pill-color) 15%, transparent);
+    border-color: var(--pill-color);
+    color: var(--pill-color);
+    font-weight: 600;
+  }
+}
+
+.edit-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
 .note {
@@ -279,6 +334,88 @@ a {
 .ct-series-a .ct-point {
   @include mixins.hover {
     stroke-width: 12px;
+  }
+}
+
+.btn {
+  text-transform: inherit;
+}
+
+.btn-add {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  @include mixins.hover {
+    background: var(--accent-hover);
+  }
+}
+
+.btn-cancel {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  @include mixins.hover {
+    background: var(--bg-secondary);
+  }
+}
+
+.btn-save {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @include mixins.hover {
+    background: var(--accent-hover);
+  }
+}
+
+.btn-edit {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: background 0.2s;
+
+  @include mixins.hover {
+    background: var(--bg-tertiary);
+    color: var(--accent);
+  }
+}
+
+.btn-delete {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: color 0.2s;
+
+  @include mixins.hover {
+    color: #ef4444;
   }
 }
 

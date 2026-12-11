@@ -14,7 +14,6 @@
 ## Backlog
 
 - [] add custom tag group and tags(and frouped tagged count in history)
-- [] add cusom checkmark
 - [] refactor history page
 - [] short import paths
 - [] reuse scss classes
@@ -28,6 +27,9 @@
 - [] beautiful prompt dialog, non blovking prompt for pwa updates
 - [] in-app notifications
 - [] add settings to import/export
+- [] make note strict peoperty
+- [] reuse accordion component
+- [] reuse modal component
 
 ### P1 — critical
 
@@ -59,3 +61,4 @@
 - [x] add custom scale with custom scaling from 3 to 10
 - [x] refreshed design
 - [x] add hideble graphs for every scale
+- [x] add cusom checkmark

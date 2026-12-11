@@ -1,0 +1,73 @@
+.compact-card {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+}
+
+.title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.label {
+  margin: 0;
+}
+
+.icon {
+  font-size: 20px;
+}
+.material-icons {
+  font-size: 20px;
+}
+
+.stat {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.content {
+  padding: 0 1rem 1rem 1rem;
+}
+
+.days-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.day-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: var(--text);
+  border: 1px solid var(--check-in-color);
+}
+
+.day-dot.today {
+  color: var(--bg-primary);
+  background: var(--check-in-color);
+  font-weight: 700;
+}
+
+.empty-state {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  text-align: center;
+  font-weight: 500;
+}

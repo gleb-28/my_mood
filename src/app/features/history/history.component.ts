@@ -7,6 +7,8 @@ import { MoodGraphComponent } from './mood-graph/mood-graph.component';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
 import { MetricConfigState } from '../../core/data/metric-config.state';
 import { MetricGraphComponent } from './metric-graph/metric-graph.component';
+import { CheckInState } from '../../core/data/check-in.state';
+import { CheckInMapList } from './check-in-map-list/check-in-map-list';
 
 interface CalendarDay {
   date: Date | null;
@@ -26,6 +28,7 @@ const EXPANDED_GRAPHS_KEY = 'mood_tracker_expanded_graphs';
     MoodGraphComponent,
     LoggedAtPipe,
     MetricGraphComponent,
+    CheckInMapList,
   ],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
@@ -33,6 +36,7 @@ const EXPANDED_GRAPHS_KEY = 'mood_tracker_expanded_graphs';
 export class HistoryComponent {
   protected moodState = inject(MoodState);
   protected metricConfigState = inject(MetricConfigState);
+  protected checkInState = inject(CheckInState);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
@@ -43,6 +47,7 @@ export class HistoryComponent {
 
   protected selectedDay = signal<CalendarDay | null>(null);
   protected activeMetricDefinitions = this.metricConfigState.definitions;
+  protected activeCheckIns = this.checkInState.definitions;
 
   protected expandedGraphs = signal<Record<string, boolean>>(this.loadExpandedState());
 

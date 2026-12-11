@@ -2,10 +2,17 @@ import { Component, inject, input, output, signal, OnInit } from '@angular/core'
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MoodState } from '../../../core/data/mood.state';
-import { MOOD_SCALE, MoodEntry, MoodScore, UserMetric } from '../../../core/data/mood.model';
+import {
+  CheckIn,
+  MOOD_SCALE,
+  MoodEntry,
+  MoodScore,
+  UserMetric,
+} from '../../../core/data/mood.model';
 import { RangePickerComponent } from '../../../shared/components/range-picker/range-picker.component';
 import { MetricConfigState } from '../../../core/data/metric-config.state';
 import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea-auto-resize.directive';
+import { CheckInState } from '../../../core/data/check-in.state';
 
 @Component({
   selector: 'app-day-entry-modal',
@@ -16,6 +23,7 @@ import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea
 export class DayEntryModalComponent {
   private moodState = inject(MoodState);
   protected metricConfigState = inject(MetricConfigState);
+  protected checkInState = inject(CheckInState);
 
   selectedDate = input.required<Date>();
   existingEntry = input<MoodEntry | undefined>();
@@ -30,6 +38,8 @@ export class DayEntryModalComponent {
   protected isSaving = signal(false);
   protected selectedMetricValues = signal<Record<string, number>>({});
   protected metricDefinitions = this.metricConfigState.definitions;
+  protected activeCheckIns = this.checkInState.definitions;
+  protected selectedCheckIns = signal<string[]>([]);
 
   ngOnInit() {
     const entry = this.existingEntry();
@@ -41,8 +51,10 @@ export class DayEntryModalComponent {
           entry.metrics.map((m) => [m.definitionId, m.value]),
         );
         this.selectedMetricValues.set(metricsRecord);
+        this.selectedCheckIns.set(entry.checkIns?.map((c) => c.definitionId) || []);
       } else {
         this.selectedMetricValues.set({});
+        this.selectedCheckIns.set([]);
       }
     }
   }
@@ -74,7 +86,8 @@ export class DayEntryModalComponent {
         this.selectedDate(),
         score,
         this.buildMetricInstances(),
-        this.note() || undefined,
+        this.buildCheckInInstances(),
+        this.note() || '',
       );
       this.closeModal.emit();
     } finally {
@@ -92,7 +105,8 @@ export class DayEntryModalComponent {
         this.selectedDate(),
         score,
         this.buildMetricInstances(),
-        this.note() || undefined,
+        this.buildCheckInInstances(),
+        this.note() || '',
       );
       this.closeModal.emit();
     } finally {
@@ -133,6 +147,26 @@ export class DayEntryModalComponent {
         },
       ];
     });
+  }
+
+  onCheckInToggle(definitionId: string, isChecked: boolean) {
+    this.selectedCheckIns.update((current) => {
+      if (isChecked) return [...current, definitionId];
+      return current.filter((id) => id !== definitionId);
+    });
+  }
+
+  private buildCheckInInstances(): CheckIn[] {
+    const selectedIds = this.selectedCheckIns();
+    return this.activeCheckIns()
+      .filter((def) => selectedIds.includes(def.id))
+      .map((def) => ({
+        definitionId: def.id,
+        label: def.label,
+        icon: def.icon,
+        isEmoji: def.isEmoji,
+        color: def.color,
+      }));
   }
 
   close() {

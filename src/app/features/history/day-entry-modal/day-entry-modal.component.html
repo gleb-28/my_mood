@@ -28,11 +28,37 @@
             </div>
 
             @for (def of metricDefinitions(); track def.id) {
-              <app-range-picker
-                [config]="def"
-                [value]="selectedMetricValues()[def.id]"
-                (valueChange)="onMetricValueChange(def.id, $event)"
-              />
+              <div class="custom-metrics-section">
+                <app-range-picker
+                  [config]="def"
+                  [value]="selectedMetricValues()[def.id]"
+                  (valueChange)="onMetricValueChange(def.id, $event)"
+                />
+              </div>
+            }
+
+            <!-- Check-ins Section -->
+            @if (activeCheckIns().length > 0) {
+              <div class="check-ins-section">
+                <div class="check-in-grid">
+                  @for (def of activeCheckIns(); track def.id) {
+                    <button
+                      type="button"
+                      class="check-in-pill"
+                      [class.active]="selectedCheckIns().includes(def.id)"
+                      [style.--pill-color]="def.color"
+                      (click)="onCheckInToggle(def.id, !selectedCheckIns().includes(def.id))"
+                    >
+                      @if (def.isEmoji) {
+                        <span class="emoji-icon">{{ def.icon }}</span>
+                      } @else {
+                        <span class="material-icons">{{ def.icon }}</span>
+                      }
+                      <span class="label">{{ def.label }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
             }
 
             <div class="note-input-section">
@@ -94,11 +120,39 @@
             </div>
           }
 
+          <!-- Check-in Chips -->
+          @let activeEntryCheckIns = checkInState.getActiveCheckIns(entry.checkIns);
+
+          @if (activeEntryCheckIns.length > 0) {
+            <div class="entry-metrics">
+              @for (checkIn of activeEntryCheckIns; track checkIn.definitionId) {
+                <div
+                  class="metric-chip check-in-chip"
+                  [style.background-color]="checkIn.color + '20'"
+                >
+                  @if (checkIn.isEmoji) {
+                    <span class="emoji-icon" style="font-size: 14px">{{ checkIn.icon }}</span>
+                  } @else {
+                    <span
+                      class="material-icons"
+                      [style.color]="checkIn.color"
+                      style="font-size: 14px"
+                      >{{ checkIn.icon }}</span
+                    >
+                  }
+                  <span class="metric-value" [style.color]="checkIn.color">
+                    {{ checkIn.label }}
+                  </span>
+                </div>
+              }
+            </div>
+          }
+
           @if (entry.note) {
             <p class="note selectable">{{ entry.note }}</p>
           }
 
-          <div class="action-buttons">
+          <div class="action-buttons modal-actions-buttons">
             <button class="btn btn-danger" (click)="deleteEntry()">
               <span class="material-icons">delete</span>
               <span>Delete</span>
@@ -112,9 +166,7 @@
       </div>
     } @else {
       <!-- Create New Entry Mode -->
-      <div class="create-form">
-        <p class="no-entry">No mood logged for this day</p>
-
+      <div class="create-form edit-form">
         <div class="mood-scale">
           @for (score of scores; track score) {
             <button
@@ -139,6 +191,30 @@
                 (valueChange)="onMetricValueChange(def.id, $event)"
               />
             }
+          </div>
+        }
+
+        <!-- Check-ins Section -->
+        @if (activeCheckIns().length > 0) {
+          <div class="check-ins-section">
+            <div class="check-in-grid">
+              @for (def of activeCheckIns(); track def.id) {
+                <button
+                  type="button"
+                  class="check-in-pill"
+                  [class.active]="selectedCheckIns().includes(def.id)"
+                  [style.--pill-color]="def.color"
+                  (click)="onCheckInToggle(def.id, !selectedCheckIns().includes(def.id))"
+                >
+                  @if (def.isEmoji) {
+                    <span class="emoji-icon">{{ def.icon }}</span>
+                  } @else {
+                    <span class="material-icons">{{ def.icon }}</span>
+                  }
+                  <span class="label">{{ def.label }}</span>
+                </button>
+              }
+            </div>
           </div>
         }
 

@@ -1,13 +1,27 @@
+// -- MOOD --
+
 export type MoodScore = 1 | 2 | 3 | 4 | 5;
 
 export interface MoodEntry {
   id: string; // UUID
   timestamp: number; // The day this entry represents (start of day 00:00:00)
-  loggedAt?: number; // When the entry was actually saved/created
+  loggedAt: number; // When the entry was actually saved/created
   score: MoodScore;
   note?: string; // Optional short text
   metrics: UserMetric[];
+  checkIns: CheckIn[];
 }
+
+// The 5-point emoji scale mapping
+export const MOOD_SCALE = {
+  1: { icon: 'mood_bad', color: 'var(--mood-1)', label: 'Terrible' },
+  2: { icon: 'sentiment_dissatisfied', color: 'var(--mood-2)', label: 'Bad' },
+  3: { icon: 'sentiment_neutral', color: 'var(--mood-3)', label: 'Okay' },
+  4: { icon: 'sentiment_satisfied', color: 'var(--mood-4)', label: 'Good' },
+  5: { icon: 'sentiment_very_satisfied', color: 'var(--mood-5)', label: 'Great' },
+} as const;
+
+// -- SCALE METRICS --
 
 // The Definition (What the user creates in Settings)
 export interface UserMetricDefinition {
@@ -33,11 +47,75 @@ export interface UserMetric {
   isEmoji: boolean;
 }
 
-// The 5-point emoji scale mapping
-export const MOOD_SCALE = {
-  1: { icon: 'mood_bad', color: 'var(--mood-1)', label: 'Terrible' },
-  2: { icon: 'sentiment_dissatisfied', color: 'var(--mood-2)', label: 'Bad' },
-  3: { icon: 'sentiment_neutral', color: 'var(--mood-3)', label: 'Okay' },
-  4: { icon: 'sentiment_satisfied', color: 'var(--mood-4)', label: 'Good' },
-  5: { icon: 'sentiment_very_satisfied', color: 'var(--mood-5)', label: 'Great' },
-} as const;
+export const METRIC_PRESETS: UserMetricDefinition[] = [
+  {
+    id: 'preset-stress',
+    label: 'Stress',
+    min: 1,
+    max: 10,
+    icon: 'waves',
+    color: '#D9361E',
+    isPreset: true,
+    isEmoji: false,
+  },
+  {
+    id: 'preset-energy',
+    label: 'energy',
+    min: 1,
+    max: 10,
+    icon: 'bolt',
+    color: '#F2A900',
+    isPreset: true,
+    isEmoji: false,
+  },
+];
+
+export const CUSTOM_METRIC_COLORS = [
+  '#E65747',
+  '#f97316',
+  '#FF9808',
+  '#637545',
+  '#4ADD82',
+  '#123458',
+  '#9FA0FF',
+  '#6061B6',
+  '#FF6082',
+  '#3A506B',
+];
+
+export const METRIC_TRACKER_STORAGE_KEY = 'mood_tracker_metric_definitions';
+
+// -- CHECK-IN METRICS (TOGGLE) --
+
+// 1. The Definition (What the user creates in Settings)
+export interface CheckInDefinition {
+  id: string;
+  label: string;
+  icon: string;
+  isEmoji: boolean;
+  color: string;
+}
+
+// 2. The Instance (What is saved inside a MoodEntry)
+export interface CheckIn {
+  definitionId: string;
+  label: string;
+  icon: string;
+  isEmoji: boolean;
+  color: string;
+}
+
+export const CHECK_INS_COLORS = [
+  '#E65747',
+  '#f97316',
+  '#FF9808',
+  '#637545',
+  '#4ADD82',
+  '#123458',
+  '#9FA0FF',
+  '#6061B6',
+  '#FF6082',
+  '#3A506B',
+];
+
+export const CHECK_IN_STORAGE_KEY = 'mood_tracker_checkin_definitions';
