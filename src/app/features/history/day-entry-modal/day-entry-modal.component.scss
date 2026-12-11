@@ -1,3 +1,5 @@
+@use 'mixins' as mixins;
+
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -48,7 +50,7 @@
     justify-content: center;
     transition: all 0.2s ease;
 
-    &:hover {
+    @include mixins.hover {
       background: var(--bg-secondary);
     }
   }
@@ -118,7 +120,7 @@
     transform: scale(0.9);
   }
 
-  &:hover {
+  @include mixins.hover {
     background: var(--bg-secondary);
   }
 
@@ -182,8 +184,10 @@
       background: var(--accent);
       color: white;
 
-      &:hover:not(:disabled) {
-        background: var(--accent-hover);
+      @include mixins.hover {
+        &:not(:disabled) {
+          background: var(--accent-hover);
+        }
       }
 
       &:disabled {
@@ -196,7 +200,7 @@
       background: var(--bg-secondary);
       color: var(--text-primary);
 
-      &:hover {
+      @include mixins.hover {
         background: var(--border-color);
       }
     }
@@ -205,7 +209,7 @@
       background: var(--mood-1);
       color: white;
 
-      &:hover {
+      @include mixins.hover {
         opacity: 0.9;
       }
     }

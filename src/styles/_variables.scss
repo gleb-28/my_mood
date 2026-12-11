@@ -9,6 +9,7 @@
   // Accent Color (Teal)
   --accent: #5bc0be;
   --accent-hover: #1ea6a3;
+  --accent-light: rgba(91, 192, 190, 0.1);
 
   // Theme (Light Mode Default)
   --bg-primary: #ffffff;
@@ -25,6 +26,7 @@
     // Adjusted accent for dark mode (lighter for better contrast)
     --accent: #5bc0be;
     --accent-hover: #1ea6a3;
+    --accent-light: rgba(91, 192, 190, 0.1);
 
     --bg-primary: #121212;
     --bg-secondary: #1e1e1e;

@@ -1,3 +1,5 @@
+@use 'mixins' as mixins;
+
 .manage-metrics {
   display: flex;
   flex-direction: column;
@@ -70,9 +72,10 @@ small {
   border: none;
   color: var(--text-secondary);
   cursor: pointer;
-}
-.btn-delete:hover {
-  color: #ef4444;
+
+  @include mixins.hover {
+    color: #ef4444;
+  }
 }
 
 /* Toggle Switch CSS */
@@ -246,11 +249,13 @@ input[type='number'] {
   padding: 4px;
   border-radius: 4px;
   transition: background 0.2s;
+
+  @include mixins.hover {
+    background: var(--bg-tertiary);
+    color: var(--accent);
+  }
 }
-.btn-edit:hover {
-  background: var(--bg-tertiary);
-  color: var(--accent);
-}
+
 .btn-delete {
   background: none;
   border: none;
@@ -259,10 +264,12 @@ input[type='number'] {
   padding: 4px;
   border-radius: 4px;
   transition: color 0.2s;
+
+  @include mixins.hover {
+    color: #ef4444;
+  }
 }
-.btn-delete:hover {
-  color: #ef4444;
-}
+
 .btn {
   text-transform: inherit;
 }

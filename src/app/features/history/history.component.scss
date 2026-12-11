@@ -1,3 +1,5 @@
+@use 'mixins' as mixins;
+
 .history-view {
   padding-top: 1.5rem;
   padding-bottom: 2rem;
@@ -52,8 +54,8 @@
     color: var(--text-primary);
     transition: all 0.2s ease;
 
-    &:hover {
-      background: rgba(var(--accent-rgb), 0.1); // Subtle accent on hover
+    @include mixins.hover {
+      background: var(--accent-light);
       color: var(--accent);
     }
 
@@ -115,7 +117,7 @@
       &:not(.empty):not(.future) {
         cursor: pointer;
 
-        &:hover {
+        @include mixins.hover {
           background: var(--border-color);
         }
 
@@ -268,7 +270,7 @@
   justify-content: center;
   transition: all 0.2s ease;
 
-  &:hover {
+  @include mixins.hover {
     background: var(--border-color);
     color: var(--mood-1);
   }
@@ -305,7 +307,7 @@
   user-select: none;
   transition: background 0.2s ease;
 
-  &:hover {
+  @include mixins.hover {
     background: var(--border-color);
   }
 

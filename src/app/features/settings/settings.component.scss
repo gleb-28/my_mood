@@ -1,3 +1,5 @@
+@use 'mixins' as mixins;
+
 .settings-view {
   padding-top: 1.5rem;
   padding-bottom: 2rem;
@@ -64,7 +66,7 @@
     background: var(--accent);
     color: white;
 
-    &:hover {
+    @include mixins.hover {
       background: var(--accent-hover);
     }
 
@@ -78,7 +80,7 @@
     color: var(--accent);
     border: 1px solid var(--accent);
 
-    &:hover {
+    @include mixins.hover {
       background: var(--accent-hover);
       color: var(--bg-primary);
     }
@@ -92,7 +94,7 @@
     background: var(--mood-1);
     color: white;
 
-    &:hover {
+    @include mixins.hover {
       opacity: 0.9;
     }
 

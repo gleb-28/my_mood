@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use 'mixins' as mixins;
 @use '_variables';
 @use 'chartist/dist/index.min.css';
 @use '@fontsource/material-icons';
@@ -150,7 +151,7 @@ a {
   color: var(--accent);
   text-decoration: none;
 
-  &:hover {
+  @include mixins.hover {
     color: var(--accent-hover);
   }
 }
@@ -245,8 +246,10 @@ a {
   transition: stroke-width 0.2s ease;
 }
 
-.ct-series-a .ct-point:hover {
-  stroke-width: 12px;
+.ct-series-a .ct-point {
+  @include mixins.hover {
+    stroke-width: 12px;
+  }
 }
 
 /* =========================================
