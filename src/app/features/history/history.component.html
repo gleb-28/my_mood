@@ -54,7 +54,7 @@
   @if (filteredEntries().length > 0) {
     <div class="section-header">
       <span class="material-icons">assessment</span>
-      <h2 class="section-title">Count</h2>
+      <h2 class="section-title">Mood Count</h2>
     </div>
 
     <div class="mood-counts">
@@ -92,12 +92,14 @@
               @if (metric.isEmoji) {
                 <span class="emoji-icon">{{ metric.icon }}</span>
               } @else {
-                <span class="material-icons" [style.color]="metric.color">{{ metric.icon }}</span>
+                <span class="material-icons metric-icon" [style.color]="metric.color">{{
+                  metric.icon
+                }}</span>
               }
-              <span class="metric-label">{{ metric.label }}</span>
+              <span class="section-title metric-label">{{ metric.label }} Graph</span>
             </div>
             <span class="material-icons chevron">
-              {{ isGraphExpanded(metric.id) ? 'expand_less' : 'expand_more' }}
+              {{ isGraphExpanded(metric.id) ? 'arrow_drop_down' : 'arrow_left' }}
             </span>
           </div>
 
