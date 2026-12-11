@@ -129,6 +129,18 @@
           }
         </div>
 
+        @if (metricDefinitions().length > 0) {
+          <div class="custom-metrics-section">
+            @for (def of metricDefinitions(); track def.id) {
+              <app-range-picker
+                [config]="def"
+                [value]="selectedMetricValues()[def.id]"
+                (valueChange)="onMetricValueChange(def.id, $event)"
+              />
+            }
+          </div>
+        }
+
         <div class="note-section">
           <textarea
             placeholder="add a short note (optional)..."
