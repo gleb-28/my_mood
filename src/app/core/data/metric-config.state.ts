@@ -60,10 +60,9 @@ export class MetricConfigState {
   private loadFromStorage(): UserMetricDefinition[] {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      // If empty, return presets by default
-      return stored ? JSON.parse(stored) : [...METRIC_PRESETS];
+      return stored ? JSON.parse(stored) : [];
     } catch {
-      return [...METRIC_PRESETS];
+      return [];
     }
   }
 

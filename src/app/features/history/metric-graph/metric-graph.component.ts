@@ -8,7 +8,7 @@ import {
   OnDestroy,
   effect,
 } from '@angular/core';
-import { Label, lineChart } from 'chartist';
+import { lineChart } from 'chartist';
 import { UserMetricDefinition, MoodEntry } from '../../../core/data/mood.model';
 
 @Component({
