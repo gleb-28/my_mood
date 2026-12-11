@@ -7,7 +7,7 @@ export interface MoodEntry {
   timestamp: number; // The day this entry represents (start of day 00:00:00)
   loggedAt: number; // When the entry was actually saved/created
   score: MoodScore;
-  note?: string; // Optional short text
+  note: string; // Optional short text
   metrics: UserMetric[];
   checkIns: CheckIn[];
 }

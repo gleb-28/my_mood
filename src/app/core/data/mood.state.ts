@@ -38,12 +38,7 @@ export class MoodState {
     }
   }
 
-  async saveTodayEntry(
-    score: MoodScore,
-    metrics: UserMetric[],
-    checkIns: CheckIn[],
-    note?: string,
-  ) {
+  async saveTodayEntry(score: MoodScore, metrics: UserMetric[], checkIns: CheckIn[], note: string) {
     const today = new Date();
     const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
 
@@ -54,7 +49,7 @@ export class MoodState {
       const entry: MoodEntry = {
         ...existing,
         score,
-        note: note?.trim(),
+        note: note.trim(),
         metrics,
         checkIns: [...checkIns],
         // timestamp and loggedAt intentionally NOT updated
@@ -75,7 +70,7 @@ export class MoodState {
         timestamp: startOfDay, // Day this mood belongs to
         loggedAt: Date.now(), // Exact moment of save
         score,
-        note: note?.trim(),
+        note: note.trim(),
         metrics,
         checkIns: [...checkIns],
       };
@@ -96,7 +91,7 @@ export class MoodState {
     score: MoodScore,
     metrics: UserMetric[],
     checkIns: CheckIn[],
-    note?: string,
+    note: string,
   ) {
     const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
     const endOfDay = startOfDay + 86400000;
@@ -110,7 +105,7 @@ export class MoodState {
       const entry: MoodEntry = {
         ...existing,
         score,
-        note: note?.trim(),
+        note: note.trim(),
         metrics,
         checkIns: [...checkIns],
       };
@@ -130,7 +125,7 @@ export class MoodState {
         timestamp: startOfDay, // Day this mood belongs to
         loggedAt: Date.now(), // Exact moment of save
         score,
-        note: note?.trim(),
+        note: note.trim(),
         metrics,
         checkIns: [...checkIns],
       };
