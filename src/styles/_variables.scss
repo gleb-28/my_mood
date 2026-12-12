@@ -18,21 +18,23 @@
   --text-secondary: #666666;
   --border-color: #e8e8e8;
   --nav-bg: rgba(255, 255, 255, 0.9); // Frosted glass effect
+  --btn-text: var(--bg-primary);
 }
 
 // Dark Mode
 @media (prefers-color-scheme: dark) {
   :root {
-    // Adjusted accent for dark mode (lighter for better contrast)
-    --accent: #5bc0be;
-    --accent-hover: #1ea6a3;
+    // Adjusted accent for dark mode
+    --accent: #47a1a0;
+    --accent-hover: #188786;
     --accent-light: rgba(91, 192, 190, 0.1);
 
-    --bg-primary: #121212;
-    --bg-secondary: #1e1e1e;
-    --text-primary: #e0e0e0;
-    --text-secondary: #a0a0a0;
-    --border-color: #333333;
+    --bg-primary: #212424;
+    --bg-secondary: #3a3d3d;
+    --text-primary: #dfefef;
+    --text-secondary: #9ea9a9;
+    --border-color: #2f3535;
     --nav-bg: rgba(18, 18, 18, 0.9);
+    --btn-text: var(--text-primary);
   }
 }

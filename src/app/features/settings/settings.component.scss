@@ -64,7 +64,7 @@
 
   &.btn-primary {
     background: var(--accent);
-    color: white;
+    color: var(--btn-text);
 
     @include mixins.hover {
       background: var(--accent-hover);
@@ -92,7 +92,7 @@
 
   &.btn-danger {
     background: var(--mood-1);
-    color: white;
+    color: var(--btn-text);
 
     @include mixins.hover {
       opacity: 0.9;
@@ -132,7 +132,7 @@
 
   &.active {
     background: var(--accent);
-    color: white;
+    color: var(--btn-text);
   }
 }
 
@@ -205,12 +205,12 @@
 
   &.success {
     background: var(--accent); // Use accent for success
-    color: white;
+    color: var(--text-primary);
   }
 
   &.error {
     background: var(--mood-1);
-    color: white;
+    color: var(--text-primary);
   }
 }
 

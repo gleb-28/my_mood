@@ -156,7 +156,7 @@
 
     &.btn-primary {
       background: var(--accent);
-      color: white;
+      color: var(--btn-text);
 
       @include mixins.hover {
         &:not(:disabled) {
@@ -181,7 +181,7 @@
 
     &.btn-danger {
       background: var(--mood-1);
-      color: white;
+      color: var(--btn-text);
 
       @include mixins.hover {
         opacity: 0.9;

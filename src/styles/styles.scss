@@ -345,11 +345,11 @@ a {
 
 .btn-add {
   background: var(--accent);
-  color: white;
+  color: var(--btn-text);
   border: none;
   padding: 6px 12px;
   border-radius: 6px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: background 0.2s;
 
@@ -359,7 +359,7 @@ a {
 }
 
 .btn-cancel {
-  background: transparent;
+  background: var(--bg-primary);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
   padding: 8px 16px;
@@ -375,7 +375,7 @@ a {
 
 .btn-save {
   background: var(--accent);
-  color: white;
+  color: var(--btn-text);
   border: none;
   padding: 8px 16px;
   border-radius: 6px;
