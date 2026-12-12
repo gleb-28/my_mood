@@ -181,7 +181,6 @@ a {
   gap: 1.5rem;
   display: flex;
   flex-direction: column;
-  padding: 0 12px;
 }
 
 .metric-chip {
@@ -204,10 +203,6 @@ a {
   }
 }
 
-.check-ins-section {
-  padding: 0 12px;
-}
-
 .check-in-grid {
   display: flex;
   flex-wrap: wrap;
@@ -217,7 +212,7 @@ a {
 .check-in-pill {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.5rem;
   padding: 8px 14px;
   border-radius: 20px;
   border: 1px solid var(--border-color);
@@ -364,6 +359,7 @@ a {
   border-radius: 6px;
   cursor: pointer;
   transition: background 0.2s;
+  font-size: 14px;
 
   @include mixins.hover {
     background: var(--bg-secondary);
@@ -379,6 +375,7 @@ a {
   cursor: pointer;
   font-weight: 600;
   transition: background 0.2s;
+  font-size: 14px;
 
   &:disabled {
     opacity: 0.5;

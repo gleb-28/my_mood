@@ -1,7 +1,7 @@
 <div class="manage-metrics">
   <!-- 1. Built-in Presets -->
   <div class="section">
-    <h3 class="section-title">Built-in Trackers</h3>
+    <h3 class="section-title">Built-in Scale Trackers</h3>
     <div class="preset-list">
       @for (preset of allPresets; track preset.id) {
         <div class="preset-item">
@@ -26,7 +26,7 @@
   <!-- 2. Custom Metrics -->
   <div class="section">
     <div class="section-header">
-      <h3 class="section-title">Custom Trackers</h3>
+      <h3 class="section-title">Custom Scale Trackers</h3>
       <button class="btn btn-add" (click)="isModalOpen.set(true)">+ Add</button>
     </div>
 
