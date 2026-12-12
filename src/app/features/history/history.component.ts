@@ -1,7 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MoodState } from '../../core/data/mood.state';
-import { MOOD_SCALE, MoodEntry, MoodScore } from '../../core/data/mood.model';
+import {
+  CalendarDay,
+  EXPANDED_GRAPHS_STORAGE_KEY,
+  MOOD_SCALE,
+  MoodEntry,
+  MoodScore,
+} from '../../core/data/models';
 import { DayEntryModalComponent } from './day-entry-modal/day-entry-modal.component';
 import { MoodGraphComponent } from './mood-graph/mood-graph.component';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
@@ -9,15 +15,7 @@ import { MetricConfigState } from '../../core/data/metric-config.state';
 import { MetricGraphComponent } from './metric-graph/metric-graph.component';
 import { CheckInState } from '../../core/data/check-in.state';
 import { CheckInMapList } from './check-in-map-list/check-in-map-list';
-
-interface CalendarDay {
-  date: Date | null;
-  day: number;
-  isToday: boolean;
-  moodScore?: MoodScore;
-}
-
-const EXPANDED_GRAPHS_KEY = 'mood_tracker_expanded_graphs';
+import { AppSettingsState } from '../../core/data/app-settings.state';
 
 @Component({
   selector: 'app-history',
@@ -37,10 +35,16 @@ export class HistoryComponent {
   protected moodState = inject(MoodState);
   protected metricConfigState = inject(MetricConfigState);
   protected checkInState = inject(CheckInState);
+  protected settingsState = inject(AppSettingsState);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
-  protected readonly weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  protected weekdays = computed(() => {
+    const start = this.settingsState.weekStartDay();
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    // Rotates the array based on preference (e.g., Monday start -> ['Mon', 'Tue'... 'Sun'])
+    return [...days.slice(start), ...days.slice(0, start)];
+  });
 
   // Current month being viewed
   protected currentMonth = signal(new Date());
@@ -87,13 +91,15 @@ export class HistoryComponent {
 
     const firstDay = new Date(year, monthIndex, 1);
     const lastDay = new Date(year, monthIndex + 1, 0);
-    const startingDayOfWeek = firstDay.getDay();
     const daysInMonth = lastDay.getDate();
+    const weekStart = this.settingsState.weekStartDay();
+    const firstDayOfWeek = firstDay.getDay();
+    const offset = (firstDayOfWeek - weekStart + 7) % 7;
 
     const days: CalendarDay[] = [];
 
     // Add empty cells for days before the first day of the month
-    for (let i = 0; i < startingDayOfWeek; i++) {
+    for (let i = 0; i < offset; i++) {
       days.push({ date: null, day: 0, isToday: false });
     }
 
@@ -198,7 +204,7 @@ export class HistoryComponent {
       };
 
       // Save to localStorage
-      localStorage.setItem(EXPANDED_GRAPHS_KEY, JSON.stringify(newState));
+      localStorage.setItem(EXPANDED_GRAPHS_STORAGE_KEY, JSON.stringify(newState));
 
       return newState;
     });
@@ -214,7 +220,7 @@ export class HistoryComponent {
 
   private loadExpandedState(): Record<string, boolean> {
     try {
-      const stored = localStorage.getItem(EXPANDED_GRAPHS_KEY);
+      const stored = localStorage.getItem(EXPANDED_GRAPHS_STORAGE_KEY);
       return stored ? JSON.parse(stored) : {};
     } catch {
       return {};

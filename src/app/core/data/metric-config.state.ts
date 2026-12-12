@@ -4,7 +4,7 @@ import {
   METRIC_TRACKER_STORAGE_KEY,
   UserMetric,
   UserMetricDefinition,
-} from './mood.model';
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class MetricConfigState {

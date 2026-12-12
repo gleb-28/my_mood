@@ -11,6 +11,29 @@
     <app-manage-check-ins />
   </section>
 
+  <section class="settings-section">
+    <h2 class="section-title">General</h2>
+    <div class="setting-row">
+      <span class="setting-label">Week starts on</span>
+      <div class="toggle-group">
+        <button
+          class="toggle-btn"
+          [class.active]="settingsState.weekStartDay() === 0"
+          (click)="settingsState.setWeekStartDay(0)"
+        >
+          Sunday
+        </button>
+        <button
+          class="toggle-btn"
+          [class.active]="settingsState.weekStartDay() === 1"
+          (click)="settingsState.setWeekStartDay(1)"
+        >
+          Monday
+        </button>
+      </div>
+    </div>
+  </section>
+
   <!-- Data Management Section -->
   <section class="settings-section">
     <h2 class="section-title">Data Management</h2>

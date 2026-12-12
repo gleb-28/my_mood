@@ -104,6 +104,38 @@
   }
 }
 
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.setting-label {
+  color: var(--text-primary);
+}
+.toggle-group {
+  display: flex;
+  background: var(--bg-primary);
+  border-radius: 8px;
+  padding: 4px;
+  border: 1px solid var(--border-color);
+}
+.toggle-btn {
+  background: transparent;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.3s;
+
+  &.active {
+    background: var(--accent);
+    color: white;
+  }
+}
+
 .about-content {
   background: var(--bg-secondary);
   border-radius: 12px;

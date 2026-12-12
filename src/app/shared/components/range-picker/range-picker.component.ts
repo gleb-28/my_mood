@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { UserMetricDefinition } from '../../../core/data/mood.model';
+import { UserMetricDefinition } from '../../../core/data/models';
 import { MatSliderModule } from '@angular/material/slider';
 
 @Component({

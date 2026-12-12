@@ -10,7 +10,7 @@ import {
   inject,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { MoodEntry, MOOD_SCALE, MoodScore } from '../../../core/data/mood.model';
+import { MoodEntry, MOOD_SCALE, MoodScore } from '../../../core/data/models';
 import { lineChart } from 'chartist';
 
 interface GraphPoint {

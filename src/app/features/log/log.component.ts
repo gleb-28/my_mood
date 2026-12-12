@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CheckIn, MOOD_SCALE, MoodScore, UserMetric } from '../../core/data/mood.model';
+import { CheckIn, MOOD_SCALE, MoodScore, UserMetric } from '../../core/data/models';
 import { MoodState } from '../../core/data/mood.state';
 import { RangePickerComponent } from '../../shared/components/range-picker/range-picker.component';
 import { MetricConfigState } from '../../core/data/metric-config.state';

@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { CHECK_IN_STORAGE_KEY, CheckIn, CheckInDefinition } from './mood.model';
+import { CHECK_IN_STORAGE_KEY, CheckIn, CheckInDefinition } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class CheckInState {

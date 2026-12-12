@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CheckInState } from '../../../core/data/check-in.state';
-import { CHECK_INS_COLORS, CheckInDefinition } from '../../../core/data/mood.model';
+import { CHECK_INS_COLORS, CheckInDefinition } from '../../../core/data/models';
 
 @Component({
   selector: 'app-manage-check-ins',

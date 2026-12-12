@@ -1,5 +1,5 @@
 import { Component, input, computed } from '@angular/core';
-import { CheckInDefinition, MoodEntry } from '../../../core/data/mood.model';
+import { CheckInDefinition, MoodEntry } from '../../../core/data/models';
 
 @Component({
   selector: 'app-check-in-map-list',

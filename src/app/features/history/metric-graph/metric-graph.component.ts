@@ -9,7 +9,7 @@ import {
   effect,
 } from '@angular/core';
 import { lineChart } from 'chartist';
-import { UserMetricDefinition, MoodEntry } from '../../../core/data/mood.model';
+import { UserMetricDefinition, MoodEntry } from '../../../core/data/models';
 
 @Component({
   selector: 'app-metric-graph',

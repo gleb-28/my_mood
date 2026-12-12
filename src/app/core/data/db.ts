@@ -1,13 +1,13 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
-import { MoodEntry } from './mood.model';
+import { MoodEntry } from './models';
 
 // Define the schema for TypeScript safety
 interface MoodDBSchema extends DBSchema {
   moods: {
     key: string; // The entry ID
     value: MoodEntry;
-    indexes: { 
-      'by-timestamp': number; 
+    indexes: {
+      'by-timestamp': number;
     };
   };
 }

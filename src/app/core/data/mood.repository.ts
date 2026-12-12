@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { MoodEntry } from './mood.model';
+import { MoodEntry } from './models';
 import { LocalMoodRepository } from './local-mood.repository';
 
 export abstract class MoodRepository {

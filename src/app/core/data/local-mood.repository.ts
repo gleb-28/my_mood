@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { MoodRepository } from './mood.repository';
-import { MoodEntry } from './mood.model';
+import { MoodEntry } from './models';
 import { initDB } from './db';
 
 @Injectable({ providedIn: 'root' })

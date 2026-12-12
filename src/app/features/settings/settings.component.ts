@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { MoodState } from '../../core/data/mood.state';
-import { MoodEntry } from '../../core/data/mood.model';
+import { MoodEntry } from '../../core/data/models';
 import { ManageMetricsComponent } from './manage-metrics/manage-metrics.component';
 import { ManageCheckInsComponent } from './manage-check-ins/manage-check-ins.component';
+import { AppSettingsState } from '../../core/data/app-settings.state';
 
 interface ExportData {
   version: number;
@@ -19,6 +20,7 @@ interface ExportData {
 })
 export class SettingsComponent {
   private moodState = inject(MoodState);
+  protected settingsState = inject(AppSettingsState);
 
   protected feedback = signal<string | null>(null);
   protected feedbackType = signal<'success' | 'error'>('success');

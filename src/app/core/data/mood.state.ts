@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MoodRepositoryProvider } from './mood.repository';
-import { CheckIn, MoodEntry, MoodScore, UserMetric } from './mood.model';
+import { CheckIn, MoodEntry, MoodScore, UserMetric } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class MoodState {

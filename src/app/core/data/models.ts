@@ -1,3 +1,20 @@
+// -- APP SETTINGS --
+
+export interface AppSettings {
+  weekStartDay: 0 | 1; // 0 = Sunday, 1 = Monday
+}
+
+export interface CalendarDay {
+  date: Date | null;
+  day: number;
+  isToday: boolean;
+  moodScore?: MoodScore;
+}
+
+export const APP_SETTINGS_STORAGE_KEY = 'mood_tracker_app_settings';
+
+export const EXPANDED_GRAPHS_STORAGE_KEY = 'mood_tracker_expanded_graphs';
+
 // -- MOOD --
 
 export type MoodScore = 1 | 2 | 3 | 4 | 5;
