@@ -174,7 +174,6 @@ a {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.5rem;
-  padding-top: 0.5rem;
 }
 
 .custom-metrics-section {
@@ -192,6 +191,7 @@ a {
   border-radius: 12px;
   font-size: 0.7rem;
   font-weight: 700;
+  max-width: 100%;
 
   .material-icons {
     font-size: 10px;
@@ -200,6 +200,7 @@ a {
 
   .metric-value {
     line-height: 1.5;
+    word-break: break-word;
   }
 }
 
@@ -211,7 +212,7 @@ a {
 
 .check-in-pill {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   padding: 8px 14px;
   border-radius: 20px;
@@ -222,11 +223,17 @@ a {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
+  max-width: 100%;
 
   .material-icons,
   .emoji-icon {
     font-size: 16px;
     line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .label {
+    word-break: break-word;
   }
 
   &:active {

@@ -36,6 +36,11 @@
 }
 .label {
   font-weight: 500;
+  word-break: break-all;
+}
+.item-actions {
+  display: flex;
+  gap: 0.5rem;
 }
 small {
   color: var(--text-secondary);
@@ -197,9 +202,4 @@ input[type='number'] {
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1.5rem;
-}
-
-.item-actions {
-  display: flex;
-  gap: 0.5rem;
 }

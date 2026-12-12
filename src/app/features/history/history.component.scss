@@ -306,6 +306,7 @@
   cursor: pointer;
   user-select: none;
   transition: background 0.2s ease;
+  gap: 0.5rem;
 
   @include mixins.hover {
     background: var(--border-color);
@@ -326,6 +327,7 @@
 
   .metric-label {
     margin: 0;
+    word-break: break-all;
   }
 
   .chevron {
