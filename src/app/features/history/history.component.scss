@@ -211,7 +211,7 @@
 
 .mood-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   padding: 1rem;
   background: var(--bg-secondary);
@@ -225,7 +225,7 @@
 
 .mood-info {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 1rem;
   flex: 1;
   min-width: 0;
@@ -258,26 +258,8 @@
   }
 }
 
-.delete-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-
-  @include mixins.hover {
-    background: var(--border-color);
-    color: var(--mood-1);
-  }
-
-  &:active {
-    transform: scale(0.9);
-  }
+.btn-delete {
+  margin-top: 4px;
 }
 
 .count-icon {
