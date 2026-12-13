@@ -38,7 +38,13 @@ export class MoodState {
     }
   }
 
-  async saveTodayEntry(score: MoodScore, metrics: UserMetric[], checkIns: CheckIn[], note: string) {
+  async saveTodayEntry(
+    score: MoodScore,
+    metrics: UserMetric[],
+    checkIns: CheckIn[],
+    tags: string[],
+    note: string,
+  ) {
     const today = new Date();
     const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
 
@@ -52,6 +58,7 @@ export class MoodState {
         note: note.trim(),
         metrics,
         checkIns: [...checkIns],
+        tags: [...tags],
         // timestamp and loggedAt intentionally NOT updated
       };
 
@@ -72,6 +79,7 @@ export class MoodState {
         score,
         note: note.trim(),
         metrics,
+        tags: [...tags],
         checkIns: [...checkIns],
       };
 
@@ -91,6 +99,7 @@ export class MoodState {
     score: MoodScore,
     metrics: UserMetric[],
     checkIns: CheckIn[],
+    tags: string[],
     note: string,
   ) {
     const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -108,6 +117,7 @@ export class MoodState {
         note: note.trim(),
         metrics,
         checkIns: [...checkIns],
+        tags: [...tags],
       };
 
       this._entries.update((current) => current.map((e) => (e.id === entry.id ? entry : e)));
@@ -127,6 +137,7 @@ export class MoodState {
         score,
         note: note.trim(),
         metrics,
+        tags: [...tags],
         checkIns: [...checkIns],
       };
 

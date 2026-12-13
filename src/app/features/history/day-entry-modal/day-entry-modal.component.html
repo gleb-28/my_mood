@@ -61,6 +61,33 @@
               </div>
             }
 
+            @if (groupedTags().length > 0) {
+              <div class="tags-section">
+                @for (grouped of groupedTags(); track grouped.group.id) {
+                  @if (grouped.tags.length) {
+                    <div class="tag-group">
+                      <h3 class="group-title">
+                        {{ grouped.group.label }}
+                      </h3>
+                      <div class="tag-grid">
+                        @for (tag of grouped.tags; track tag.id) {
+                          <button
+                            type="button"
+                            class="tag-pill"
+                            [class.active]="selectedTags().includes(tag.id)"
+                            [style.--tag-color]="grouped.group.color"
+                            (click)="onTagToggle(tag.id, !selectedTags().includes(tag.id))"
+                          >
+                            <span class="label">#{{ tag.label }}</span>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            }
+
             <div class="note-input-section">
               <textarea
                 appTextAreaAutoResize
@@ -148,6 +175,18 @@
             </div>
           }
 
+          @if (entry.tags && entry.tags.length > 0) {
+            <div class="entry-tags">
+              @for (tagId of entry.tags; track tagId) {
+                @let tag = tagsState.tags().find((t) => t.id === tagId);
+                @let group = tagsState.groups().find((g) => g.id === tag?.groupId);
+                @if (tag && group) {
+                  <span class="hashtag-chip" [style.color]="group.color"> #{{ tag.label }} </span>
+                }
+              }
+            </div>
+          }
+
           @if (entry.note) {
             <p class="note selectable">{{ entry.note }}</p>
           }
@@ -215,6 +254,33 @@
                 </button>
               }
             </div>
+          </div>
+        }
+
+        @if (groupedTags().length > 0) {
+          <div class="tags-section">
+            @for (grouped of groupedTags(); track grouped.group.id) {
+              @if (grouped.tags.length) {
+                <div class="tag-group">
+                  <h3 class="group-title">
+                    {{ grouped.group.label }}
+                  </h3>
+                  <div class="tag-grid">
+                    @for (tag of grouped.tags; track tag.id) {
+                      <button
+                        type="button"
+                        class="tag-pill"
+                        [class.active]="selectedTags().includes(tag.id)"
+                        [style.--tag-color]="grouped.group.color"
+                        (click)="onTagToggle(tag.id, !selectedTags().includes(tag.id))"
+                      >
+                        <span class="label">#{{ tag.label }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            }
           </div>
         }
 

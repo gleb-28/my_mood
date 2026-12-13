@@ -27,6 +27,7 @@ export interface MoodEntry {
   note: string; // Optional short text
   metrics: UserMetric[];
   checkIns: CheckIn[];
+  tags: string[]; // Array of Tag IDs
 }
 
 // The 5-point emoji scale mapping
@@ -136,3 +137,39 @@ export const CHECK_INS_COLORS = [
 ];
 
 export const CHECK_IN_STORAGE_KEY = 'mood_tracker_checkin_definitions';
+
+// -- TAG GROUPS --
+
+export interface TagGroup {
+  id: string;
+  label: string;
+  order: number;
+  color: string;
+}
+
+export interface Tag {
+  id: string;
+  label: string;
+  groupId: string; // Which group this tag belongs to
+}
+
+export interface TagWithStats extends Tag {
+  count: number;
+  dates: number[]; // timestamps
+}
+
+export const TAG_GROUP_COLORS = [
+  '#b03426',
+  '#d1600f',
+  '#d37f08',
+  '#637545',
+  '#2ca85b',
+  '#9FA0FF',
+  '#6061B6',
+  '#bf3956',
+  '#123458',
+];
+
+export const TAGS_STORAGE_KEY = 'mood_tracker_tags';
+export const TAG_GROUPS_STORAGE_KEY = 'mood_tracker_tag_groups';
+export const EXPANDED_TAGS_STORAGE_KEY = 'mood_tracker_expanded_tags';

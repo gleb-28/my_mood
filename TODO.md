@@ -13,7 +13,6 @@
 
 ## Backlog
 
-- [] add custom tag group and tags(and frouped tagged count in history)
 - [] refactor history page
 - [] short import paths
 - [] reuse scss classes
@@ -62,3 +61,4 @@
 - [x] refreshed design
 - [x] add hideble graphs for every scale
 - [x] add cusom checkmark
+- [x] add custom tag group and tags(and grouped tagged count in history)

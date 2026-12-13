@@ -8,6 +8,7 @@ import { MetricConfigState } from '../../core/data/metric-config.state';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
 import { TextareaAutoResizeDirective } from '../../shared/directives/textarea-auto-resize.directive';
 import { CheckInState } from '../../core/data/check-in.state';
+import { TagsState } from '../../core/data/tags.state';
 
 @Component({
   selector: 'app-log',
@@ -25,6 +26,7 @@ import { CheckInState } from '../../core/data/check-in.state';
 export class LogComponent {
   private moodState = inject(MoodState);
   protected checkInState = inject(CheckInState);
+  protected tagsState = inject(TagsState);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
@@ -41,6 +43,9 @@ export class LogComponent {
   protected activeCheckIns = this.checkInState.definitions;
   protected selectedCheckIns = signal<string[]>([]);
 
+  protected groupedTags = this.tagsState.groupedTags;
+  protected selectedTags = signal<string[]>([]);
+
   ngOnInit() {
     this.initializeForm();
   }
@@ -56,9 +61,11 @@ export class LogComponent {
         );
         this.selectedMetricValues.set(metricsRecord);
         this.selectedCheckIns.set(entry.checkIns?.map((c) => c.definitionId) || []);
+        this.selectedTags.set(entry.tags || []);
       } else {
         this.selectedMetricValues.set({});
         this.selectedCheckIns.set([]);
+        this.selectedTags.set([]);
       }
     }
   }
@@ -97,6 +104,7 @@ export class LogComponent {
         score,
         this.buildMetricInstances(),
         this.buildCheckInInstances(),
+        this.selectedTags(),
         this.note() || '',
       );
       // Exit edit mode after successful save
@@ -149,6 +157,13 @@ export class LogComponent {
         isEmoji: def.isEmoji,
         color: def.color,
       }));
+  }
+
+  onTagToggle(tagId: string, isChecked: boolean) {
+    this.selectedTags.update((current) => {
+      if (isChecked) return [...current, tagId];
+      return current.filter((id) => id !== tagId);
+    });
   }
 
   formatTime(timestamp: number): string {

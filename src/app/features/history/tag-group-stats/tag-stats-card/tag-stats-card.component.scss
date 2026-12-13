@@ -1,0 +1,86 @@
+.label {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.material-icons {
+  font-size: 20px;
+}
+
+.tags-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tag-row {
+  overflow: hidden;
+  border-radius: 10px;
+  transition: border-color 0.1s;
+
+  &.open {
+    border: 1px solid var(--border-color);
+  }
+}
+
+.tag-info-left {
+  display: flex;
+  align-items: center;
+}
+
+.tag-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  transition: background 0.2s ease;
+  user-select: none;
+}
+
+.tag-info.has-data:hover {
+  background: var(--border-color);
+}
+.tag-info.has-data {
+  cursor: pointer;
+}
+.tag-info:not(.has-data) {
+  cursor: default;
+
+  .chevron {
+    opacity: 0.6;
+  }
+}
+
+.tag-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.tag-count {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.chevron {
+  color: var(--text-secondary);
+  transition: transform 0.3s ease;
+  font-size: 1.1rem;
+}
+.chevron.rotated {
+  transform: rotate(90deg);
+}
+
+/* Accordion Animation */
+.dates-wrapper {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dates-wrapper.open {
+  grid-template-rows: 1fr;
+}
+.dates-content {
+  overflow: hidden;
+  padding: 0.5rem;
+}

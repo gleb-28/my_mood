@@ -7,6 +7,7 @@ import { RangePickerComponent } from '../../../shared/components/range-picker/ra
 import { MetricConfigState } from '../../../core/data/metric-config.state';
 import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea-auto-resize.directive';
 import { CheckInState } from '../../../core/data/check-in.state';
+import { TagsState } from '../../../core/data/tags.state';
 
 @Component({
   selector: 'app-day-entry-modal',
@@ -18,6 +19,7 @@ export class DayEntryModalComponent {
   private moodState = inject(MoodState);
   protected metricConfigState = inject(MetricConfigState);
   protected checkInState = inject(CheckInState);
+  protected tagsState = inject(TagsState);
 
   selectedDate = input.required<Date>();
   existingEntry = input<MoodEntry | undefined>();
@@ -34,6 +36,8 @@ export class DayEntryModalComponent {
   protected metricDefinitions = this.metricConfigState.definitions;
   protected activeCheckIns = this.checkInState.definitions;
   protected selectedCheckIns = signal<string[]>([]);
+  protected groupedTags = this.tagsState.groupedTags;
+  protected selectedTags = signal<string[]>([]);
 
   ngOnInit() {
     const entry = this.existingEntry();
@@ -46,9 +50,11 @@ export class DayEntryModalComponent {
         );
         this.selectedMetricValues.set(metricsRecord);
         this.selectedCheckIns.set(entry.checkIns?.map((c) => c.definitionId) || []);
+        this.selectedTags.set(entry.tags || []);
       } else {
         this.selectedMetricValues.set({});
         this.selectedCheckIns.set([]);
+        this.selectedTags.set([]);
       }
     }
   }
@@ -81,6 +87,7 @@ export class DayEntryModalComponent {
         score,
         this.buildMetricInstances(),
         this.buildCheckInInstances(),
+        this.selectedTags(),
         this.note() || '',
       );
       this.closeModal.emit();
@@ -100,6 +107,7 @@ export class DayEntryModalComponent {
         score,
         this.buildMetricInstances(),
         this.buildCheckInInstances(),
+        this.selectedTags(),
         this.note() || '',
       );
       this.closeModal.emit();
@@ -161,6 +169,13 @@ export class DayEntryModalComponent {
         isEmoji: def.isEmoji,
         color: def.color,
       }));
+  }
+
+  onTagToggle(tagId: string, isChecked: boolean) {
+    this.selectedTags.update((current) => {
+      if (isChecked) return [...current, tagId];
+      return current.filter((id) => id !== tagId);
+    });
   }
 
   close() {

@@ -130,6 +130,14 @@
     </div>
   }
 
+  @if (tagsState.groups().length > 0) {
+    <app-tag-group-stats
+      [entries]="filteredEntries()"
+      [groups]="tagsState.groups()"
+      [tags]="tagsState.tags()"
+    />
+  }
+
   <div class="section-header">
     <span class="material-icons">list_alt</span>
     <h2 class="section-title">Log</h2>
@@ -205,6 +213,20 @@
                         {{ checkIn.label }}
                       </span>
                     </div>
+                  }
+                </div>
+              }
+
+              @if (entry.tags && entry.tags.length > 0) {
+                <div class="entry-tags">
+                  @for (tagId of entry.tags; track tagId) {
+                    @let tag = tagsState.tags().find((t) => t.id === tagId);
+                    @let group = tagsState.groups().find((g) => g.id === tag?.groupId);
+                    @if (tag && group) {
+                      <span class="hashtag-chip" [style.color]="group.color">
+                        #{{ tag.label }}
+                      </span>
+                    }
                   }
                 </div>
               }

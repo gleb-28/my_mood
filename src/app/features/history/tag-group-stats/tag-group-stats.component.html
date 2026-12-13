@@ -1,0 +1,12 @@
+@for (groupStat of tagStats(); track groupStat.group.id) {
+  @if (groupStat.tags.length) {
+    <div class="section">
+      <app-tag-stats-card
+        [group]="groupStat.group"
+        [tags]="groupStat.tags"
+        [expandedTags]="expandedTags()"
+        (toggleTag)="toggleTag($event)"
+      />
+    </div>
+  }
+}

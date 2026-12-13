@@ -4,6 +4,7 @@ import { MoodEntry } from '../../core/data/models';
 import { ManageMetricsComponent } from './manage-metrics/manage-metrics.component';
 import { ManageCheckInsComponent } from './manage-check-ins/manage-check-ins.component';
 import { AppSettingsState } from '../../core/data/app-settings.state';
+import { ManageTagsComponent } from './manage-tags/manage-tags.component';
 
 interface ExportData {
   version: number;
@@ -14,7 +15,7 @@ interface ExportData {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [ManageMetricsComponent, ManageCheckInsComponent],
+  imports: [ManageMetricsComponent, ManageCheckInsComponent, ManageTagsComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })

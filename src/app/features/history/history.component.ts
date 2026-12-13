@@ -16,6 +16,8 @@ import { MetricGraphComponent } from './metric-graph/metric-graph.component';
 import { CheckInState } from '../../core/data/check-in.state';
 import { CheckInMapList } from './check-in-map-list/check-in-map-list';
 import { AppSettingsState } from '../../core/data/app-settings.state';
+import { TagsState } from '../../core/data/tags.state';
+import { TagGroupStatsComponent } from './tag-group-stats/tag-group-stats.component';
 
 @Component({
   selector: 'app-history',
@@ -27,6 +29,7 @@ import { AppSettingsState } from '../../core/data/app-settings.state';
     LoggedAtPipe,
     MetricGraphComponent,
     CheckInMapList,
+    TagGroupStatsComponent,
   ],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
@@ -36,6 +39,7 @@ export class HistoryComponent {
   protected metricConfigState = inject(MetricConfigState);
   protected checkInState = inject(CheckInState);
   protected settingsState = inject(AppSettingsState);
+  protected tagsState = inject(TagsState);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
