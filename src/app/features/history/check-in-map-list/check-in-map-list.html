@@ -20,7 +20,7 @@
         @for (day of completedDays(); track day) {
           <div
             class="day-dot"
-            [style.--check-in-color]="checkIn().color"
+            [style.--day-dot-color]="checkIn().color"
             [class.today]="day === todayDate()"
           >
             {{ day }}
@@ -28,7 +28,7 @@
         }
       </div>
     } @else {
-      <p class="empty-state">No check-ins this month</p>
+      <p class="empty-text">No check-ins this month</p>
     }
   </div>
 </div>
