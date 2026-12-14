@@ -1,8 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MetricConfigState } from '../../../core/data/metric-config.state';
-import { CUSTOM_METRIC_COLORS, METRIC_PRESETS } from '../../../core/data/models';
-import { UserMetricDefinition } from '../../../core/data/models';
+import { ScaleMetricsState } from '../../metrics/data/scale-metrics.state';
+import {
+  SCALE_METRIC_COLORS,
+  SCALE_METRIC_PRESETS,
+  ScaleMetric,
+} from '../../metrics/data/scale-metrics.models';
 
 @Component({
   selector: 'app-manage-metrics',
@@ -12,13 +15,13 @@ import { UserMetricDefinition } from '../../../core/data/models';
   standalone: true,
 })
 export class ManageMetricsComponent {
-  state = inject(MetricConfigState);
+  state = inject(ScaleMetricsState);
 
   // Master list of presets to show in the toggle list
-  allPresets: UserMetricDefinition[] = METRIC_PRESETS;
+  allPresets: ScaleMetric[] = SCALE_METRIC_PRESETS;
   editingMetricId = signal<string | null>(null);
 
-  colorPresets = CUSTOM_METRIC_COLORS;
+  colorPresets = SCALE_METRIC_COLORS;
 
   // Modal State
   isModalOpen = signal(false);
@@ -37,7 +40,7 @@ export class ManageMetricsComponent {
     return label.length > 0 && min >= 1 && max <= 10 && min < max;
   }
 
-  openModal(metric?: UserMetricDefinition) {
+  openModal(metric?: ScaleMetric) {
     if (metric) {
       // EDIT MODE: Populate form with existing data
       this.editingMetricId.set(metric.id);
@@ -75,10 +78,10 @@ export class ManageMetricsComponent {
     const editId = this.editingMetricId();
     if (editId) {
       // UPDATE existing
-      this.state.updateCustomMetric(editId, metricData);
+      this.state.update(editId, metricData);
     } else {
       // ADD new
-      this.state.addCustomMetric({
+      this.state.add({
         id: 'custom-' + crypto.randomUUID(),
         ...metricData,
         isPreset: false,
@@ -87,10 +90,10 @@ export class ManageMetricsComponent {
     this.closeModal();
   }
 
-  confirmDelete(metric: UserMetricDefinition) {
+  confirmDelete(metric: ScaleMetric) {
     const confirmed = confirm(`delete "${metric.label}"?`);
     if (confirmed) {
-      this.state.deleteCustomMetric(metric.id);
+      this.state.delete(metric.id);
     }
   }
 

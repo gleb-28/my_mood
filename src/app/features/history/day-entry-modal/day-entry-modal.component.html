@@ -122,11 +122,11 @@
             </div>
           </div>
 
-          @let activeMetrics = metricConfigState.getActiveMetrics(entry.metrics);
+          @let activeMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
 
           @if (activeMetrics && activeMetrics.length > 0) {
             <div class="entry-metrics">
-              @for (metric of activeMetrics; track metric.definitionId) {
+              @for (metric of activeMetrics; track metric.scaleMetricId) {
                 <div class="metric-chip" [style.background-color]="metric.color + '20'">
                   @if (metric.isEmoji) {
                     <span class="emoji-icon" style="font-size: 14px">{{ metric.icon }}</span>
@@ -148,11 +148,11 @@
           }
 
           <!-- Check-in Chips -->
-          @let activeEntryCheckIns = checkInState.getActiveCheckIns(entry.checkIns);
+          @let activeEntryCheckIns = checkInsState.resolve(entry.checkIns);
 
           @if (activeEntryCheckIns.length > 0) {
             <div class="entry-metrics">
-              @for (checkIn of activeEntryCheckIns; track checkIn.definitionId) {
+              @for (checkIn of activeEntryCheckIns; track checkIn.id) {
                 <div
                   class="metric-chip check-in-chip"
                   [style.background-color]="checkIn.color + '20'"

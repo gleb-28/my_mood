@@ -9,7 +9,9 @@ import {
   effect,
 } from '@angular/core';
 import { lineChart } from 'chartist';
-import { UserMetricDefinition, MoodEntry } from '../../../core/data/models';
+import { ScaleMetric } from '../../metrics/data/scale-metrics.models';
+import { MoodEntry } from '../../moods/data/mood.models';
+import { isOnDay, startOfDay } from '../../../shared/helpers/date.helpers';
 
 @Component({
   selector: 'app-metric-graph',
@@ -20,7 +22,7 @@ import { UserMetricDefinition, MoodEntry } from '../../../core/data/models';
 export class MetricGraphComponent implements AfterViewInit, OnDestroy {
   entries = input.required<MoodEntry[]>();
   currentMonth = input.required<Date>();
-  metric = input.required<UserMetricDefinition>();
+  metric = input.required<ScaleMetric>();
 
   chartContainer = viewChild<ElementRef<HTMLDivElement>>('chartContainer');
   private chart: any = null;
@@ -38,17 +40,14 @@ export class MetricGraphComponent implements AfterViewInit, OnDestroy {
     const labels: string[] = [];
 
     for (let day = 1; day <= daysInMonth; day++) {
-      const startOfDay = new Date(year, monthIndex, day, 0, 0, 0, 0).getTime();
-      const endOfDay = startOfDay + 86400000;
-      const dayEntries = this.entries().filter(
-        (e) => e.timestamp >= startOfDay && e.timestamp < endOfDay,
-      );
+      const dayStart = startOfDay(new Date(year, monthIndex, day));
+      const dayEntries = this.entries().filter((e) => isOnDay(e.timestamp, dayStart));
 
       labels.push(String(day));
 
       const val =
         dayEntries.length > 0
-          ? (dayEntries[dayEntries.length - 1].metrics?.find((x) => x.definitionId === m.id)
+          ? (dayEntries[dayEntries.length - 1].scaleMetrics?.find((x) => x.scaleMetricId === m.id)
               ?.value ?? null)
           : null;
 

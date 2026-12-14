@@ -7,10 +7,10 @@ import {
   AfterViewInit,
   OnDestroy,
   effect,
-  inject,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { MoodEntry, MOOD_SCALE, MoodScore } from '../../../core/data/models';
+import { MoodEntry, MOOD_SCALE, MoodScore } from '../../moods/data/mood.models';
+import { daysInMonth, isOnDay, startOfDay } from '../../../shared/helpers/date.helpers';
 import { lineChart } from 'chartist';
 
 interface GraphPoint {
@@ -40,17 +40,14 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
     const month = this.currentMonth();
     const year = month.getFullYear();
     const monthIndex = month.getMonth();
-    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const totalDays = daysInMonth(month);
 
     const series: (number | null)[] = [];
     const labels: string[] = [];
 
-    for (let day = 1; day <= daysInMonth; day++) {
-      const startOfDay = new Date(year, monthIndex, day, 0, 0, 0, 0).getTime();
-      const endOfDay = startOfDay + 86400000;
-      const dayEntries = this.entries().filter(
-        (e) => e.timestamp >= startOfDay && e.timestamp < endOfDay,
-      );
+    for (let day = 1; day <= totalDays; day++) {
+      const dayStart = startOfDay(new Date(year, monthIndex, day));
+      const dayEntries = this.entries().filter((e) => isOnDay(e.timestamp, dayStart));
 
       labels.push(String(day));
       series.push(dayEntries.length > 0 ? dayEntries[dayEntries.length - 1].score : null);
@@ -82,15 +79,12 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
     const month = this.currentMonth();
     const year = month.getFullYear();
     const monthIndex = month.getMonth();
-    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const totalDays = daysInMonth(month);
 
     const points: GraphPoint[] = [];
-    for (let day = 1; day <= daysInMonth; day++) {
-      const startOfDay = new Date(year, monthIndex, day, 0, 0, 0, 0).getTime();
-      const endOfDay = startOfDay + 86400000;
-      const dayEntries = this.entries().filter(
-        (e) => e.timestamp >= startOfDay && e.timestamp < endOfDay,
-      );
+    for (let day = 1; day <= totalDays; day++) {
+      const dayStart = startOfDay(new Date(year, monthIndex, day));
+      const dayEntries = this.entries().filter((e) => isOnDay(e.timestamp, dayStart));
       if (dayEntries.length > 0) {
         const latest = dayEntries[dayEntries.length - 1];
         points.push({ day, score: latest.score, timestamp: latest.timestamp });

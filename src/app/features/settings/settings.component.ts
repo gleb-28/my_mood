@@ -1,9 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
-import { MoodState } from '../../core/data/mood.state';
-import { MoodEntry } from '../../core/data/models';
+import { MoodState } from '../moods/data/mood.state';
+import { MoodEntry } from '../moods/data/mood.models';
 import { ManageMetricsComponent } from './manage-metrics/manage-metrics.component';
 import { ManageCheckInsComponent } from './manage-check-ins/manage-check-ins.component';
-import { AppSettingsState } from '../../core/data/app-settings.state';
+import { AppSettingsState } from '../app-settings/data/app-settings.state';
 import { ManageTagsComponent } from './manage-tags/manage-tags.component';
 
 interface ExportData {

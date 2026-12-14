@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CheckInState } from '../../../core/data/check-in.state';
-import { CHECK_INS_COLORS, CheckInDefinition } from '../../../core/data/models';
+import { CheckInsState } from '../../check-ins/data/check-in.state';
+import { CHECK_IN_COLORS, CheckIn } from '../../check-ins/data/check-in.models';
 
 @Component({
   selector: 'app-manage-check-ins',
@@ -10,8 +10,8 @@ import { CHECK_INS_COLORS, CheckInDefinition } from '../../../core/data/models';
   styleUrl: './manage-check-ins.component.scss',
 })
 export class ManageCheckInsComponent {
-  state = inject(CheckInState);
-  colorPresets = CHECK_INS_COLORS;
+  state = inject(CheckInsState);
+  colorPresets = CHECK_IN_COLORS;
 
   isModalOpen = signal(false);
   editingId = signal<string | null>(null);
@@ -24,7 +24,7 @@ export class ManageCheckInsComponent {
     return this.formLabel().trim().length > 0;
   }
 
-  openModal(item?: CheckInDefinition) {
+  openModal(item?: CheckIn) {
     if (item) {
       this.editingId.set(item.id);
       this.formLabel.set(item.label);
@@ -52,16 +52,16 @@ export class ManageCheckInsComponent {
 
     const editId = this.editingId();
     if (editId) {
-      this.state.updateCustom(editId, data);
+      this.state.update(editId, data);
     } else {
-      this.state.addCustom({ id: 'custom-' + crypto.randomUUID(), ...data });
+      this.state.add({ id: 'custom-' + crypto.randomUUID(), ...data });
     }
     this.closeModal();
   }
 
-  confirmDelete(item: CheckInDefinition) {
+  confirmDelete(item: CheckIn) {
     if (confirm(`Delete "${item.label}"?`)) {
-      this.state.deleteCustom(item.id);
+      this.state.delete(item.id);
     }
   }
 

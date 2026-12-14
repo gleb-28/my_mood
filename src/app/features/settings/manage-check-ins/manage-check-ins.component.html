@@ -4,11 +4,11 @@
     <button class="btn btn-add" (click)="openModal()">+ Add</button>
   </div>
 
-  @if (state.definitions().length === 0) {
+  @if (state.checkIns().length === 0) {
     <p class="empty-text">No custom check-ins yet</p>
   } @else {
     <div class="check-in-list">
-      @for (item of state.definitions(); track item.id) {
+      @for (item of state.checkIns(); track item.id) {
         <div class="check-in-item">
           <div class="item-info">
             @if (item.isEmoji) {

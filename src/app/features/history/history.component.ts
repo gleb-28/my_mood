@@ -1,22 +1,26 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { MoodState } from '../../core/data/mood.state';
+import { MoodState } from '../moods/data/mood.state';
+import { ScaleMetricsState } from '../metrics/data/scale-metrics.state';
+import { CheckInsState } from '../check-ins/data/check-in.state';
+import { AppSettingsState } from '../app-settings/data/app-settings.state';
+import { TagsState } from '../tags/data/tag.state';
+import { MOOD_SCALE, MoodEntry, MoodScore } from '../moods/data/mood.models';
+import { CalendarDay, EXPANDED_GRAPHS_STORAGE_KEY } from './data/history.models';
+import { LocalStorageService } from '../../core/services/local-storage.service';
 import {
-  CalendarDay,
-  EXPANDED_GRAPHS_STORAGE_KEY,
-  MOOD_SCALE,
-  MoodEntry,
-  MoodScore,
-} from '../../core/data/models';
+  daysInMonth,
+  endOfMonth,
+  isOnDay,
+  isSameDate,
+  startOfDay,
+  startOfMonth,
+} from '../../shared/helpers/date.helpers';
 import { DayEntryModalComponent } from './day-entry-modal/day-entry-modal.component';
 import { MoodGraphComponent } from './mood-graph/mood-graph.component';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
-import { MetricConfigState } from '../../core/data/metric-config.state';
 import { MetricGraphComponent } from './metric-graph/metric-graph.component';
-import { CheckInState } from '../../core/data/check-in.state';
 import { CheckInMapList } from './check-in-map-list/check-in-map-list';
-import { AppSettingsState } from '../../core/data/app-settings.state';
-import { TagsState } from '../../core/data/tags.state';
 import { TagGroupStatsComponent } from './tag-group-stats/tag-group-stats.component';
 
 @Component({
@@ -36,10 +40,11 @@ import { TagGroupStatsComponent } from './tag-group-stats/tag-group-stats.compon
 })
 export class HistoryComponent {
   protected moodState = inject(MoodState);
-  protected metricConfigState = inject(MetricConfigState);
-  protected checkInState = inject(CheckInState);
+  protected scaleMetricsState = inject(ScaleMetricsState);
+  protected checkInsState = inject(CheckInsState);
   protected settingsState = inject(AppSettingsState);
   protected tagsState = inject(TagsState);
+  private localStorage = inject(LocalStorageService);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
@@ -54,36 +59,23 @@ export class HistoryComponent {
   protected currentMonth = signal(new Date());
 
   protected selectedDay = signal<CalendarDay | null>(null);
-  protected activeMetricDefinitions = this.metricConfigState.definitions;
-  protected activeCheckIns = this.checkInState.definitions;
+  protected activeMetricDefinitions = this.scaleMetricsState.metrics;
+  protected activeCheckIns = this.checkInsState.checkIns;
 
-  protected expandedGraphs = signal<Record<string, boolean>>(this.loadExpandedState());
+  protected expandedGraphs = signal<Record<string, boolean>>(
+    this.localStorage.getJSON<Record<string, boolean>>(EXPANDED_GRAPHS_STORAGE_KEY, {}),
+  );
 
   // Entries filtered by current month and sorted by loggedAt
   protected filteredEntries = computed(() => {
     const month = this.currentMonth();
-    const startOfMonth = new Date(month.getFullYear(), month.getMonth(), 1).getTime();
-    const endOfMonth = new Date(
-      month.getFullYear(),
-      month.getMonth() + 1,
-      0,
-      23,
-      59,
-      59,
-      999,
-    ).getTime();
+    const start = startOfMonth(month);
+    const end = endOfMonth(month);
 
-    return (
-      this.moodState
-        .entries()
-        .filter((entry) => entry.timestamp >= startOfMonth && entry.timestamp <= endOfMonth)
-        // Sort here: Newest loggedAt first, falling back to timestamp
-        .sort((a, b) => {
-          const timestampA = a.loggedAt ?? a.timestamp;
-          const timestampB = b.loggedAt ?? b.timestamp;
-          return b.timestamp - a.timestamp;
-        })
-    );
+    return this.moodState
+      .entries()
+      .filter((entry) => entry.timestamp >= start && entry.timestamp < end)
+      .sort((a, b) => b.timestamp - a.timestamp);
   });
 
   // Calendar grid for current month
@@ -94,8 +86,7 @@ export class HistoryComponent {
     const today = new Date();
 
     const firstDay = new Date(year, monthIndex, 1);
-    const lastDay = new Date(year, monthIndex + 1, 0);
-    const daysInMonth = lastDay.getDate();
+    const totalDays = daysInMonth(month);
     const weekStart = this.settingsState.weekStartDay();
     const firstDayOfWeek = firstDay.getDay();
     const offset = (firstDayOfWeek - weekStart + 7) % 7;
@@ -108,18 +99,15 @@ export class HistoryComponent {
     }
 
     // Add actual days of the month
-    for (let day = 1; day <= daysInMonth; day++) {
+    for (let day = 1; day <= totalDays; day++) {
       const date = new Date(year, monthIndex, day);
-      const isToday = date.toDateString() === today.toDateString();
+      const isToday = isSameDate(date, today);
+      const dayStart = startOfDay(date);
 
       // Find the latest mood entry for this day
-      const startOfDay = new Date(year, monthIndex, day, 0, 0, 0, 0).getTime();
-      const endOfDay = new Date(year, monthIndex, day, 23, 59, 59, 999).getTime();
-
       const dayEntries = this.moodState
         .entries()
-        .filter((entry) => entry.timestamp >= startOfDay && entry.timestamp <= endOfDay);
-
+        .filter((entry) => isOnDay(entry.timestamp, dayStart));
       const latestEntry = dayEntries.length > 0 ? dayEntries[dayEntries.length - 1] : null;
 
       days.push({
@@ -135,9 +123,7 @@ export class HistoryComponent {
 
   isFutureDate(date: Date | null): boolean {
     if (!date) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return date > today;
+    return date.getTime() > startOfDay(new Date());
   }
 
   onDayClick(calendarDay: CalendarDay) {
@@ -146,12 +132,8 @@ export class HistoryComponent {
   }
 
   getEntryForDate(date: Date): MoodEntry | undefined {
-    const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-    const endOfDay = startOfDay + 86400000;
-
-    return this.moodState
-      .entries()
-      .find((entry) => entry.timestamp >= startOfDay && entry.timestamp < endOfDay);
+    const dayStart = startOfDay(date);
+    return this.moodState.entries().find((entry) => isOnDay(entry.timestamp, dayStart));
   }
 
   closeDayModal() {
@@ -207,8 +189,7 @@ export class HistoryComponent {
         [metricId]: !current[metricId],
       };
 
-      // Save to localStorage
-      localStorage.setItem(EXPANDED_GRAPHS_STORAGE_KEY, JSON.stringify(newState));
+      this.localStorage.setJSON(EXPANDED_GRAPHS_STORAGE_KEY, newState);
 
       return newState;
     });
@@ -222,24 +203,15 @@ export class HistoryComponent {
     });
   });
 
-  private loadExpandedState(): Record<string, boolean> {
-    try {
-      const stored = localStorage.getItem(EXPANDED_GRAPHS_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : {};
-    } catch {
-      return {};
-    }
-  }
-
   formatDate(timestamp: number): string {
     const date = new Date(timestamp);
     const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
 
-    if (date.toDateString() === today.toDateString()) {
+    if (isSameDate(date, today)) {
       return 'Today';
-    } else if (date.toDateString() === yesterday.toDateString()) {
+    } else if (isSameDate(date, yesterday)) {
       return 'Yesterday';
     } else {
       return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });

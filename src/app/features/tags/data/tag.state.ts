@@ -1,0 +1,113 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { TagRepository } from './tag.repository';
+import { Tag, TagGroup } from './tag.models';
+
+@Injectable({ providedIn: 'root' })
+export class TagsState {
+  private repo = inject(TagRepository);
+
+  private _tags = signal<Tag[]>([]);
+  private _groups = signal<TagGroup[]>([]);
+  private _isLoading = signal(false);
+  private _error = signal<string | null>(null);
+
+  readonly tags = this._tags.asReadonly();
+  readonly groups = this._groups.asReadonly();
+  readonly isLoading = this._isLoading.asReadonly();
+  readonly error = this._error.asReadonly();
+
+  // Get tags grouped by their group
+  readonly groupedTags = computed(() => {
+    const groups = this._groups().sort((a, b) => a.order - b.order);
+    return groups.map((group) => ({
+      group,
+      tags: this._tags().filter((t) => t.groupId === group.id),
+    }));
+  });
+
+  async load(): Promise<void> {
+    this._isLoading.set(true);
+    this._error.set(null);
+    try {
+      const [groups, tags] = await Promise.all([this.repo.getGroups(), this.repo.getTags()]);
+      this._groups.set(groups);
+      this._tags.set(tags);
+    } catch (e) {
+      this._error.set('Failed to load tags.');
+    } finally {
+      this._isLoading.set(false);
+    }
+  }
+
+  // -- Groups --
+
+  async addGroup(label: string, color: string) {
+    const group: TagGroup = {
+      id: 'group-' + crypto.randomUUID(),
+      label,
+      order: this._groups().length,
+      color,
+    };
+    try {
+      await this.repo.putGroup(group);
+      this._groups.update((current) => [...current, group]);
+    } catch (e) {
+      this._error.set('Failed to add group.');
+    }
+  }
+
+  async updateGroup(id: string, data: Partial<TagGroup>) {
+    const existing = this._groups().find((g) => g.id === id);
+    if (!existing) return;
+    const updated: TagGroup = { ...existing, ...data };
+    try {
+      await this.repo.putGroup(updated);
+      this._groups.update((current) => current.map((g) => (g.id === id ? updated : g)));
+    } catch (e) {
+      this._error.set('Failed to update group.');
+    }
+  }
+
+  async deleteGroup(id: string) {
+    try {
+      await this.repo.deleteGroup(id);
+      this._groups.update((current) => current.filter((g) => g.id !== id));
+      this._tags.update((current) => current.filter((t) => t.groupId !== id));
+    } catch (e) {
+      this._error.set('Failed to delete group.');
+    }
+  }
+
+  // -- Tags --
+
+  async addTag(label: string, groupId: string) {
+    const tag: Tag = { id: 'tag-' + crypto.randomUUID(), label, groupId };
+    try {
+      await this.repo.putTag(tag);
+      this._tags.update((current) => [...current, tag]);
+    } catch (e) {
+      this._error.set('Failed to add tag.');
+    }
+  }
+
+  async updateTag(id: string, data: Partial<Tag>) {
+    const existing = this._tags().find((t) => t.id === id);
+    if (!existing) return;
+    const updated: Tag = { ...existing, ...data };
+    try {
+      await this.repo.putTag(updated);
+      this._tags.update((current) => current.map((t) => (t.id === id ? updated : t)));
+    } catch (e) {
+      this._error.set('Failed to update tag.');
+    }
+  }
+
+  async deleteTag(id: string) {
+    try {
+      await this.repo.deleteTag(id);
+      this._tags.update((current) => current.filter((t) => t.id !== id));
+    } catch (e) {
+      this._error.set('Failed to delete tag.');
+    }
+  }
+}

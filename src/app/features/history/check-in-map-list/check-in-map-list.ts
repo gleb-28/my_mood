@@ -1,5 +1,7 @@
 import { Component, input, computed } from '@angular/core';
-import { CheckInDefinition, MoodEntry } from '../../../core/data/models';
+import { CheckIn } from '../../check-ins/data/check-in.models';
+import { MoodEntry } from '../../moods/data/mood.models';
+import { isOnDay, startOfDay } from '../../../shared/helpers/date.helpers';
 
 @Component({
   selector: 'app-check-in-map-list',
@@ -8,7 +10,7 @@ import { CheckInDefinition, MoodEntry } from '../../../core/data/models';
   styleUrl: './check-in-map-list.scss',
 })
 export class CheckInMapList {
-  checkIn = input.required<CheckInDefinition>();
+  checkIn = input.required<CheckIn>();
   entries = input.required<MoodEntry[]>();
   currentMonth = input.required<Date>();
 
@@ -31,15 +33,10 @@ export class CheckInMapList {
     const completed: number[] = [];
 
     for (let day = 1; day <= daysInMonth; day++) {
-      const currentDate = new Date(year, monthIndex, day);
-      const startOfDay = currentDate.getTime();
-      const endOfDay = startOfDay + 86400000;
+      const dayStart = startOfDay(new Date(year, monthIndex, day));
 
       const isCompleted = this.entries().some(
-        (e) =>
-          e.timestamp >= startOfDay &&
-          e.timestamp < endOfDay &&
-          e.checkIns?.some((c) => c.definitionId === this.checkIn().id),
+        (e) => isOnDay(e.timestamp, dayStart) && e.checkIns?.includes(this.checkIn().id),
       );
 
       if (isCompleted) {

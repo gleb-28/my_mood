@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TagsState } from '../../../core/data/tags.state';
-import { Tag, TAG_GROUP_COLORS, TagGroup } from '../../../core/data/models';
+import { TagsState } from '../../tags/data/tag.state';
+import { Tag, TAG_GROUP_COLORS, TagGroup } from '../../tags/data/tag.models';
 
 @Component({
   selector: 'app-manage-tags',

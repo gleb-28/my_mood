@@ -1,11 +1,7 @@
-import { Component, input, computed, signal } from '@angular/core';
-import {
-  Tag,
-  TagGroup,
-  MoodEntry,
-  EXPANDED_TAGS_STORAGE_KEY,
-  TagWithStats,
-} from '../../../core/data/models';
+import { Component, input, computed, signal, inject } from '@angular/core';
+import { Tag, TagGroup, TagWithStats, EXPANDED_TAGS_STORAGE_KEY } from '../../tags/data/tag.models';
+import { MoodEntry } from '../../moods/data/mood.models';
+import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { TagStatsCardComponent } from './tag-stats-card/tag-stats-card.component';
 
 @Component({
@@ -19,7 +15,11 @@ export class TagGroupStatsComponent {
   groups = input.required<TagGroup[]>();
   tags = input.required<Tag[]>();
 
-  protected expandedTags = signal<Record<string, boolean>>(this.loadExpandedTags());
+  private localStorage = inject(LocalStorageService);
+
+  protected expandedTags = signal<Record<string, boolean>>(
+    this.localStorage.getJSON<Record<string, boolean>>(EXPANDED_TAGS_STORAGE_KEY, {}),
+  );
 
   protected tagStats = computed(() => {
     const groups = this.groups();
@@ -49,17 +49,8 @@ export class TagGroupStatsComponent {
   protected toggleTag(tagId: string) {
     this.expandedTags.update((current) => {
       const newState = { ...current, [tagId]: !current[tagId] };
-      localStorage.setItem(EXPANDED_TAGS_STORAGE_KEY, JSON.stringify(newState));
+      this.localStorage.setJSON(EXPANDED_TAGS_STORAGE_KEY, newState);
       return newState;
     });
-  }
-
-  private loadExpandedTags(): Record<string, boolean> {
-    try {
-      const stored = localStorage.getItem(EXPANDED_TAGS_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : {};
-    } catch {
-      return {};
-    }
   }
 }

@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { UserMetricDefinition } from '../../../core/data/models';
+import { ScaleMetric } from '../../../features/metrics/data/scale-metrics.models';
 import { MatSliderModule } from '@angular/material/slider';
 
 @Component({
@@ -9,7 +9,7 @@ import { MatSliderModule } from '@angular/material/slider';
   styleUrl: './range-picker.component.scss',
 })
 export class RangePickerComponent {
-  config = input.required<UserMetricDefinition>();
+  config = input.required<ScaleMetric>();
   value = input<number | undefined>();
   valueChange = output<number>();
 

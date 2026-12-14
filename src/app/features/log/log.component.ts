@@ -1,14 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CheckIn, MOOD_SCALE, MoodScore, UserMetric } from '../../core/data/models';
-import { MoodState } from '../../core/data/mood.state';
+import { MOOD_SCALE, MoodScore } from '../moods/data/mood.models';
+import { MoodState } from '../moods/data/mood.state';
 import { RangePickerComponent } from '../../shared/components/range-picker/range-picker.component';
-import { MetricConfigState } from '../../core/data/metric-config.state';
+import { ScaleMetricsState } from '../metrics/data/scale-metrics.state';
+import { ScaleMetricValue } from '../metrics/data/scale-metrics.models';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
 import { TextareaAutoResizeDirective } from '../../shared/directives/textarea-auto-resize.directive';
-import { CheckInState } from '../../core/data/check-in.state';
-import { TagsState } from '../../core/data/tags.state';
+import { CheckInsState } from '../check-ins/data/check-in.state';
+import { TagsState } from '../tags/data/tag.state';
 
 @Component({
   selector: 'app-log',
@@ -25,7 +26,7 @@ import { TagsState } from '../../core/data/tags.state';
 })
 export class LogComponent {
   private moodState = inject(MoodState);
-  protected checkInState = inject(CheckInState);
+  protected checkInsState = inject(CheckInsState);
   protected tagsState = inject(TagsState);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
@@ -37,10 +38,10 @@ export class LogComponent {
   protected isEditing = signal(false);
   protected today = new Date();
 
-  protected metricConfigState = inject(MetricConfigState);
+  protected scaleMetricsState = inject(ScaleMetricsState);
   protected selectedMetricValues = signal<Record<string, number>>({});
-  protected activeMetricDefinitions = this.metricConfigState.definitions;
-  protected activeCheckIns = this.checkInState.definitions;
+  protected activeMetricDefinitions = this.scaleMetricsState.metrics;
+  protected activeCheckIns = this.checkInsState.checkIns;
   protected selectedCheckIns = signal<string[]>([]);
 
   protected groupedTags = this.tagsState.groupedTags;
@@ -55,18 +56,16 @@ export class LogComponent {
     if (entry) {
       this.selectedScore.set(entry.score);
       this.note.set(entry.note || '');
-      if (entry.metrics && entry.metrics.length > 0) {
+      if (entry.scaleMetrics && entry.scaleMetrics.length > 0) {
         const metricsRecord = Object.fromEntries(
-          entry.metrics.map((m) => [m.definitionId, m.value]),
+          entry.scaleMetrics.map((m) => [m.scaleMetricId, m.value]),
         );
         this.selectedMetricValues.set(metricsRecord);
-        this.selectedCheckIns.set(entry.checkIns?.map((c) => c.definitionId) || []);
-        this.selectedTags.set(entry.tags || []);
       } else {
         this.selectedMetricValues.set({});
-        this.selectedCheckIns.set([]);
-        this.selectedTags.set([]);
       }
+      this.selectedCheckIns.set(entry.checkIns || []);
+      this.selectedTags.set(entry.tags || []);
     }
   }
 
@@ -118,24 +117,12 @@ export class LogComponent {
     this.selectedMetricValues.update((current) => ({ ...current, [definitionId]: value }));
   }
 
-  private buildMetricInstances(): UserMetric[] {
+  private buildMetricInstances(): ScaleMetricValue[] {
     const values = this.selectedMetricValues();
     return this.activeMetricDefinitions().flatMap((def) => {
       const val = values[def.id];
       if (val === undefined) return []; // Skip if user didn't touch this slider
-
-      return [
-        {
-          definitionId: def.id,
-          label: def.label,
-          value: val,
-          min: def.min,
-          max: def.max,
-          icon: def.icon,
-          color: def.color,
-          isEmoji: def.isEmoji,
-        },
-      ];
+      return [{ scaleMetricId: def.id, value: val }];
     });
   }
 
@@ -146,17 +133,11 @@ export class LogComponent {
     });
   }
 
-  private buildCheckInInstances(): CheckIn[] {
+  private buildCheckInInstances(): string[] {
     const selectedIds = this.selectedCheckIns();
     return this.activeCheckIns()
       .filter((def) => selectedIds.includes(def.id))
-      .map((def) => ({
-        definitionId: def.id,
-        label: def.label,
-        icon: def.icon,
-        isEmoji: def.isEmoji,
-        color: def.color,
-      }));
+      .map((def) => def.id);
   }
 
   onTagToggle(tagId: string, isChecked: boolean) {

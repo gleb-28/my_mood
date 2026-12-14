@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { TagGroup, TagWithStats } from '../../../../core/data/models';
+import { TagGroup, TagWithStats } from '../../../tags/data/tag.models';
+import { isSameDate } from '../../../../shared/helpers/date.helpers';
 
 @Component({
   selector: 'app-tag-stats-card',
@@ -17,10 +18,6 @@ export class TagStatsCardComponent {
   toggleTag = output<string>();
 
   protected isToday(timestamp: number): boolean {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const date = new Date(timestamp);
-    date.setHours(0, 0, 0, 0);
-    return date.getTime() === today.getTime();
+    return isSameDate(new Date(timestamp), new Date());
   }
 }
