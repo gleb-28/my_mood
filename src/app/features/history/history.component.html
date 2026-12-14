@@ -98,8 +98,8 @@
               }
               <span class="section-title metric-label">{{ metric.label }} Graph</span>
             </div>
-            <span class="material-icons chevron">
-              {{ isGraphExpanded(metric.id) ? 'arrow_drop_down' : 'arrow_left' }}
+            <span class="material-icons chevron" [class.rotated]="isGraphExpanded(metric.id)">
+              arrow_left
             </span>
           </div>
 

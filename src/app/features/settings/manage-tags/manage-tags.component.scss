@@ -49,6 +49,11 @@
   margin: 0 0 0.5rem 0;
   word-break: break-all;
 }
+.tag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
 .hashtag-preview {
   font-weight: 600;
   font-size: 0.95rem;
