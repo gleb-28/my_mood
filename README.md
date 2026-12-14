@@ -1,59 +1,48 @@
 # my_mood
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.32.
+**A calm, local-first mood and habit tracker PWA.**
 
-## Development server
+my_mood is a private space to reflect on your day. Log one mood a day — optionally with custom scale
+metrics, check-ins, tags and a note — then review your history through a calendar, counts
+and charts without ever worrying about data privacy.
 
-To start a local development server, run:
+**No accounts, no servers—your data stays 100% on your device.**
 
-```bash
-ng serve
-```
+### ✨ Features
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- 🌤 **Daily Mood Logging:** A simple, intuitive 1-5 scale with optional daily notes.
+- 📊 **Custom Metrics:** Track specific scales like Stress, Energy, or Sleep quality.
+- ✅ **Habit Check-ins:** Simple Yes/No toggles to build and track daily routines.
+- 🏷 **Grouped Tags:** Organize your days with custom, color-coded tag groups.
+- 📅 **Visual History:** Review your progress with mood graphs, count and a clean calendar view.
+- 🌗 **Dark & Light Mode:** Automatically adapts to your system preferences.
+- 🔒 **100% Private:** Zero tracking. Everything is stored locally in your browser.
 
-## Code scaffolding
+## Documentation
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the app is structured, pages, data flow, styling.
+- [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, migrations, import/export.
 
-```bash
-ng generate component component-name
-```
+## Tech
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Angular 21 · standalone components · signals · IndexedDB (`idb`) · chartist · Angular
+Material + service worker (PWA).
 
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Development
 
 ```bash
-ng test
+npm install
+npm start          # ng serve → http://localhost:4200
+npm run build      # production build → dist/
+npm run deploy     # ./deploy/deploy.sh
 ```
 
-## Running end-to-end tests
+There is currently no test target configured for this project.
 
-For end-to-end (e2e) testing, run:
+## Feature highlights
 
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- **log** — 5-point mood scale, custom sliders, check-in toggles, tag pills, note.
+- **history** — calendar with mood dots, per-score counts, mood chart, collapsible
+  metric charts, per-check-in month maps, tag statistics, entry list.
+- **settings** — manage scale metrics / check-ins / tag groups & tags, week-start day,
+  JSON import / export, clear all data.

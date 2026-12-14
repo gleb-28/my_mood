@@ -58,6 +58,7 @@ rsync -avz --delete \
   --exclude '.env' \
   --exclude 'deploy/deploy.env' \
   --exclude 'node_modules' \
+  --exclude 'docs' \
   "$PROJECT_ROOT/" "$SSH_TARGET:$VPS_PATH/"
 
 echo "📦 Files synced."

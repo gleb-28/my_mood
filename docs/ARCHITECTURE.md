@@ -1,0 +1,205 @@
+# my_mood — Architecture & Data Guide
+
+my_mood is a **local-first** mood tracking PWA (Progressive Web App). It lets you log
+one mood entry per day, optionally enriched with custom scale metrics, check-ins,
+tags and a free-text note, then review your history through a calendar, counts and
+charts.
+
+Everything is stored on the device in **IndexedDB**; there is no backend. Data can be
+exported/imported as JSON.
+
+> **Design note:** all UI copy is rendered **lowercase** by design. The global
+> stylesheet (`src/styles/styles.scss`) sets `text-transform: lowercase` on
+> `html, body`, so the casing written in templates does not matter visually.
+> Section titles are the only exception that are forced to uppercase.
+
+---
+
+## 1. Tech stack
+
+| Concern     | Choice                                                                       |
+| ----------- | ---------------------------------------------------------------------------- |
+| Framework   | Angular 21 (standalone components, signals)                                  |
+| Routing     | `@angular/router`, lazy `loadComponent` per page                             |
+| State       | Angular **signals** inside `providedIn: 'root'` state services               |
+| Persistence | **IndexedDB** via [`idb`](https://github.com/jakearchibald/idb)              |
+| Charts      | `chartist` (mood line + per-metric line graphs)                              |
+| UI assets   | Angular Material (slider), Material Icons, Lato font (self-hosted)           |
+| PWA         | Angular Service Worker (`@angular/service-worker`)                           |
+| Styling     | SCSS with CSS custom properties (auto light/dark via `prefers-color-scheme`) |
+
+---
+
+## 2. Application shell & navigation
+
+- `main.ts` bootstraps the standalone `App` component with `appConfig`.
+- `app.config.ts` wires the router (`withViewTransitions()`), the service worker and
+  global error listeners.
+- `App` (`app.ts`) injects every feature's state service and calls `load()` on each at
+  startup so the whole app hydrates from IndexedDB once.
+- `app.html` renders a single `<router-outlet>` plus a bottom navigation bar.
+
+### Routes (`app.routes.ts`)
+
+| Path       | Component           | Purpose                                                      |
+| ---------- | ------------------- | ------------------------------------------------------------ |
+| `` (empty) | → redirect          | redirects to `log`                                           |
+| `log`      | `LogComponent`      | log / edit **today's** mood                                  |
+| `history`  | `HistoryComponent`  | calendar, counts, graphs, entry list                         |
+| `settings` | `SettingsComponent` | manage metrics, check-ins, tags, app settings, import/export |
+| `**`       | → redirect          | fallback to `log`                                            |
+
+All three pages are lazily loaded; the bottom nav (`shared/components/botom-nav`) links
+between them.
+
+---
+
+## 3. Directory structure
+
+```
+src/app/
+├── core/                       # cross-cutting infrastructure (no feature UI)
+│   ├── data/
+│   │   └── idb.ts              # THE single IndexedDB connection + schema + legacy migration
+│   └── services/
+│       ├── local-storage.service.ts   # typed JSON wrapper around localStorage
+│       └── pwa-update.service.ts      # service-worker update prompts
+│
+├── features/                   # one folder per feature; each owns its own data layer
+│   ├── app-settings/data/      # week-start preference (singleton document)
+│   ├── check-ins/data/         # check-in definitions (the toggles)
+│   ├── metrics/data/           # scale-metric definitions (sliders)
+│   ├── moods/data/             # mood entries (the core records)
+│   ├── tags/data/              # tag groups + tags
+│   ├── log/                    # "log today" page
+│   ├── history/                # calendar, charts, entry list, day modal
+│   │   ├── data/history.models.ts     # CalendarDay + expanded-graphs storage key
+│   │   ├── day-entry-modal/    # create/edit/delete a specific day's entry
+│   │   ├── mood-graph/         # overall mood line chart
+│   │   ├── metric-graph/       # per-scale-metric line chart
+│   │   ├── check-in-map-list/  # month grid per check-in
+│   │   └── tag-group-stats/    # tag usage stats (+ tag-stats-card)
+│   └── settings/               # settings page + manage-metrics/check-ins/tags
+│
+└── shared/                     # reusable, feature-agnostic pieces
+    ├── components/            # bottom-nav, range-picker (slider control)
+    ├── directives/            # textarea-auto-resize
+    ├── helpers/               # date.helpers.ts (all date math lives here)
+    └── pipes/                 # logged-at pipe
+```
+
+### The `feature/data` convention
+
+Each feature folder that owns persisted data contains a `data/` subfolder with three
+files, always the same shape:
+
+| File                      | Responsibility                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `<feature>.models.ts`     | TypeScript interfaces + constants (colors, presets) for that feature. **No** storage code.            |
+| `<feature>.repository.ts` | Thin idb access — CRUD for the feature's store(s). Injectable.                                        |
+| `<feature>.state.ts`      | Angular signals state, exposes `readonly` signals + `async` mutation methods. Injected by components. |
+
+This keeps **storage concerns** (`repository`) separate from **in-memory reactive
+state** (`state`) and from **type definitions** (`models`). Features never read each
+other's repositories — they depend on other _states_ only when they need to join data.
+
+---
+
+## 4. Data flow
+
+```
+Component
+   │ inject
+   ▼
+State  (signals; providedIn: 'root')
+   │ calls
+   ▼
+Repository (idb CRUD)
+   │ getStore()
+   ▼
+core/data/idb.ts  ──getDB()──▶  IndexedDB ("my_mood")
+```
+
+1. **Startup** — `App` calls `load()` on every state service. Each state asks its
+   repository for records and writes them into a `signal`.
+2. **UI reads** — components read state signals directly (or `computed` values derived
+   from them). The UI updates automatically when signals change.
+3. **Mutations** — a component calls an `async` method on the state (e.g.
+   `moodState.saveEntryForDate(...)`). The state updates its signal **optimistically**,
+   then persists via the repository; on failure it rolls the signal back and sets an
+   `error` signal.
+4. **Joins** — a mood entry stores only **values/ids**. To display them, components ask
+   the owning state to _resolve_ them: `scaleMetricsState.resolve(entry.scaleMetrics)`
+   and `checkInsState.resolve(entry.checkIns)` return the value(s) enriched with the
+   current label/icon/color from settings. If a definition was deleted, it is silently
+   dropped from display.
+
+See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
+
+---
+
+## 5. Pages in detail
+
+### Log (`features/log`)
+
+- Shows **today's** entry if it exists (icon, scale, time logged, metrics, check-ins,
+  tags, note) with an **edit** toggle.
+- Form: 5-point mood scale → optional scale-metric sliders (`RangePickerComponent`) →
+  check-in toggle pills → tag pills grouped by tag group → note textarea.
+- Saving updates today's entry if one exists, otherwise creates one. Only **one entry
+  per calendar day** is allowed (enforced by matching on the day's start timestamp).
+
+### History (`features/history`)
+
+- **Month navigation** + calendar grid; each day shows a mood dot colored by score.
+  Future days are not clickable.
+- **Clicking a past day** opens `DayEntryModalComponent` to view / create / edit /
+  delete that day's entry.
+- **Mood Count** — bar per score with counts and percentages for the month.
+- **Mood Graph** — `MoodGraphComponent` (chartist line) for the selected month.
+- **Scale-metric graphs** — one collapsible `MetricGraphComponent` per active metric.
+  Expanded/collapsed state is remembered in `localStorage`.
+- **Check-ins** — `CheckInMapList` shows which days of the month each check-in was ticked.
+- **Tags** — `TagGroupStatsComponent` summarizes tag usage (count + dates) per group;
+  tag rows expand/collapse (state remembered in `localStorage`).
+- **Log list** — the month's entries, newest first, with resolved chips and notes.
+
+### Settings (`features/settings`)
+
+- `ManageMetricsComponent` — toggle built-in presets (Stress, Energy) and add/edit/delete
+  custom scale metrics (label, min/max, material icon or emoji, color).
+- `ManageCheckInsComponent` — add/edit/delete check-in toggles.
+- `ManageTagsComponent` — manage tag groups (label/color/order) and tags inside them.
+- **General** — week start day (Sunday/Monday), persisted as a singleton document.
+- **Data management** — JSON **export** / **import** (entries only) and **clear all**.
+
+---
+
+## 6. Shared building blocks
+
+| Item                          | Location                         | Notes                                                                                                                                                                                                           |
+| ----------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RangePickerComponent`        | `shared/components/range-picker` | Material slider bound to a `ScaleMetric` config + value.                                                                                                                                                        |
+| `BottomNavComponent`          | `shared/components/botom-nav`    | (folder name is a typo retained as-is) primary navigation.                                                                                                                                                      |
+| `TextareaAutoResizeDirective` | `shared/directives`              | grows a `<textarea>` with its content.                                                                                                                                                                          |
+| `LoggedAtPipe`                | `shared/pipes`                   | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                              |
+| Date helpers                  | `shared/helpers/date.helpers.ts` | `startOfDay`, `endOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components. |
+| `LocalStorageService`         | `core/services`                  | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels).                                                                                                 |
+| `PwaUpdateService`            | `core/services`                  | checks the SW for updates every 2 min, prompts to reload on `VERSION_READY`.                                                                                                                                    |
+
+---
+
+## 7. Theming & styling
+
+- Global styles: `src/styles/styles.scss` (imported in `angular.json`).
+- Theme tokens: `src/styles/_variables.scss` — CSS custom properties for mood colors
+  (`--mood-1`…`--mood-5`), accent, backgrounds, text, borders. A
+  `@media (prefers-color-scheme: dark)` block switches the palette automatically.
+- Mixins (`hover` guards against stuck mobile hover): `src/styles/_mixins.scss`.
+- **Lowercase UI**: `html, body { text-transform: lowercase; }` — every label, title and
+  button is lowercase by default. `.section-title` re-forces uppercase for section
+  headers. Keep this in mind when adding text: write it naturally, the transform handles
+  presentation.
+- Native **view transitions** (fade up/down) are defined at the bottom of `styles.scss`
+  and enabled via `withViewTransitions()` in the router config.
+- Text selection is globally disabled except in inputs / `.selectable` elements.
