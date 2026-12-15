@@ -1,36 +1,76 @@
-import { Injectable, inject, OnDestroy } from '@angular/core';
+import { Injectable, inject, signal, DestroyRef } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
-import { interval, Subscription } from 'rxjs';
+import { interval } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Injectable({ providedIn: 'root' })
-export class PwaUpdateService implements OnDestroy {
+export class PwaUpdateService {
   private swUpdate = inject(SwUpdate);
-  private sub?: Subscription;
+  private destroyRef = inject(DestroyRef);
+
+  readonly updateAvailable = signal(false);
+
+  private UPDATE_CHECK_TIMEOUT = 2 * 60 * 1000; // every 2 minutes
+
+  private pendingUpdate = false;
+  private reshowTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    if (this.swUpdate.isEnabled) {
-      // 1. Check for updates immediately when the app loads
-      this.swUpdate.checkForUpdate();
-
-      // 2. Check for updates every 2 minutes (120,000 ms)
-      this.sub = interval(120000).subscribe(() => {
-        this.swUpdate.checkForUpdate();
-      });
-
-      // 3. Listen for the update to be ready
-      this.swUpdate.versionUpdates.subscribe((event) => {
-        if (event.type === 'VERSION_READY') {
-          const shouldUpdate = confirm('a new version of the app is available. reload to update?');
-
-          if (shouldUpdate) {
-            window.location.reload();
-          }
-        }
-      });
-    }
+    this.destroyRef.onDestroy(() => {
+      this.clearReshowTimer();
+    });
   }
 
-  ngOnDestroy() {
-    this.sub?.unsubscribe();
+  init() {
+    if (!this.swUpdate.isEnabled) return;
+
+    interval(this.UPDATE_CHECK_TIMEOUT)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.swUpdate.checkForUpdate().catch(() => {
+          // silently ignore network errors
+        });
+      });
+
+    // Check once on startup
+    this.swUpdate.checkForUpdate().catch(() => {});
+
+    // Listen for the "new version ready" event — auto-unsubscribes on app destroy
+    this.swUpdate.versionUpdates.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event.type === 'VERSION_READY') {
+        this.pendingUpdate = true;
+        this.updateAvailable.set(true);
+      }
+    });
+  }
+
+  applyUpdate() {
+    this.clearReshowTimer();
+    this.pendingUpdate = false;
+    this.updateAvailable.set(false);
+    this.swUpdate.activateUpdate().then(() => {
+      document.location.reload();
+    });
+  }
+
+  dismiss() {
+    this.updateAvailable.set(false);
+    this.scheduleReshow();
+  }
+
+  private scheduleReshow() {
+    this.clearReshowTimer();
+    this.reshowTimer = setTimeout(() => {
+      if (this.pendingUpdate) {
+        this.updateAvailable.set(true);
+      }
+    }, this.UPDATE_CHECK_TIMEOUT);
+  }
+
+  private clearReshowTimer() {
+    if (this.reshowTimer !== null) {
+      clearTimeout(this.reshowTimer);
+      this.reshowTimer = null;
+    }
   }
 }

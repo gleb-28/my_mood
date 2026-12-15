@@ -1,6 +1,12 @@
-   <div class="app-layout">
-      <main class="content-area">
-        <router-outlet></router-outlet>
-      </main>
-      <app-bottom-nav class="app-container"></app-bottom-nav>
-    </div>
+<div class="app-layout">
+  <main class="content-area">
+    <router-outlet></router-outlet>
+  </main>
+  <app-bottom-nav class="app-container"></app-bottom-nav>
+</div>
+
+<app-pwa-update-banner
+  [show]="pwaUpdate.updateAvailable()"
+  (update)="pwaUpdate.applyUpdate()"
+  (dismiss)="pwaUpdate.dismiss()"
+/>
