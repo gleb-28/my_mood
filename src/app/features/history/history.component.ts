@@ -22,6 +22,7 @@ import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
 import { MetricGraphComponent } from './metric-graph/metric-graph.component';
 import { CheckInMapList } from './check-in-map-list/check-in-map-list';
 import { TagGroupStatsComponent } from './tag-group-stats/tag-group-stats.component';
+import { DialogService } from '../../shared/services/dialog.service';
 
 @Component({
   selector: 'app-history',
@@ -45,6 +46,7 @@ export class HistoryComponent {
   protected settingsState = inject(AppSettingsState);
   protected tagsState = inject(TagsState);
   private localStorage = inject(LocalStorageService);
+  private dialogService = inject(DialogService);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
@@ -225,9 +227,22 @@ export class HistoryComponent {
     });
   }
 
-  deleteEntry(id: string) {
-    if (confirm('delete this mood entry?')) {
-      this.moodState.deleteMood(id);
+  async deleteEntry(entry: MoodEntry) {
+    const dateStr = new Date(entry.timestamp).toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+
+    const confirmed = await this.dialogService.confirm({
+      title: 'delete mood entry?',
+      message: `are you sure you want to delete the mood entry for ${dateStr}?`,
+      confirmText: 'delete',
+      isDanger: true,
+    });
+
+    if (confirmed) {
+      this.moodState.deleteMood(entry.id);
     }
   }
 }

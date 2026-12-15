@@ -5,6 +5,7 @@ import { ManageMetricsComponent } from './manage-metrics/manage-metrics.componen
 import { ManageCheckInsComponent } from './manage-check-ins/manage-check-ins.component';
 import { AppSettingsState } from '../app-settings/data/app-settings.state';
 import { ManageTagsComponent } from './manage-tags/manage-tags.component';
+import { DialogService } from '../../shared/services/dialog.service';
 
 interface ExportData {
   version: number;
@@ -22,6 +23,7 @@ interface ExportData {
 export class SettingsComponent {
   private moodState = inject(MoodState);
   protected settingsState = inject(AppSettingsState);
+  private dialogService = inject(DialogService);
 
   protected feedback = signal<string | null>(null);
   protected feedbackType = signal<'success' | 'error'>('success');
@@ -71,10 +73,15 @@ export class SettingsComponent {
         throw new Error('Invalid file format');
       }
 
+      const confirmed = await this.dialogService.confirm({
+        title: 'import entries?',
+        message: `import ${data.entries.length} mood entries? this will replace all existing data.`,
+        confirmText: 'delete',
+        isDanger: true,
+      });
+
       // Confirm before importing
-      if (
-        !confirm(`import ${data.entries.length} mood entries? this will replace all existing data.`)
-      ) {
+      if (!confirmed) {
         input.value = '';
         return;
       }

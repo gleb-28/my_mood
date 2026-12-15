@@ -14,7 +14,7 @@
             <span>Today's Mood</span>
           </div>
           <button
-            class="edit-btn"
+            class="btn-edit"
             (click)="toggleEdit()"
             [attr.aria-label]="isEditing() ? 'Cancel edit' : 'Edit mood'"
           >
@@ -195,7 +195,7 @@
         </div>
 
         <button
-          class="submit-btn"
+          class="btn btn-primary"
           [disabled]="!selectedScore() || isSaving()"
           (click)="submitMood()"
         >

@@ -46,64 +46,6 @@
   }
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-  text-transform: inherit;
-  min-width: 7rem;
-
-  &.btn-primary {
-    background: var(--accent);
-    color: var(--btn-text);
-
-    @include mixins.hover {
-      background: var(--accent-hover);
-    }
-
-    &:active {
-      transform: scale(0.95);
-    }
-  }
-
-  &.btn-secondary {
-    background: var(--bg-primary);
-    color: var(--accent);
-    border: 1px solid var(--accent);
-
-    @include mixins.hover {
-      background: var(--accent-hover);
-      color: var(--bg-primary);
-    }
-
-    &:active {
-      transform: scale(0.95);
-    }
-  }
-
-  &.btn-danger {
-    background: var(--mood-1);
-    color: var(--btn-text);
-
-    @include mixins.hover {
-      opacity: 0.9;
-    }
-
-    &:active {
-      transform: scale(0.95);
-    }
-  }
-}
-
 .setting-row {
   display: flex;
   justify-content: space-between;

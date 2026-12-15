@@ -9,6 +9,7 @@ import { ScaleMetricValue } from '../../metrics/data/scale-metrics.models';
 import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea-auto-resize.directive';
 import { CheckInsState } from '../../check-ins/data/check-in.state';
 import { TagsState } from '../../tags/data/tag.state';
+import { DialogService } from '../../../shared/services/dialog.service';
 
 @Component({
   selector: 'app-day-entry-modal',
@@ -21,6 +22,7 @@ export class DayEntryModalComponent {
   protected scaleMetricsState = inject(ScaleMetricsState);
   protected checkInsState = inject(CheckInsState);
   protected tagsState = inject(TagsState);
+  private dialogService = inject(DialogService);
 
   selectedDate = input.required<Date>();
   existingEntry = input<MoodEntry | undefined>();
@@ -119,8 +121,21 @@ export class DayEntryModalComponent {
     const entry = this.existingEntry();
     if (!entry) return;
 
-    if (confirm('Delete this mood entry?')) {
-      await this.moodState.deleteMood(entry.id);
+    const dateStr = new Date(entry.timestamp).toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+
+    const confirmed = await this.dialogService.confirm({
+      title: 'delete mood entry?',
+      message: `are you sure you want to delete the mood entry for ${dateStr}?`,
+      confirmText: 'delete',
+      isDanger: true,
+    });
+
+    if (confirmed) {
+      this.moodState.deleteMood(entry.id);
       this.closeModal.emit();
     }
   }

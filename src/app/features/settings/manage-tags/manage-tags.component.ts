@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TagsState } from '../../tags/data/tag.state';
 import { Tag, TAG_GROUP_COLORS, TagGroup } from '../../tags/data/tag.models';
+import { DialogService } from '../../../shared/services/dialog.service';
 
 @Component({
   selector: 'app-manage-tags',
@@ -11,6 +12,8 @@ import { Tag, TAG_GROUP_COLORS, TagGroup } from '../../tags/data/tag.models';
 })
 export class ManageTagsComponent {
   tagsState = inject(TagsState);
+  private dialogService = inject(DialogService);
+
   colorPresets = TAG_GROUP_COLORS;
 
   // Group Modal State
@@ -50,8 +53,17 @@ export class ManageTagsComponent {
     this.closeGroupModal();
   }
 
-  deleteGroup(id: string) {
-    if (confirm('Delete group and all its tags?')) this.tagsState.deleteGroup(id);
+  async deleteGroup(group: TagGroup) {
+    const confirmed = await this.dialogService.confirm({
+      title: 'delete tag group?',
+      message: `this will delete the group "${group.label}" and all tags inside it. are you sure?`,
+      confirmText: 'delete',
+      isDanger: true,
+    });
+
+    if (confirmed) {
+      this.tagsState.deleteGroup(group.id);
+    }
   }
 
   closeGroupModal() {
@@ -83,8 +95,17 @@ export class ManageTagsComponent {
     this.closeTagModal();
   }
 
-  deleteTag(id: string) {
-    if (confirm('Delete tag?')) this.tagsState.deleteTag(id);
+  async deleteTag(tag: Tag) {
+    const confirmed = await this.dialogService.confirm({
+      title: 'delete tag?',
+      message: `are you sure you want to delete "${tag.label}" tag?`,
+      confirmText: 'delete',
+      isDanger: true,
+    });
+
+    if (confirmed) {
+      this.tagsState.deleteTag(tag.id);
+    }
   }
 
   closeTagModal() {

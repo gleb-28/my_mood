@@ -42,6 +42,11 @@ body {
   -webkit-user-select: none; /* Safari */
   -ms-user-select: none; /* IE 10/11 */
   user-select: none; /* Standard */
+
+  --mat-dialog-subhead-weight: 700;
+  --mat-sys-surface: var(--bg-secondary);
+  --mat-sys-background: var(--bg-secondary);
+  --mat-dialog-container-color: var(--bg-secondary);
 }
 
 /* RE-ENABLE SELECTION FOR INPUTS AND TEXTAREAS */
@@ -405,9 +410,96 @@ a {
 
 .btn {
   text-transform: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  text-transform: inherit;
+  min-width: 7rem;
+
+  .material-icons {
+    font-size: 20px;
+  }
+
+  @include mixins.hover {
+    &:not(:disabled) {
+      background: var(--accent-hover);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .spinning {
+    animation: spin 1s linear infinite;
+  }
+
+  &-primary {
+    background: var(--accent);
+    color: var(--btn-text);
+
+    @include mixins.hover {
+      &:not(:disabled) {
+        background: var(--accent-hover);
+      }
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+
+  &-secondary {
+    background: var(--bg-primary);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+
+    @include mixins.hover {
+      &:not(:disabled) {
+        background: var(--accent-hover);
+        color: var(--bg-primary);
+      }
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+
+  &-danger {
+    background: var(--mood-1);
+    color: var(--btn-text);
+
+    @include mixins.hover {
+      &:not(:disabled) {
+        background: var(--mood-1);
+        opacity: 0.8;
+      }
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
 }
 
 .btn-add {
+  min-width: unset;
+  text-transform: inherit;
   background: var(--accent);
   color: var(--btn-text);
   border: none;
@@ -423,6 +515,8 @@ a {
 }
 
 .btn-cancel {
+  min-width: unset;
+  text-transform: inherit;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
@@ -438,6 +532,8 @@ a {
 }
 
 .btn-save {
+  min-width: unset;
+  text-transform: inherit;
   background: var(--accent);
   color: var(--btn-text);
   border: none;
@@ -459,6 +555,8 @@ a {
 }
 
 .btn-edit {
+  min-width: unset;
+  text-transform: inherit;
   background: none;
   border: none;
   color: var(--text-secondary);
@@ -474,6 +572,8 @@ a {
 }
 
 .btn-delete {
+  min-width: unset;
+  text-transform: inherit;
   background: transparent;
   border: none;
   color: var(--text-secondary);
@@ -493,6 +593,60 @@ a {
 
   &:active {
     transform: scale(0.9);
+  }
+}
+
+.mood-btn {
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  --mood-color: transparent;
+
+  .emoji {
+    font-size: 2.5rem;
+    transition: transform 0.2s ease;
+  }
+
+  &:active {
+    transform: scale(0.9);
+  }
+
+  @include mixins.hover {
+    background: var(--bg-secondary);
+  }
+
+  &.selected {
+    border-color: var(--mood-color);
+    background: color-mix(in srgb, var(--mood-color) 10%, transparent);
+
+    .emoji {
+      transform: scale(1.1);
+    }
+  }
+}
+
+.close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  @include mixins.hover {
+    background: var(--bg-secondary);
   }
 }
 

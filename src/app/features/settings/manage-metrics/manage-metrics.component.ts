@@ -6,6 +6,7 @@ import {
   SCALE_METRIC_PRESETS,
   ScaleMetric,
 } from '../../metrics/data/scale-metrics.models';
+import { DialogService } from '../../../shared/services/dialog.service';
 
 @Component({
   selector: 'app-manage-metrics',
@@ -16,6 +17,7 @@ import {
 })
 export class ManageMetricsComponent {
   state = inject(ScaleMetricsState);
+  private dialogService = inject(DialogService);
 
   // Master list of presets to show in the toggle list
   allPresets: ScaleMetric[] = SCALE_METRIC_PRESETS;
@@ -90,8 +92,14 @@ export class ManageMetricsComponent {
     this.closeModal();
   }
 
-  confirmDelete(metric: ScaleMetric) {
-    const confirmed = confirm(`delete "${metric.label}"?`);
+  async confirmDelete(metric: ScaleMetric) {
+    const confirmed = await this.dialogService.confirm({
+      title: 'delete scale tracker?',
+      message: `are you sure you want to delete "${metric.label}" scale tracker?`,
+      confirmText: 'delete',
+      isDanger: true,
+    });
+
     if (confirmed) {
       this.state.delete(metric.id);
     }
