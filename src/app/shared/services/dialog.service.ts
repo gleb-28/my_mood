@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
-} from '../ui/confirm-dialog/confirm-dialog.component';
+} from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { firstValueFrom } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })

@@ -1,7 +1,7 @@
 import { Component, input, computed } from '@angular/core';
-import { CheckIn } from '../data/check-in.models';
-import { MoodEntry } from '../../moods/data/mood.models';
-import { checkInCompletedDays } from '../../history/data/history.stats';
+import { CheckIn } from '@features/check-ins/data/check-in.models';
+import { MoodEntry } from '@features/moods/data/mood.models';
+import { checkInCompletedDays } from '@features/history/data/history.stats';
 
 @Component({
   selector: 'app-check-in-map-list',

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { getStore } from '../../../core/data/idb';
+import { getStore } from '@core/data/idb';
 import { ScaleMetric } from './scale-metrics.models';
 
 @Injectable({ providedIn: 'root' })

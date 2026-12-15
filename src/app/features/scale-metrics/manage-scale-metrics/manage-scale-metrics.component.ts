@@ -1,14 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ScaleMetricsState } from '../data/scale-metrics.state';
+import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import {
   SCALE_METRIC_COLORS,
   SCALE_METRIC_PRESETS,
   ScaleMetric,
-} from '../data/scale-metrics.models';
-import { ScaleMetricForm } from '../data/scale-metric-form';
-import { ToggleComponent } from '../../../shared/ui/toggle/toggle.component';
-import { DialogService } from '../../../shared/services/dialog.service';
+} from '@features/scale-metrics/data/scale-metrics.models';
+import { ScaleMetricForm } from '@features/scale-metrics/data/scale-metric-form';
+import { ToggleComponent } from '@shared/ui/toggle/toggle.component';
+import { DialogService } from '@shared/services/dialog.service';
 
 @Component({
   selector: 'app-manage-scale-metrics',

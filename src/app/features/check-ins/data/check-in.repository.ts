@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { getStore } from '../../../core/data/idb';
+import { getStore } from '@core/data/idb';
 import { CheckIn } from './check-in.models';
 
 @Injectable({ providedIn: 'root' })

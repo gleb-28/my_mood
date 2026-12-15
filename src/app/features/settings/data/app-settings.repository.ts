@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { getStore } from '../../../core/data/idb';
+import { getStore } from '@core/data/idb';
 import { AppSettings, SETTINGS_ID } from './app-settings.models';
 
 @Injectable({ providedIn: 'root' })

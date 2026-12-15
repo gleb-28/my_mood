@@ -1,15 +1,15 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MOOD_SCALE } from '../data/mood.models';
-import { MoodState } from '../data/mood.state';
-import { MoodEntryForm } from '../data/mood-entry-form';
-import { ScaleMetricsState } from '../../scale-metrics/data/scale-metrics.state';
-import { CheckInsState } from '../../check-ins/data/check-in.state';
-import { TagsState } from '../../tags/data/tag.state';
-import { RangePickerComponent } from '../../../shared/ui/range-picker/range-picker.component';
-import { MoodEntryCardComponent } from '../../../shared/ui/card/mood-entry-card.component';
-import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea-auto-resize.directive';
+import { MOOD_SCALE } from '@features/moods/data/mood.models';
+import { MoodState } from '@features/moods/data/mood.state';
+import { MoodEntryForm } from '@features/moods/data/mood-entry-form';
+import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
+import { CheckInsState } from '@features/check-ins/data/check-in.state';
+import { TagsState } from '@features/tags/data/tag.state';
+import { RangePickerComponent } from '@shared/ui/range-picker/range-picker.component';
+import { MoodEntryCardComponent } from '@shared/ui/card/mood-entry-card.component';
+import { TextareaAutoResizeDirective } from '@shared/directives/textarea-auto-resize.directive';
 
 @Component({
   selector: 'app-log',

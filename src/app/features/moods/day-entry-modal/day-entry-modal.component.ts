@@ -1,15 +1,15 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MoodState } from '../data/mood.state';
-import { MOOD_SCALE, MoodEntry } from '../data/mood.models';
-import { MoodEntryForm } from '../data/mood-entry-form';
-import { RangePickerComponent } from '../../../shared/ui/range-picker/range-picker.component';
-import { ScaleMetricsState } from '../../scale-metrics/data/scale-metrics.state';
-import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea-auto-resize.directive';
-import { CheckInsState } from '../../check-ins/data/check-in.state';
-import { TagsState } from '../../tags/data/tag.state';
-import { DialogService } from '../../../shared/services/dialog.service';
+import { MoodState } from '@features/moods/data/mood.state';
+import { MOOD_SCALE, MoodEntry } from '@features/moods/data/mood.models';
+import { MoodEntryForm } from '@features/moods/data/mood-entry-form';
+import { RangePickerComponent } from '@shared/ui/range-picker/range-picker.component';
+import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
+import { TextareaAutoResizeDirective } from '@shared/directives/textarea-auto-resize.directive';
+import { CheckInsState } from '@features/check-ins/data/check-in.state';
+import { TagsState } from '@features/tags/data/tag.state';
+import { DialogService } from '@shared/services/dialog.service';
 
 @Component({
   selector: 'app-day-entry-modal',

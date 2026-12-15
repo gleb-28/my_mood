@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
-import { MoodState } from '../moods/data/mood.state';
-import { ManageScaleMetricsComponent } from '../scale-metrics/manage-scale-metrics/manage-scale-metrics.component';
-import { ManageCheckInsComponent } from '../check-ins/manage-check-ins/manage-check-ins.component';
+import { MoodState } from '@features/moods/data/mood.state';
+import { ManageScaleMetricsComponent } from '@features/scale-metrics/manage-scale-metrics/manage-scale-metrics.component';
+import { ManageCheckInsComponent } from '@features/check-ins/manage-check-ins/manage-check-ins.component';
 import { AppSettingsState } from './data/app-settings.state';
-import { ManageTagsComponent } from '../tags/manage-tags/manage-tags.component';
-import { DialogService } from '../../shared/services/dialog.service';
-import { NotificationService } from '../../core/services/notification.service';
+import { ManageTagsComponent } from '@features/tags/manage-tags/manage-tags.component';
+import { DialogService } from '@shared/services/dialog.service';
+import { NotificationService } from '@core/services/notification.service';
 import { BackupService } from './data/backup.service';
 
 @Component({

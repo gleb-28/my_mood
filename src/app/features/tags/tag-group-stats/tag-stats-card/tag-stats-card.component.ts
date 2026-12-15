@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { TagGroup, TagWithStats } from '../../data/tag.models';
-import { isSameDate } from '../../../../shared/helpers/date.helpers';
+import { TagGroup, TagWithStats } from '@features/tags/data/tag.models';
+import { isSameDate } from '@shared/helpers/date.helpers';
 
 @Component({
   selector: 'app-tag-stats-card',

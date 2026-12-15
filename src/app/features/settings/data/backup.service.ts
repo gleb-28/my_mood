@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { MoodState } from '../../moods/data/mood.state';
-import { ScaleMetricsState } from '../../scale-metrics/data/scale-metrics.state';
-import { CheckInsState } from '../../check-ins/data/check-in.state';
-import { TagsState } from '../../tags/data/tag.state';
+import { MoodState } from '@features/moods/data/mood.state';
+import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
+import { CheckInsState } from '@features/check-ins/data/check-in.state';
+import { TagsState } from '@features/tags/data/tag.state';
 import { AppSettingsState } from './app-settings.state';
 import { BACKUP_VERSION, BackupData } from './backup.models';
 

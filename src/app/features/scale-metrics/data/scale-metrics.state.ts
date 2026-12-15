@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ScaleMetricsRepository } from './scale-metrics.repository';
 import { SCALE_METRIC_PRESETS, ScaleMetric, ScaleMetricValue } from './scale-metrics.models';
-import { NotificationService } from '../../../core/services/notification.service';
+import { NotificationService } from '@core/services/notification.service';
 
 // A scale metric value enriched with its settings definition for display.
 export interface ResolvedScaleMetric extends ScaleMetricValue {

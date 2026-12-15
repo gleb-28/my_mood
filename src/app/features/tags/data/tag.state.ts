@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { TagRepository } from './tag.repository';
 import { Tag, TagGroup } from './tag.models';
-import { NotificationService } from '../../../core/services/notification.service';
+import { NotificationService } from '@core/services/notification.service';
 
 @Injectable({ providedIn: 'root' })
 export class TagsState {

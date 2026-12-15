@@ -103,6 +103,18 @@ src/app/
     └── pipes/                 # logged-at pipe
 ```
 
+### Path aliases (short imports)
+
+Defined in `tsconfig.json` (`compilerOptions.paths`):
+
+| Alias | Points to |
+| --- | --- |
+| `@core/*` | `src/app/core/*` |
+| `@features/*` | `src/app/features/*` |
+| `@shared/*` | `src/app/shared/*` |
+
+Cross-folder imports use these (e.g. `import { MoodState } from '@features/moods/data/mood.state'`). Same-folder imports keep `./`. Dynamic `import()` in routes uses the alias too (`import('@features/moods/log/log.component')`).
+
 ### UI components are dumb (`shared/ui`)
 
 Every component under `shared/ui` is **presentation-only**: it receives all data through

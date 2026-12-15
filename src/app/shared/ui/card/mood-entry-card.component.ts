@@ -1,11 +1,11 @@
 import { Component, computed, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MOOD_SCALE, MoodEntry } from '../../../features/moods/data/mood.models';
-import { ResolvedScaleMetric } from '../../../features/scale-metrics/data/scale-metrics.state';
-import { CheckIn } from '../../../features/check-ins/data/check-in.models';
-import { Tag, TagGroup } from '../../../features/tags/data/tag.models';
-import { LoggedAtPipe } from '../../pipes/logged-at.pipe';
-import { formatRelativeDay } from '../../helpers/date.helpers';
+import { MOOD_SCALE, MoodEntry } from '@features/moods/data/mood.models';
+import { ResolvedScaleMetric } from '@features/scale-metrics/data/scale-metrics.state';
+import { CheckIn } from '@features/check-ins/data/check-in.models';
+import { Tag, TagGroup } from '@features/tags/data/tag.models';
+import { LoggedAtPipe } from '@shared/pipes/logged-at.pipe';
+import { formatRelativeDay } from '@shared/helpers/date.helpers';
 
 export type MoodCardSize = 's' | 'm';
 

@@ -1,9 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { MoodState } from '../../moods/data/mood.state';
-import { AppSettingsState } from '../../settings/data/app-settings.state';
-import { LocalStorageService } from '../../../core/services/local-storage.service';
+import { MoodState } from '@features/moods/data/mood.state';
+import { AppSettingsState } from '@features/settings/data/app-settings.state';
+import { LocalStorageService } from '@core/services/local-storage.service';
 import { CalendarDay, EXPANDED_GRAPHS_STORAGE_KEY } from './history.models';
-import { MoodEntry, MoodScore } from '../../moods/data/mood.models';
+import { MoodEntry, MoodScore } from '@features/moods/data/mood.models';
 import {
   buildCalendarDays,
   countPercentage,
@@ -11,7 +11,7 @@ import {
   moodCounts,
   weekdayLabels,
 } from './history.stats';
-import { isFutureDate, isOnDay, startOfDay } from '../../../shared/helpers/date.helpers';
+import { isFutureDate, isOnDay, startOfDay } from '@shared/helpers/date.helpers';
 
 /**
  * Owns the presentation logic for the History page: which month is shown,

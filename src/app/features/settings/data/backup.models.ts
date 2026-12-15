@@ -1,7 +1,7 @@
-import { MoodEntry } from '../../moods/data/mood.models';
-import { ScaleMetric } from '../../scale-metrics/data/scale-metrics.models';
-import { CheckIn } from '../../check-ins/data/check-in.models';
-import { Tag, TagGroup } from '../../tags/data/tag.models';
+import { MoodEntry } from '@features/moods/data/mood.models';
+import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
+import { CheckIn } from '@features/check-ins/data/check-in.models';
+import { Tag, TagGroup } from '@features/tags/data/tag.models';
 import { AppSettings } from './app-settings.models';
 
 /** Current backup file format version. */

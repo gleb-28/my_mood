@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { getDB, getStore } from '../../../core/data/idb';
+import { getDB, getStore } from '@core/data/idb';
 import { Tag, TagGroup } from './tag.models';
 
 @Injectable({ providedIn: 'root' })

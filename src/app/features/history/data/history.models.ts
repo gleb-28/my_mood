@@ -1,4 +1,4 @@
-import { MoodScore } from '../../moods/data/mood.models';
+import { MoodScore } from '@features/moods/data/mood.models';
 
 /** A single cell in the history calendar grid. */
 export interface CalendarDay {

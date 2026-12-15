@@ -1,21 +1,21 @@
 import { Component, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { MoodState } from '../moods/data/mood.state';
-import { ScaleMetricsState } from '../scale-metrics/data/scale-metrics.state';
-import { CheckInsState } from '../check-ins/data/check-in.state';
-import { TagsState } from '../tags/data/tag.state';
-import { MOOD_SCALE, MoodEntry, MoodScore } from '../moods/data/mood.models';
+import { MoodState } from '@features/moods/data/mood.state';
+import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
+import { CheckInsState } from '@features/check-ins/data/check-in.state';
+import { TagsState } from '@features/tags/data/tag.state';
+import { MOOD_SCALE, MoodEntry, MoodScore } from '@features/moods/data/mood.models';
 import { CalendarDay } from './data/history.models';
 import { HistoryState } from './data/history.state';
-import { formatFullDate, formatRelativeDay } from '../../shared/helpers/date.helpers';
-import { DayEntryModalComponent } from '../moods/day-entry-modal/day-entry-modal.component';
-import { MoodGraphComponent } from '../moods/mood-graph/mood-graph.component';
-import { ScaleMetricGraphComponent } from '../scale-metrics/scale-metric-graph/scale-metric-graph.component';
-import { CheckInMapList } from '../check-ins/check-in-map-list/check-in-map-list';
-import { TagGroupStatsComponent } from '../tags/tag-group-stats/tag-group-stats.component';
-import { DialogService } from '../../shared/services/dialog.service';
-import { AccordionComponent } from '../../shared/ui/accordion/accordion.component';
-import { MoodEntryCardComponent } from '../../shared/ui/card/mood-entry-card.component';
+import { formatFullDate, formatRelativeDay } from '@shared/helpers/date.helpers';
+import { DayEntryModalComponent } from '@features/moods/day-entry-modal/day-entry-modal.component';
+import { MoodGraphComponent } from '@features/moods/mood-graph/mood-graph.component';
+import { ScaleMetricGraphComponent } from '@features/scale-metrics/scale-metric-graph/scale-metric-graph.component';
+import { CheckInMapList } from '@features/check-ins/check-in-map-list/check-in-map-list';
+import { TagGroupStatsComponent } from '@features/tags/tag-group-stats/tag-group-stats.component';
+import { DialogService } from '@shared/services/dialog.service';
+import { AccordionComponent } from '@shared/ui/accordion/accordion.component';
+import { MoodEntryCardComponent } from '@shared/ui/card/mood-entry-card.component';
 
 @Component({
   selector: 'app-history',

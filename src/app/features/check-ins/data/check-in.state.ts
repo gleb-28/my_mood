@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CheckInsRepository } from './check-in.repository';
 import { CheckIn } from './check-in.models';
-import { NotificationService } from '../../../core/services/notification.service';
+import { NotificationService } from '@core/services/notification.service';
 
 @Injectable({ providedIn: 'root' })
 export class CheckInsState {

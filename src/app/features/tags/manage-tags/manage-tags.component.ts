@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TagsState } from '../data/tag.state';
-import { Tag, TAG_GROUP_COLORS, TagGroup } from '../data/tag.models';
-import { TagForm, TagGroupForm } from '../data/tag-form';
-import { DialogService } from '../../../shared/services/dialog.service';
+import { TagsState } from '@features/tags/data/tag.state';
+import { Tag, TAG_GROUP_COLORS, TagGroup } from '@features/tags/data/tag.models';
+import { TagForm, TagGroupForm } from '@features/tags/data/tag-form';
+import { DialogService } from '@shared/services/dialog.service';
 
 @Component({
   selector: 'app-manage-tags',

@@ -1,9 +1,9 @@
 import { openDB, DBSchema, IDBPDatabase, IDBPObjectStore, StoreNames } from 'idb';
-import { MoodEntry } from '../../features/moods/data/mood.models';
-import { AppSettings, SETTINGS_ID } from '../../features/settings/data/app-settings.models';
-import { ScaleMetric } from '../../features/scale-metrics/data/scale-metrics.models';
-import { CheckIn } from '../../features/check-ins/data/check-in.models';
-import { Tag, TagGroup } from '../../features/tags/data/tag.models';
+import { MoodEntry } from '@features/moods/data/mood.models';
+import { AppSettings, SETTINGS_ID } from '@features/settings/data/app-settings.models';
+import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
+import { CheckIn } from '@features/check-ins/data/check-in.models';
+import { Tag, TagGroup } from '@features/tags/data/tag.models';
 
 /**
  * Complete database schema with all stores.

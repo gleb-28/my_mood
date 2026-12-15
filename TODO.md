@@ -13,7 +13,6 @@
 
 ## Backlog
 
-- [] short import paths
 - [] lazy loading log enries
 - [] env file
 - [] if u press on month u can see full month list to slide(but only for months with entries)
@@ -61,3 +60,4 @@
 - [x] make note strict peoperty
 - [x] reuse scss classes (g- prefixed global classes + shared ui components: accordion, toggle, notification/snackbar)
 - [x] in-app notifications
+- [x] short import paths (@core/_, @features/_, @shared/*)

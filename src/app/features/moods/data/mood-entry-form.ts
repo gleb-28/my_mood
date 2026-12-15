@@ -1,8 +1,8 @@
 import { computed, inject, signal } from '@angular/core';
-import { ScaleMetricsState } from '../../scale-metrics/data/scale-metrics.state';
-import { CheckInsState } from '../../check-ins/data/check-in.state';
-import { TagsState } from '../../tags/data/tag.state';
-import { ScaleMetricValue } from '../../scale-metrics/data/scale-metrics.models';
+import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
+import { CheckInsState } from '@features/check-ins/data/check-in.state';
+import { TagsState } from '@features/tags/data/tag.state';
+import { ScaleMetricValue } from '@features/scale-metrics/data/scale-metrics.models';
 import { MoodEntry, MoodScore } from './mood.models';
 
 /** The value-only payload produced by a mood entry form. */

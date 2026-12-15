@@ -1,6 +1,6 @@
-import { MoodEntry, MoodScore } from '../../moods/data/mood.models';
-import { ScaleMetric } from '../../scale-metrics/data/scale-metrics.models';
-import { Tag, TagGroup, TagWithStats } from '../../tags/data/tag.models';
+import { MoodEntry, MoodScore } from '@features/moods/data/mood.models';
+import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
+import { Tag, TagGroup, TagWithStats } from '@features/tags/data/tag.models';
 import { CalendarDay } from './history.models';
 import {
   daysInMonth,
@@ -9,7 +9,7 @@ import {
   isSameDate,
   startOfDay,
   startOfMonth,
-} from '../../../shared/helpers/date.helpers';
+} from '@shared/helpers/date.helpers';
 
 /** Entries that fall within the local month of `month`, newest first. */
 export function filterEntriesByMonth(entries: MoodEntry[], month: Date): MoodEntry[] {

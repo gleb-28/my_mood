@@ -9,15 +9,15 @@ export const routes: Routes = [
   { 
     path: 'log', 
     // Lazy load the component
-    loadComponent: () => import('./features/moods/log/log.component').then(m => m.LogComponent) 
+    loadComponent: () => import('@features/moods/log/log.component').then(m => m.LogComponent) 
   },
   { 
     path: 'history', 
-    loadComponent: () => import('./features/history/history.component').then(m => m.HistoryComponent) 
+    loadComponent: () => import('@features/history/history.component').then(m => m.HistoryComponent) 
   },
   { 
     path: 'settings', 
-    loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent) 
+    loadComponent: () => import('@features/settings/settings.component').then(m => m.SettingsComponent) 
   },
   { 
     path: '**', 

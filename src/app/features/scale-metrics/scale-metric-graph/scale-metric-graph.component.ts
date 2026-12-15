@@ -9,9 +9,9 @@ import {
   effect,
 } from '@angular/core';
 import { lineChart } from 'chartist';
-import { ScaleMetric } from '../data/scale-metrics.models';
-import { MoodEntry } from '../../moods/data/mood.models';
-import { buildScaleMetricSeries } from '../../history/data/history.stats';
+import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
+import { MoodEntry } from '@features/moods/data/mood.models';
+import { buildScaleMetricSeries } from '@features/history/data/history.stats';
 
 @Component({
   selector: 'app-scale-metric-graph',

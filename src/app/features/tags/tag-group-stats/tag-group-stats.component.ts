@@ -1,9 +1,9 @@
 import { Component, input, computed, signal, inject } from '@angular/core';
-import { Tag, TagGroup, EXPANDED_TAGS_STORAGE_KEY } from '../data/tag.models';
-import { MoodEntry } from '../../moods/data/mood.models';
-import { LocalStorageService } from '../../../core/services/local-storage.service';
+import { Tag, TagGroup, EXPANDED_TAGS_STORAGE_KEY } from '@features/tags/data/tag.models';
+import { MoodEntry } from '@features/moods/data/mood.models';
+import { LocalStorageService } from '@core/services/local-storage.service';
 import { TagStatsCardComponent } from './tag-stats-card/tag-stats-card.component';
-import { buildTagStats } from '../../history/data/history.stats';
+import { buildTagStats } from '@features/history/data/history.stats';
 
 @Component({
   selector: 'app-tag-group-stats',

@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CheckInsState } from '../data/check-in.state';
-import { CHECK_IN_COLORS, CheckIn } from '../data/check-in.models';
-import { CheckInForm } from '../data/check-in-form';
-import { DialogService } from '../../../shared/services/dialog.service';
+import { CheckInsState } from '@features/check-ins/data/check-in.state';
+import { CHECK_IN_COLORS, CheckIn } from '@features/check-ins/data/check-in.models';
+import { CheckInForm } from '@features/check-ins/data/check-in-form';
+import { DialogService } from '@shared/services/dialog.service';
 
 @Component({
   selector: 'app-manage-check-ins',

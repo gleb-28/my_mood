@@ -1,13 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { MoodState } from './features/moods/data/mood.state';
-import { AppSettingsState } from './features/settings/data/app-settings.state';
-import { ScaleMetricsState } from './features/scale-metrics/data/scale-metrics.state';
-import { CheckInsState } from './features/check-ins/data/check-in.state';
-import { TagsState } from './features/tags/data/tag.state';
-import { BottomNavComponent } from './shared/ui/bottom-nav/bottom-nav.component';
-import { PwaUpdateService } from './core/services/pwa-update.service';
-import { PwaUpdateBannerComponent } from './shared/ui/pwa-update-banner/pwa-update-banner.component';
+import { MoodState } from '@features/moods/data/mood.state';
+import { AppSettingsState } from '@features/settings/data/app-settings.state';
+import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
+import { CheckInsState } from '@features/check-ins/data/check-in.state';
+import { TagsState } from '@features/tags/data/tag.state';
+import { BottomNavComponent } from '@shared/ui/bottom-nav/bottom-nav.component';
+import { PwaUpdateService } from '@core/services/pwa-update.service';
+import { PwaUpdateBannerComponent } from '@shared/ui/pwa-update-banner/pwa-update-banner.component';
 
 @Component({
   selector: 'app-root',

@@ -9,8 +9,8 @@ import {
   effect,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { MoodEntry, MOOD_SCALE, MoodScore } from '../data/mood.models';
-import { buildMoodSeries } from '../../history/data/history.stats';
+import { MoodEntry, MOOD_SCALE, MoodScore } from '@features/moods/data/mood.models';
+import { buildMoodSeries } from '@features/history/data/history.stats';
 import { lineChart } from 'chartist';
 
 @Component({
