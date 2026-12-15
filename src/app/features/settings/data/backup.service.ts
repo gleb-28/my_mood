@@ -1,9 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { MoodState } from '../../moods/data/mood.state';
-import { ScaleMetricsState } from '../../metrics/data/scale-metrics.state';
+import { ScaleMetricsState } from '../../scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '../../check-ins/data/check-in.state';
 import { TagsState } from '../../tags/data/tag.state';
-import { AppSettingsState } from '../../app-settings/data/app-settings.state';
+import { AppSettingsState } from './app-settings.state';
 import { BACKUP_VERSION, BackupData } from './backup.models';
 
 export interface ImportSummary {
@@ -98,6 +98,17 @@ export class BackupService {
       tagGroups: backup.tagGroups?.length ?? 0,
       hasSettings,
     };
+  }
+
+  /** Human-readable summary of an import (for the confirm dialog). */
+  describeImport(summary: ImportSummary): string {
+    const parts = [`${summary.entries} mood entries`];
+    if (summary.hasSettings) {
+      parts.push(`${summary.scaleMetrics} scale metrics`);
+      parts.push(`${summary.checkIns} check-ins`);
+      parts.push(`${summary.tags} tags in ${summary.tagGroups} groups`);
+    }
+    return parts.join(', ');
   }
 
   /**

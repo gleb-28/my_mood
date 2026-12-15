@@ -1,27 +1,18 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MoodState } from '../moods/data/mood.state';
-import { ScaleMetricsState } from '../metrics/data/scale-metrics.state';
+import { ScaleMetricsState } from '../scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '../check-ins/data/check-in.state';
-import { AppSettingsState } from '../app-settings/data/app-settings.state';
 import { TagsState } from '../tags/data/tag.state';
-import { MOOD_SCALE, MoodEntry, MoodScore } from '../moods/data/mood.models';
-import { CalendarDay, EXPANDED_GRAPHS_STORAGE_KEY } from './data/history.models';
-import { LocalStorageService } from '../../core/services/local-storage.service';
-import {
-  daysInMonth,
-  endOfMonth,
-  isOnDay,
-  isSameDate,
-  startOfDay,
-  startOfMonth,
-} from '../../shared/helpers/date.helpers';
-import { DayEntryModalComponent } from './day-entry-modal/day-entry-modal.component';
-import { MoodGraphComponent } from './mood-graph/mood-graph.component';
+import { MOOD_SCALE, MoodEntry } from '../moods/data/mood.models';
+import { HistoryState } from './data/history.state';
+import { formatFullDate, formatRelativeDay } from '../../shared/helpers/date.helpers';
+import { DayEntryModalComponent } from '../moods/day-entry-modal/day-entry-modal.component';
+import { MoodGraphComponent } from '../moods/mood-graph/mood-graph.component';
 import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
-import { MetricGraphComponent } from './metric-graph/metric-graph.component';
-import { CheckInMapList } from './check-in-map-list/check-in-map-list';
-import { TagGroupStatsComponent } from './tag-group-stats/tag-group-stats.component';
+import { ScaleMetricGraphComponent } from '../scale-metrics/scale-metric-graph/scale-metric-graph.component';
+import { CheckInMapList } from '../check-ins/check-in-map-list/check-in-map-list';
+import { TagGroupStatsComponent } from '../tags/tag-group-stats/tag-group-stats.component';
 import { DialogService } from '../../shared/services/dialog.service';
 
 @Component({
@@ -32,7 +23,7 @@ import { DialogService } from '../../shared/services/dialog.service';
     DayEntryModalComponent,
     MoodGraphComponent,
     LoggedAtPipe,
-    MetricGraphComponent,
+    ScaleMetricGraphComponent,
     CheckInMapList,
     TagGroupStatsComponent,
   ],
@@ -43,206 +34,50 @@ export class HistoryComponent {
   protected moodState = inject(MoodState);
   protected scaleMetricsState = inject(ScaleMetricsState);
   protected checkInsState = inject(CheckInsState);
-  protected settingsState = inject(AppSettingsState);
   protected tagsState = inject(TagsState);
-  private localStorage = inject(LocalStorageService);
+  protected history = inject(HistoryState);
   private dialogService = inject(DialogService);
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
   protected readonly scores = [1, 2, 3, 4, 5] as const;
-  protected weekdays = computed(() => {
-    const start = this.settingsState.weekStartDay();
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    // Rotates the array based on preference (e.g., Monday start -> ['Mon', 'Tue'... 'Sun'])
-    return [...days.slice(start), ...days.slice(0, start)];
-  });
 
-  // Current month being viewed
-  protected currentMonth = signal(new Date());
-
-  protected selectedDay = signal<CalendarDay | null>(null);
-  protected activeMetricDefinitions = this.scaleMetricsState.metrics;
+  protected activeScaleMetricDefinitions = this.scaleMetricsState.metrics;
   protected activeCheckIns = this.checkInsState.checkIns;
 
-  protected expandedGraphs = signal<Record<string, boolean>>(
-    this.localStorage.getJSON<Record<string, boolean>>(EXPANDED_GRAPHS_STORAGE_KEY, {}),
-  );
+  // Aliases to HistoryState signals/computeds so the template stays declarative.
+  protected weekdays = this.history.weekdays;
+  protected currentMonth = this.history.currentMonth;
+  protected selectedDay = this.history.selectedDay;
+  protected filteredEntries = this.history.filteredEntries;
+  protected calendarDays = this.history.calendarDays;
+  protected moodCounts = this.history.moodCounts;
+  protected expandedGraphs = this.history.expandedGraphs;
 
-  // Entries filtered by current month and sorted by loggedAt
-  protected filteredEntries = computed(() => {
-    const month = this.currentMonth();
-    const start = startOfMonth(month);
-    const end = endOfMonth(month);
+  isFutureDate = this.history.isFutureDate;
+  onDayClick = this.history.onDayClick;
+  getEntryForDate = this.history.getEntryForDate;
+  closeDayModal = this.history.closeDayModal;
+  prevMonth = this.history.prevMonth;
+  nextMonth = this.history.nextMonth;
+  isGraphExpanded = this.history.isGraphExpanded;
+  toggleGraph = this.history.toggleGraph;
 
-    return this.moodState
-      .entries()
-      .filter((entry) => entry.timestamp >= start && entry.timestamp < end)
-      .sort((a, b) => b.timestamp - a.timestamp);
-  });
-
-  // Calendar grid for current month
-  protected calendarDays = computed<CalendarDay[]>(() => {
-    const month = this.currentMonth();
-    const year = month.getFullYear();
-    const monthIndex = month.getMonth();
-    const today = new Date();
-
-    const firstDay = new Date(year, monthIndex, 1);
-    const totalDays = daysInMonth(month);
-    const weekStart = this.settingsState.weekStartDay();
-    const firstDayOfWeek = firstDay.getDay();
-    const offset = (firstDayOfWeek - weekStart + 7) % 7;
-
-    const days: CalendarDay[] = [];
-
-    // Add empty cells for days before the first day of the month
-    for (let i = 0; i < offset; i++) {
-      days.push({ date: null, day: 0, isToday: false });
-    }
-
-    // Add actual days of the month
-    for (let day = 1; day <= totalDays; day++) {
-      const date = new Date(year, monthIndex, day);
-      const isToday = isSameDate(date, today);
-      const dayStart = startOfDay(date);
-
-      // Find the latest mood entry for this day
-      const dayEntries = this.moodState
-        .entries()
-        .filter((entry) => isOnDay(entry.timestamp, dayStart));
-      const latestEntry = dayEntries.length > 0 ? dayEntries[dayEntries.length - 1] : null;
-
-      days.push({
-        date,
-        day,
-        isToday,
-        moodScore: latestEntry?.score,
-      });
-    }
-
-    return days;
-  });
-
-  isFutureDate(date: Date | null): boolean {
-    if (!date) return false;
-    return date.getTime() > startOfDay(new Date());
-  }
-
-  onDayClick(calendarDay: CalendarDay) {
-    if (!calendarDay.date || this.isFutureDate(calendarDay.date)) return;
-    this.selectedDay.set(calendarDay);
-  }
-
-  getEntryForDate(date: Date): MoodEntry | undefined {
-    const dayStart = startOfDay(date);
-    return this.moodState.entries().find((entry) => isOnDay(entry.timestamp, dayStart));
-  }
-
-  closeDayModal() {
-    this.selectedDay.set(null);
-  }
-
-  // Mood counts for current month
-  protected moodCounts = computed(() => {
-    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    this.filteredEntries().forEach((entry) => {
-      counts[entry.score]++;
-    });
-    return counts;
-  });
-
-  prevMonth() {
-    this.currentMonth.update((date) => {
-      const newDate = new Date(date);
-      newDate.setMonth(newDate.getMonth() - 1);
-      return newDate;
-    });
-  }
-
-  nextMonth() {
-    this.currentMonth.update((date) => {
-      const newDate = new Date(date);
-      newDate.setMonth(newDate.getMonth() + 1);
-      return newDate;
-    });
-  }
-
-  getCountPercentage(score: MoodScore): string {
-    const counts = this.moodCounts();
-    const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-    if (total === 0) return '0';
-
-    // Round to nearest whole number and return as string
-    return Math.round((counts[score] / total) * 100).toString();
-  }
-
-  getMoodColor(score: MoodScore): string {
-    return `${MOOD_SCALE[score].color}20`;
-  }
-
-  protected isGraphExpanded(metricId: string): boolean {
-    return this.expandedGraphs()[metricId] === true;
-  }
-
-  protected toggleGraph(metricId: string) {
-    this.expandedGraphs.update((current) => {
-      const newState = {
-        ...current,
-        [metricId]: !current[metricId],
-      };
-
-      this.localStorage.setJSON(EXPANDED_GRAPHS_STORAGE_KEY, newState);
-
-      return newState;
-    });
-  }
-
-  // Helper to get labels for the graph (e.g., "Dec 1", "Dec 2")
-  protected graphLabels = computed(() => {
-    return this.filteredEntries().map((entry) => {
-      const date = new Date(entry.timestamp);
-      return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-    });
-  });
+  getCountPercentage = this.history.countPercentage;
 
   formatDate(timestamp: number): string {
-    const date = new Date(timestamp);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (isSameDate(date, today)) {
-      return 'Today';
-    } else if (isSameDate(date, yesterday)) {
-      return 'Yesterday';
-    } else {
-      return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    }
-  }
-
-  formatTime(timestamp: number): string {
-    return new Date(timestamp).toLocaleTimeString(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatRelativeDay(timestamp);
   }
 
   async deleteEntry(entry: MoodEntry) {
-    const dateStr = new Date(entry.timestamp).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-
     const confirmed = await this.dialogService.confirm({
       title: 'delete mood entry?',
-      message: `are you sure you want to delete the mood entry for ${dateStr}?`,
+      message: `are you sure you want to delete the mood entry for ${formatFullDate(entry.timestamp)}?`,
       confirmText: 'delete',
       isDanger: true,
     });
 
     if (confirmed) {
-      this.moodState.deleteMood(entry.id);
+      await this.moodState.deleteMood(entry.id);
     }
   }
 }

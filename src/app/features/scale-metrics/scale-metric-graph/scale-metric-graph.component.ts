@@ -9,75 +9,36 @@ import {
   effect,
 } from '@angular/core';
 import { lineChart } from 'chartist';
-import { ScaleMetric } from '../../metrics/data/scale-metrics.models';
+import { ScaleMetric } from '../data/scale-metrics.models';
 import { MoodEntry } from '../../moods/data/mood.models';
-import { isOnDay, startOfDay } from '../../../shared/helpers/date.helpers';
+import { buildScaleMetricSeries } from '../../history/data/history.stats';
 
 @Component({
-  selector: 'app-metric-graph',
+  selector: 'app-scale-metric-graph',
   standalone: true,
-  templateUrl: './metric-graph.component.html',
-  styleUrl: './metric-graph.component.scss',
+  templateUrl: './scale-metric-graph.component.html',
+  styleUrl: './scale-metric-graph.component.scss',
 })
-export class MetricGraphComponent implements AfterViewInit, OnDestroy {
+export class ScaleMetricGraphComponent implements AfterViewInit, OnDestroy {
   entries = input.required<MoodEntry[]>();
   currentMonth = input.required<Date>();
-  metric = input.required<ScaleMetric>();
+  scaleMetric = input.required<ScaleMetric>();
 
   chartContainer = viewChild<ElementRef<HTMLDivElement>>('chartContainer');
   private chart: any = null;
 
+  protected chartData = computed(() =>
+    buildScaleMetricSeries(this.entries(), this.currentMonth(), this.scaleMetric()),
+  );
+
   protected hasData = computed(() => this.chartData().series.length > 0);
-
-  protected chartData = computed(() => {
-    const month = this.currentMonth();
-    const m = this.metric();
-    const year = month.getFullYear();
-    const monthIndex = month.getMonth();
-    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-
-    const series: (number | null)[] = [];
-    const labels: string[] = [];
-
-    for (let day = 1; day <= daysInMonth; day++) {
-      const dayStart = startOfDay(new Date(year, monthIndex, day));
-      const dayEntries = this.entries().filter((e) => isOnDay(e.timestamp, dayStart));
-
-      labels.push(String(day));
-
-      const val =
-        dayEntries.length > 0
-          ? (dayEntries[dayEntries.length - 1].scaleMetrics?.find((x) => x.scaleMetricId === m.id)
-              ?.value ?? null)
-          : null;
-
-      series.push(val);
-    }
-
-    let firstIndex = series.findIndex((s) => s !== null);
-    let lastIndex = -1;
-    for (let i = series.length - 1; i >= 0; i--) {
-      if (series[i] !== null) {
-        lastIndex = i;
-        break;
-      }
-    }
-    if (firstIndex === -1) return { series: [], labels: [] };
-
-    return {
-      series: series.slice(firstIndex, lastIndex + 1),
-      labels: labels.slice(firstIndex, lastIndex + 1),
-    };
-  });
 
   protected seriesData = computed(() => this.chartData().series);
   protected labels = computed(() => this.chartData().labels);
 
   private rebuildEffect = effect(() => {
-    const _labels = this.labels();
-    const _series = this.seriesData();
-    void _labels;
-    void _series;
+    void this.labels();
+    void this.seriesData();
     this.renderChart();
   });
 
@@ -99,7 +60,7 @@ export class MetricGraphComponent implements AfterViewInit, OnDestroy {
 
     const labels = this.labels();
     const series = this.seriesData();
-    const m = this.metric();
+    const m = this.scaleMetric();
 
     if (series.every((v) => v === null)) return;
 
@@ -128,7 +89,6 @@ export class MetricGraphComponent implements AfterViewInit, OnDestroy {
           showLabel: true,
           showGrid: true,
           scaleMinSpace: 8,
-          // Only show whole numbers on the scale
           labelInterpolationFnc: (value: number) => {
             const tick = Math.round(value);
             return tick >= m.min && tick <= m.max ? tick.toString() : null;

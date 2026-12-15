@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MoodRepository } from './mood.repository';
 import { MoodScore, MoodEntry } from './mood.models';
-import { ScaleMetricValue } from '../../metrics/data/scale-metrics.models';
+import { ScaleMetricValue } from '../../scale-metrics/data/scale-metrics.models';
 import { isSameDay, startOfDay } from '../../../shared/helpers/date.helpers';
 
 @Injectable({ providedIn: 'root' })

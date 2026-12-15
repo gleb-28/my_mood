@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { ScaleMetric } from '../../../features/metrics/data/scale-metrics.models';
+import { ScaleMetric } from '../../../features/scale-metrics/data/scale-metrics.models';
 import { MatSliderModule } from '@angular/material/slider';
 
 @Component({

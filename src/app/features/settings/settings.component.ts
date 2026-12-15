@@ -1,16 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { MoodState } from '../moods/data/mood.state';
-import { ManageMetricsComponent } from './manage-metrics/manage-metrics.component';
-import { ManageCheckInsComponent } from './manage-check-ins/manage-check-ins.component';
-import { AppSettingsState } from '../app-settings/data/app-settings.state';
-import { ManageTagsComponent } from './manage-tags/manage-tags.component';
+import { ManageScaleMetricsComponent } from '../scale-metrics/manage-scale-metrics/manage-scale-metrics.component';
+import { ManageCheckInsComponent } from '../check-ins/manage-check-ins/manage-check-ins.component';
+import { AppSettingsState } from './data/app-settings.state';
+import { ManageTagsComponent } from '../tags/manage-tags/manage-tags.component';
 import { DialogService } from '../../shared/services/dialog.service';
 import { BackupService } from './data/backup.service';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [ManageMetricsComponent, ManageCheckInsComponent, ManageTagsComponent],
+  imports: [ManageScaleMetricsComponent, ManageCheckInsComponent, ManageTagsComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
@@ -44,16 +44,9 @@ export class SettingsComponent {
       const backup = await this.backupService.parseBackup(file);
       const summary = this.backupService.summarize(backup);
 
-      const parts = [`${summary.entries} mood entries`];
-      if (summary.hasSettings) {
-        parts.push(`${summary.scaleMetrics} scale metrics`);
-        parts.push(`${summary.checkIns} check-ins`);
-        parts.push(`${summary.tags} tags in ${summary.tagGroups} groups`);
-      }
-
       const confirmed = await this.dialogService.confirm({
         title: 'import data?',
-        message: `import ${parts.join(', ')}? ${summary.hasSettings ? 'this will replace all existing data.' : 'this will replace all existing mood entries.'}`,
+        message: `import ${this.backupService.describeImport(summary)}? ${summary.hasSettings ? 'this will replace all existing data.' : 'this will replace all existing mood entries.'}`,
         confirmText: 'import',
         isDanger: summary.hasSettings,
       });

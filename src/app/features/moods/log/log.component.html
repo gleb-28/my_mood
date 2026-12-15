@@ -35,21 +35,21 @@
           </div>
         </div>
 
-        @let activeMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
+        @let activeScaleMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
 
-        @if (activeMetrics && activeMetrics.length > 0) {
-          <div class="entry-metrics">
-            @for (metric of activeMetrics; track metric.scaleMetricId) {
-              <div class="metric-chip" [style.background-color]="metric.color + '20'">
-                @if (metric.isEmoji) {
-                  <span class="emoji-icon" style="font-size: 14px">{{ metric.icon }}</span>
+        @if (activeScaleMetrics && activeScaleMetrics.length > 0) {
+          <div class="entry-scale-metrics">
+            @for (scaleMetric of activeScaleMetrics; track scaleMetric.scaleMetricId) {
+              <div class="scale-metric-chip" [style.background-color]="scaleMetric.color + '20'">
+                @if (scaleMetric.isEmoji) {
+                  <span class="emoji-icon" style="font-size: 14px">{{ scaleMetric.icon }}</span>
                 } @else {
-                  <span class="material-icons" [style.color]="metric.color" style="font-size: 14px">
-                    {{ metric.icon }}
+                  <span class="material-icons" [style.color]="scaleMetric.color" style="font-size: 14px">
+                    {{ scaleMetric.icon }}
                   </span>
                 }
-                <span class="metric-value" [style.color]="metric.color">
-                  {{ metric.label }}: {{ metric.value }}
+                <span class="scale-metric-value" [style.color]="scaleMetric.color">
+                  {{ scaleMetric.label }}: {{ scaleMetric.value }}
                 </span>
               </div>
             }
@@ -60,10 +60,10 @@
         @let activeEntryCheckIns = checkInsState.resolve(entry.checkIns);
 
         @if (activeEntryCheckIns.length > 0) {
-          <div class="entry-metrics">
+          <div class="entry-scale-metrics">
             @for (checkIn of activeEntryCheckIns; track checkIn.id) {
               <div
-                class="metric-chip check-in-chip"
+                class="scale-metric-chip check-in-chip"
                 [style.background-color]="checkIn.color + '20'"
               >
                 @if (checkIn.isEmoji) {
@@ -76,7 +76,7 @@
                     >{{ checkIn.icon }}</span
                   >
                 }
-                <span class="metric-value" [style.color]="checkIn.color">
+                <span class="scale-metric-value" [style.color]="checkIn.color">
                   {{ checkIn.label }}
                 </span>
               </div>
@@ -121,13 +121,13 @@
           }
         </div>
 
-        @if (activeMetricDefinitions().length > 0) {
-          <div class="custom-metrics-section">
-            @for (def of activeMetricDefinitions(); track def.id) {
+        @if (activeScaleMetricDefinitions().length > 0) {
+          <div class="custom-scale-metrics-section">
+            @for (def of activeScaleMetricDefinitions(); track def.id) {
               <app-range-picker
                 [config]="def"
-                [value]="selectedMetricValues()[def.id]"
-                (valueChange)="onMetricValueChange(def.id, $event)"
+                [value]="selectedScaleMetricValues()[def.id]"
+                (valueChange)="onScaleMetricValueChange(def.id, $event)"
               />
             }
           </div>

@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { TagGroup, TagWithStats } from '../../../tags/data/tag.models';
+import { TagGroup, TagWithStats } from '../../data/tag.models';
 import { isSameDate } from '../../../../shared/helpers/date.helpers';
 
 @Component({

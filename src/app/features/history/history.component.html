@@ -82,31 +82,31 @@
   <!-- Graph -->
   <app-mood-graph [entries]="moodState.entries()" [currentMonth]="currentMonth()"></app-mood-graph>
 
-  @if (activeMetricDefinitions().length > 0) {
+  @if (activeScaleMetricDefinitions().length > 0) {
     <div class="custom-graphs-section">
-      @for (metric of activeMetricDefinitions(); track metric.id) {
-        <div class="metric-graph-card">
+      @for (scaleMetric of activeScaleMetricDefinitions(); track scaleMetric.id) {
+        <div class="scale-metric-graph-card">
           <!-- Collapsible Header -->
-          <div class="graph-header" (click)="toggleGraph(metric.id)">
+          <div class="graph-header" (click)="toggleGraph(scaleMetric.id)">
             <div class="header-left">
-              @if (metric.isEmoji) {
-                <span class="emoji-icon">{{ metric.icon }}</span>
+              @if (scaleMetric.isEmoji) {
+                <span class="emoji-icon">{{ scaleMetric.icon }}</span>
               } @else {
-                <span class="material-icons metric-icon" [style.color]="metric.color">{{
-                  metric.icon
+                <span class="material-icons scale-metric-icon" [style.color]="scaleMetric.color">{{
+                  scaleMetric.icon
                 }}</span>
               }
-              <span class="section-title metric-label">{{ metric.label }} Graph</span>
+              <span class="section-title scale-metric-label">{{ scaleMetric.label }} Graph</span>
             </div>
-            <span class="material-icons chevron" [class.rotated]="isGraphExpanded(metric.id)">
+            <span class="material-icons chevron" [class.rotated]="isGraphExpanded(scaleMetric.id)">
               arrow_left
             </span>
           </div>
 
-          <div class="graph-content-wrapper" [class.open]="isGraphExpanded(metric.id)">
+          <div class="graph-content-wrapper" [class.open]="isGraphExpanded(scaleMetric.id)">
             <div class="graph-content">
-              <app-metric-graph
-                [metric]="metric"
+              <app-scale-metric-graph
+                [scaleMetric]="scaleMetric"
                 [entries]="filteredEntries()"
                 [currentMonth]="currentMonth()"
               />
@@ -164,25 +164,25 @@
               <!-- The time/date it was actually logged -->
               <span class="time">Logged at {{ entry | loggedAt }}</span>
 
-              @let activeMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
+              @let activeScaleMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
 
-              @if (activeMetrics && activeMetrics.length > 0) {
-                <div class="entry-metrics">
-                  @for (metric of activeMetrics; track metric.scaleMetricId) {
-                    <div class="metric-chip" [style.background-color]="metric.color + '20'">
-                      @if (metric.isEmoji) {
-                        <span class="emoji-icon" style="font-size: 14px">{{ metric.icon }}</span>
+              @if (activeScaleMetrics && activeScaleMetrics.length > 0) {
+                <div class="entry-scale-metrics">
+                  @for (scaleMetric of activeScaleMetrics; track scaleMetric.scaleMetricId) {
+                    <div class="scale-metric-chip" [style.background-color]="scaleMetric.color + '20'">
+                      @if (scaleMetric.isEmoji) {
+                        <span class="emoji-icon" style="font-size: 14px">{{ scaleMetric.icon }}</span>
                       } @else {
                         <span
                           class="material-icons"
-                          [style.color]="metric.color"
+                          [style.color]="scaleMetric.color"
                           style="font-size: 14px"
                         >
-                          {{ metric.icon }}
+                          {{ scaleMetric.icon }}
                         </span>
                       }
-                      <span class="metric-value" [style.color]="metric.color">
-                        {{ metric.label }}: {{ metric.value }}
+                      <span class="scale-metric-value" [style.color]="scaleMetric.color">
+                        {{ scaleMetric.label }}: {{ scaleMetric.value }}
                       </span>
                     </div>
                   }
@@ -193,10 +193,10 @@
               @let activeEntryCheckIns = checkInsState.resolve(entry.checkIns);
 
               @if (activeEntryCheckIns.length > 0) {
-                <div class="entry-metrics">
+                <div class="entry-scale-metrics">
                   @for (checkIn of activeEntryCheckIns; track checkIn.id) {
                     <div
-                      class="metric-chip check-in-chip"
+                      class="scale-metric-chip check-in-chip"
                       [style.background-color]="checkIn.color + '20'"
                     >
                       @if (checkIn.isEmoji) {
@@ -209,7 +209,7 @@
                           >{{ checkIn.icon }}</span
                         >
                       }
-                      <span class="metric-value" [style.color]="checkIn.color">
+                      <span class="scale-metric-value" [style.color]="checkIn.color">
                         {{ checkIn.label }}
                       </span>
                     </div>

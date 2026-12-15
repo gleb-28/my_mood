@@ -63,7 +63,7 @@ interface MoodEntry {
 - `MOOD_SCALE` maps a score to `{ icon, color, label }` (Terrible → Great) using the
   `--mood-N` CSS variables.
 
-### Scale metrics — `features/metrics/data/scale-metrics.models.ts`
+### Scale metrics — `features/scale-metrics/data/scale-metrics.models.ts`
 
 ```ts
 interface ScaleMetric {
@@ -125,7 +125,7 @@ interface TagWithStats extends Tag {
 
 `EXPANDED_TAGS_STORAGE_KEY` (localStorage) remembers expanded tag rows in history.
 
-### App settings — `features/app-settings/data/app-settings.models.ts`
+### App settings — `features/settings/data/app-settings.models.ts`
 
 ```ts
 interface AppSettings {

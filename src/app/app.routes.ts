@@ -9,7 +9,7 @@ export const routes: Routes = [
   { 
     path: 'log', 
     // Lazy load the component
-    loadComponent: () => import('./features/log/log.component').then(m => m.LogComponent) 
+    loadComponent: () => import('./features/moods/log/log.component').then(m => m.LogComponent) 
   },
   { 
     path: 'history', 

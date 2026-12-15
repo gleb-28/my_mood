@@ -1,4 +1,4 @@
-<div class="manage-metrics">
+<div class="manage-scale-metrics">
   <!-- 1. Built-in Presets -->
   <div class="section">
     <h3 class="section-title">Built-in Scale Trackers</h3>
@@ -64,7 +64,7 @@
   @if (isModalOpen()) {
     <div class="modal-overlay" (click)="closeModal()">
       <div class="modal-content" (click)="$event.stopPropagation()">
-        <h2>{{ editingMetricId() ? 'Edit' : 'Add' }} Custom Tracker</h2>
+        <h2>{{ editingScaleMetricId() ? 'Edit' : 'Add' }} Custom Tracker</h2>
 
         <div class="form-group">
           <label>Label</label>
@@ -118,7 +118,7 @@
 
         <div class="modal-actions">
           <button class="btn btn-cancel" (click)="closeModal()">Cancel</button>
-          <button class="btn btn-save" [disabled]="!isValid()" (click)="saveCustomMetric()">
+          <button class="btn btn-save" [disabled]="!isValid()" (click)="saveCustomScaleMetric()">
             Save
           </button>
         </div>

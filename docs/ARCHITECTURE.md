@@ -65,21 +65,28 @@ src/app/
 │       ├── local-storage.service.ts   # typed JSON wrapper around localStorage
 │       └── pwa-update.service.ts      # service-worker update prompts
 │
-├── features/                   # one folder per feature; each owns its own data layer
-│   ├── app-settings/data/      # week-start preference (singleton document)
-│   ├── check-ins/data/         # check-in definitions (the toggles)
-│   ├── metrics/data/           # scale-metric definitions (sliders)
-│   ├── moods/data/             # mood entries (the core records)
-│   ├── tags/data/              # tag groups + tags
-│   ├── log/                    # "log today" page
-│   ├── history/                # calendar, charts, entry list, day modal
-│   │   ├── data/history.models.ts     # CalendarDay + expanded-graphs storage key
-│   │   ├── day-entry-modal/    # create/edit/delete a specific day's entry
-│   │   ├── mood-graph/         # overall mood line chart
-│   │   ├── metric-graph/       # per-scale-metric line chart
-│   │   ├── check-in-map-list/  # month grid per check-in
-│   │   └── tag-group-stats/    # tag usage stats (+ tag-stats-card)
-│   └── settings/               # settings page + manage-metrics/check-ins/tags
+├── features/                   # one folder per feature; each owns its data layer AND its UI
+│   ├── moods/                   # mood entries (the core records)
+│   │   ├── data/                # models, repository, state, MoodEntryForm
+│   │   ├── log/                 # "log today" page (LogComponent)
+│   │   ├── day-entry-modal/     # create/edit/delete a specific day's entry
+│   │   └── mood-graph/          # overall mood line chart
+│   ├── scale-metrics/           # scale-metric definitions (sliders)
+│   │   ├── data/                # models, repository, state, ScaleMetricForm
+│   │   ├── manage-scale-metrics/  # settings UI for scale metrics
+│   │   └── scale-metric-graph/    # per-scale-metric line chart
+│   ├── check-ins/               # check-in definitions (toggles)
+│   │   ├── data/                # models, repository, state, CheckInForm
+│   │   ├── manage-check-ins/    # settings UI for check-ins
+│   │   └── check-in-map-list/   # month grid per check-in
+│   ├── tags/                    # tag groups + tags
+│   │   ├── data/                # models, repository, state, TagForm/TagGroupForm
+│   │   ├── manage-tags/         # settings UI for tags
+│   │   └── tag-group-stats/     # tag usage stats (+ tag-stats-card)
+│   ├── history/                 # history PAGE + page-level derivation
+│   │   └── data/                # history.models, history.state, history.stats
+│   └── settings/                # settings PAGE + app settings + backup
+│       └── data/                # app-settings (models/repo/state), backup (models/service)
 │
 └── shared/                     # reusable, feature-agnostic pieces
     ├── components/            # bottom-nav, range-picker (slider control)
@@ -98,10 +105,20 @@ files, always the same shape:
 | `<feature>.models.ts`     | TypeScript interfaces + constants (colors, presets) for that feature. **No** storage code.            |
 | `<feature>.repository.ts` | Thin idb access — CRUD for the feature's store(s). Injectable.                                        |
 | `<feature>.state.ts`      | Angular signals state, exposes `readonly` signals + `async` mutation methods. Injected by components. |
+| `<feature>-form.ts`       | Optional: reusable form controller (signals + validation + save). E.g. `MoodEntryForm`.               |
+| `<feature>.stats.ts`      | Optional: pure derived-data helpers (e.g. `history.stats.ts`: calendar grid, chart series, tag stats). |
 
 This keeps **storage concerns** (`repository`) separate from **in-memory reactive
-state** (`state`) and from **type definitions** (`models`). Features never read each
+state** (`state`), **form/business logic** (`*-form.ts`), **derived-data math**
+(`*.stats.ts`), and from **type definitions** (`models`). Components stay presentation-
+only: they bind to signals and call controller methods. Features never read each
 other's repositories — they depend on other _states_ only when they need to join data.
+
+Shared form controller `MoodEntryForm` (`features/moods/data/mood-entry-form.ts`) is
+used by both the Log page and the day-entry modal, removing duplicated selection logic.
+`HistoryState` (`features/history/data/history.state.ts`) owns the History page's
+month/calendar/counts state; pure series/calendar/tag-stat functions live in
+`history.stats.ts` and are reused by the graph components and tag stats.
 
 ---
 
@@ -140,7 +157,7 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 
 ## 5. Pages in detail
 
-### Log (`features/log`)
+### Log (`features/moods/log`)
 
 - Shows **today's** entry if it exists (icon, scale, time logged, metrics, check-ins,
   tags, note) with an **edit** toggle.
@@ -151,13 +168,19 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 
 ### History (`features/history`)
 
+> The widgets this page composes live with the feature they belong to: `DayEntryModalComponent`
+> and `MoodGraphComponent` under `features/moods/`, `ScaleMetricGraphComponent` under
+> `features/scale-metrics/`, `CheckInMapList` under `features/check-ins/`, and
+> `TagGroupStatsComponent` under `features/tags/`. `history/` itself only holds the page
+> component and its page-level `data/` (models, `HistoryState`, stats helpers).
+
 - **Month navigation** + calendar grid; each day shows a mood dot colored by score.
   Future days are not clickable.
 - **Clicking a past day** opens `DayEntryModalComponent` to view / create / edit /
   delete that day's entry.
 - **Mood Count** — bar per score with counts and percentages for the month.
 - **Mood Graph** — `MoodGraphComponent` (chartist line) for the selected month.
-- **Scale-metric graphs** — one collapsible `MetricGraphComponent` per active metric.
+- **Scale-metric graphs** — one collapsible `ScaleMetricGraphComponent` per active metric.
   Expanded/collapsed state is remembered in `localStorage`.
 - **Check-ins** — `CheckInMapList` shows which days of the month each check-in was ticked.
 - **Tags** — `TagGroupStatsComponent` summarizes tag usage (count + dates) per group;
@@ -166,7 +189,12 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 
 ### Settings (`features/settings`)
 
-- `ManageMetricsComponent` — toggle built-in presets (Stress, Energy) and add/edit/delete
+> The management panels live with their features: `ManageScaleMetricsComponent` in
+> `features/scale-metrics/`, `ManageCheckInsComponent` in `features/check-ins/`, and
+> `ManageTagsComponent` in `features/tags/`. `settings/` holds the page component, the
+> singleton app settings, and the backup service.
+
+- `ManageScaleMetricsComponent` — toggle built-in presets (Stress, Energy) and add/edit/delete
   custom scale metrics (label, min/max, material icon or emoji, color).
 - `ManageCheckInsComponent` — add/edit/delete check-in toggles.
 - `ManageTagsComponent` — manage tag groups (label/color/order) and tags inside them.

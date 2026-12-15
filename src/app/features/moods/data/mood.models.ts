@@ -1,4 +1,4 @@
-import { ScaleMetricValue } from '../../metrics/data/scale-metrics.models';
+import { ScaleMetricValue } from '../../scale-metrics/data/scale-metrics.models';
 
 // -- MOOD SCALE --
 

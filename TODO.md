@@ -13,19 +13,15 @@
 
 ## Backlog
 
-- [] refactor history page
 - [] short import paths
 - [] reuse scss classes
-- [] readme
 - [] lazy loading log enries
 - [] env file
 - [] if u press on month u can see full month list to slide(but only for months with entries)
 - [] daylio compatible data model?
 - [] add subpages to history: week, month, year
 - [] toggle stress and energy scale line on mood graph
-- [] beautiful prompt dialog, non blovking prompt for pwa updates
 - [] in-app notifications
-- [] make note strict peoperty
 - [] reuse accordion component
 - [] reuse modal component
 
@@ -62,3 +58,7 @@
 - [x] add cusom checkmark
 - [x] add custom tag group and tags(and grouped tagged count in history)
 - [x] add settings to import/export (full backup: entries + scale metrics + check-ins + tags + app settings)
+- [x] beautiful prompt dialog, non blovking prompt for pwa updates
+- [x] refactor history page
+- [x] readme
+- [x] make note strict peoperty
