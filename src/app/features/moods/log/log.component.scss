@@ -1,6 +1,6 @@
 @use 'mixins' as mixins;
 
-.container {
+.g-container {
   padding-top: 1.5rem;
   padding-bottom: 2rem;
 }
@@ -14,67 +14,16 @@
   padding-bottom: 2rem;
 }
 
+.mood-card {
+  width: 100%;
+}
+
 .header {
   width: 100%;
 
   .date {
     color: var(--text-secondary);
     font-size: 0.9rem;
-  }
-}
-
-.today-entry {
-  width: 100%;
-  padding: 1.25rem;
-  background: var(--bg-secondary);
-  border-radius: 16px;
-  border-left: 4px solid var(--mood-color);
-
-  .today-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.75rem;
-  }
-
-  .today-label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 700;
-    color: var(--accent);
-    letter-spacing: 0.5px;
-
-    .material-icons {
-      font-size: 18px;
-    }
-  }
-
-  .today-content {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
-
-    .emoji-large {
-      font-size: 2.5rem;
-    }
-
-    .today-info {
-      display: flex;
-      flex-direction: column;
-
-      strong {
-        font-size: 1.1rem;
-        font-weight: 700;
-        text-transform: uppercase;
-      }
-
-      .today-time {
-        font-size: 0.8rem;
-        color: var(--text-secondary);
-      }
-    }
   }
 }
 
@@ -92,7 +41,7 @@
   justify-content: space-between;
 }
 
-.btn-primary {
+.g-btn-primary {
   display: flex;
   padding: 1rem;
   border-radius: 12px;

@@ -1,9 +1,9 @@
-<div class="compact-card">
+<div class="g-compact-card">
   <!-- Header -->
   <div class="card-header">
     <div class="title-group">
       <span class="material-icons" [style.color]="group().color">numbers</span>
-      <h2 class="label section-title">{{ group().label }} Count</h2>
+      <h2 class="label g-section-title">{{ group().label }} Count</h2>
     </div>
   </div>
 
@@ -34,9 +34,9 @@
           @if (tag.count > 0) {
             <div class="dates-wrapper" [class.open]="expandedTags()[tag.id]">
               <div class="dates-content">
-                <div class="days-strip" [style.--day-dot-color]="group().color">
+                <div class="g-days-strip" [style.--day-dot-color]="group().color">
                   @for (date of tag.dates; track date) {
-                    <div class="day-dot" [class.today]="isToday(date)">
+                    <div class="g-day-dot" [class.today]="isToday(date)">
                       {{ date | date: 'd' }}
                     </div>
                   }

@@ -190,10 +190,12 @@ Entries store values/ids only. Display enrichment happens via:
   — returns each value joined with its `ScaleMetric` (label/min/max/icon/color/isEmoji).
   Unknown ids are dropped.
 - `CheckInsState.resolve(ids: string[]): CheckIn[]` — same idea for check-ins.
+- `TagsState.resolve(ids: string[]): { tag: Tag; group: TagGroup }[]` — tag + owning group.
 
 Templates call e.g. `scaleMetricsState.resolve(entry.scaleMetrics)` and iterate the
 result. This is why the entry is self-contained (just numbers) yet still renders richly
-after Settings changes.
+after Settings changes. UI components (like `MoodEntryCardComponent`) are dumb — the
+feature page resolves and passes these arrays in as inputs.
 
 ---
 

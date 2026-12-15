@@ -14,15 +14,12 @@
 ## Backlog
 
 - [] short import paths
-- [] reuse scss classes
 - [] lazy loading log enries
 - [] env file
 - [] if u press on month u can see full month list to slide(but only for months with entries)
 - [] daylio compatible data model?
 - [] add subpages to history: week, month, year
 - [] toggle stress and energy scale line on mood graph
-- [] in-app notifications
-- [] reuse accordion component
 - [] reuse modal component
 
 ### P1 — critical
@@ -62,3 +59,5 @@
 - [x] refactor history page
 - [x] readme
 - [x] make note strict peoperty
+- [x] reuse scss classes (g- prefixed global classes + shared ui components: accordion, toggle, notification/snackbar)
+- [x] in-app notifications

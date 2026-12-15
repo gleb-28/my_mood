@@ -4,13 +4,13 @@
 </mat-dialog-content>
 
 <mat-dialog-actions class="action-buttons" align="end">
-  <button class="btn btn-secondary" mat-dialog-close>
+  <button class="g-btn g-btn-secondary" mat-dialog-close>
     {{ data.cancelText || 'cancel' }}
   </button>
   <button
-    class="btn"
-    [class.btn-primary]="!data.isDanger"
-    [class.btn-danger]="data.isDanger"
+    class="g-btn"
+    [class.g-btn-primary]="!data.isDanger"
+    [class.g-btn-danger]="data.isDanger"
     (click)="dialogRef.close(true)"
   >
     {{ data.confirmText || 'confirm' }}

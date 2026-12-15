@@ -1,10 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MoodState } from '../moods/data/mood.state';
 import { ManageScaleMetricsComponent } from '../scale-metrics/manage-scale-metrics/manage-scale-metrics.component';
 import { ManageCheckInsComponent } from '../check-ins/manage-check-ins/manage-check-ins.component';
 import { AppSettingsState } from './data/app-settings.state';
 import { ManageTagsComponent } from '../tags/manage-tags/manage-tags.component';
 import { DialogService } from '../../shared/services/dialog.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { BackupService } from './data/backup.service';
 
 @Component({
@@ -19,18 +20,16 @@ export class SettingsComponent {
   private backupService = inject(BackupService);
   protected settingsState = inject(AppSettingsState);
   private dialogService = inject(DialogService);
-
-  protected feedback = signal<string | null>(null);
-  protected feedbackType = signal<'success' | 'error'>('success');
+  private notify = inject(NotificationService);
 
   protected entryCount = this.moodState.entries().length;
 
   exportData() {
     try {
       this.backupService.exportToFile();
-      this.showFeedback('data exported successfully!', 'success');
+      this.notify.success('data exported successfully!');
     } catch {
-      this.showFeedback('failed to export data', 'error');
+      this.notify.error('failed to export data');
     }
   }
 
@@ -54,9 +53,9 @@ export class SettingsComponent {
 
       await this.backupService.importBackup(backup);
 
-      this.showFeedback(`imported ${summary.entries} entries successfully!`, 'success');
+      this.notify.success(`imported ${summary.entries} entries successfully!`);
     } catch {
-      this.showFeedback('failed to import data. invalid file format.', 'error');
+      this.notify.error('failed to import data. invalid file format.');
     }
   }
 
@@ -73,18 +72,9 @@ export class SettingsComponent {
 
     try {
       await this.backupService.clearAllData();
-      this.showFeedback('all data cleared successfully', 'success');
+      this.notify.success('all data cleared successfully');
     } catch {
-      this.showFeedback('failed to clear data', 'error');
+      this.notify.error('failed to clear data');
     }
-  }
-
-  private showFeedback(message: string, type: 'success' | 'error') {
-    this.feedback.set(message);
-    this.feedbackType.set(type);
-
-    setTimeout(() => {
-      this.feedback.set(null);
-    }, 3000);
   }
 }

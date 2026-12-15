@@ -4,16 +4,18 @@ import { MoodState } from '../moods/data/mood.state';
 import { ScaleMetricsState } from '../scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '../check-ins/data/check-in.state';
 import { TagsState } from '../tags/data/tag.state';
-import { MOOD_SCALE, MoodEntry } from '../moods/data/mood.models';
+import { MOOD_SCALE, MoodEntry, MoodScore } from '../moods/data/mood.models';
+import { CalendarDay } from './data/history.models';
 import { HistoryState } from './data/history.state';
 import { formatFullDate, formatRelativeDay } from '../../shared/helpers/date.helpers';
 import { DayEntryModalComponent } from '../moods/day-entry-modal/day-entry-modal.component';
 import { MoodGraphComponent } from '../moods/mood-graph/mood-graph.component';
-import { LoggedAtPipe } from '../../shared/pipes/logged-at.pipe';
 import { ScaleMetricGraphComponent } from '../scale-metrics/scale-metric-graph/scale-metric-graph.component';
 import { CheckInMapList } from '../check-ins/check-in-map-list/check-in-map-list';
 import { TagGroupStatsComponent } from '../tags/tag-group-stats/tag-group-stats.component';
 import { DialogService } from '../../shared/services/dialog.service';
+import { AccordionComponent } from '../../shared/ui/accordion/accordion.component';
+import { MoodEntryCardComponent } from '../../shared/ui/card/mood-entry-card.component';
 
 @Component({
   selector: 'app-history',
@@ -22,10 +24,11 @@ import { DialogService } from '../../shared/services/dialog.service';
     DatePipe,
     DayEntryModalComponent,
     MoodGraphComponent,
-    LoggedAtPipe,
     ScaleMetricGraphComponent,
     CheckInMapList,
     TagGroupStatsComponent,
+    AccordionComponent,
+    MoodEntryCardComponent,
   ],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
@@ -53,16 +56,16 @@ export class HistoryComponent {
   protected moodCounts = this.history.moodCounts;
   protected expandedGraphs = this.history.expandedGraphs;
 
-  isFutureDate = this.history.isFutureDate;
-  onDayClick = this.history.onDayClick;
-  getEntryForDate = this.history.getEntryForDate;
-  closeDayModal = this.history.closeDayModal;
-  prevMonth = this.history.prevMonth;
-  nextMonth = this.history.nextMonth;
-  isGraphExpanded = this.history.isGraphExpanded;
-  toggleGraph = this.history.toggleGraph;
+  isFutureDate = (date: Date | null) => this.history.isFutureDate(date);
+  onDayClick = (day: CalendarDay) => this.history.onDayClick(day);
+  getEntryForDate = (date: Date) => this.history.getEntryForDate(date);
+  closeDayModal = () => this.history.closeDayModal();
+  prevMonth = () => this.history.prevMonth();
+  nextMonth = () => this.history.nextMonth();
+  isGraphExpanded = (metricId: string) => this.history.isGraphExpanded(metricId);
+  toggleGraph = (metricId: string) => this.history.toggleGraph(metricId);
 
-  getCountPercentage = this.history.countPercentage;
+  getCountPercentage = (score: MoodScore) => this.history.countPercentage(score);
 
   formatDate(timestamp: number): string {
     return formatRelativeDay(timestamp);

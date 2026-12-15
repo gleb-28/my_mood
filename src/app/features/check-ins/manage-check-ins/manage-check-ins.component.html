@@ -1,28 +1,28 @@
 <div class="manage-check-ins">
-  <div class="section-header">
-    <h3 class="section-title">Custom Check-ins</h3>
-    <button class="btn btn-add" (click)="openModal()">+ Add</button>
+  <div class="g-panel-header">
+    <h3 class="g-section-title">Custom Check-ins</h3>
+    <button class="g-btn g-btn-add" (click)="openModal()">+ Add</button>
   </div>
 
   @if (state.checkIns().length === 0) {
-    <p class="empty-text">No custom check-ins yet</p>
+    <p class="g-empty-text">No custom check-ins yet</p>
   } @else {
     <div class="check-in-list">
       @for (item of state.checkIns(); track item.id) {
         <div class="check-in-item">
-          <div class="item-info">
+          <div class="g-item-info">
             @if (item.isEmoji) {
-              <span class="emoji-icon">{{ item.icon }}</span>
+              <span class="g-emoji-icon">{{ item.icon }}</span>
             } @else {
               <span class="material-icons" [style.color]="item.color">{{ item.icon }}</span>
             }
             <span class="label">{{ item.label }}</span>
           </div>
-          <div class="item-actions">
-            <button class="btn-edit" (click)="openModal(item)">
+          <div class="g-item-actions">
+            <button class="g-btn-edit" (click)="openModal(item)">
               <span class="material-icons">edit</span>
             </button>
-            <button class="btn-delete" (click)="confirmDelete(item)">
+            <button class="g-btn-delete" (click)="confirmDelete(item)">
               <span class="material-icons">delete</span>
             </button>
           </div>
@@ -33,16 +33,16 @@
 
   <!-- Modal -->
   @if (isModalOpen()) {
-    <div class="modal-overlay" (click)="closeModal()">
-      <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="g-modal-overlay" (click)="closeModal()">
+      <div class="g-modal-content" (click)="$event.stopPropagation()">
         <h2>{{ editingId() ? 'Edit' : 'Add' }} Check-in</h2>
 
-        <div class="form-group">
+        <div class="g-form-group">
           <label>Label</label>
           <input type="text" [(ngModel)]="formLabel" placeholder="e.g. exercised" />
         </div>
 
-        <div class="form-group">
+        <div class="g-form-group">
           <label
             ><a
               target="_blank"
@@ -51,20 +51,20 @@
             >
             Icon name or Emoji (optional)</label
           >
-          <div class="icon-input-row">
+          <div class="g-icon-input-row">
             <input type="text" [(ngModel)]="formIcon" placeholder="e.g. fitness_center or 🏃" />
-            <label class="checkbox-label">
+            <label class="g-checkbox-label">
               <input type="checkbox" [(ngModel)]="formIsEmoji" /> Is Emoji?
             </label>
           </div>
         </div>
 
-        <div class="form-group">
+        <div class="g-form-group">
           <label>Color</label>
-          <div class="color-swatches">
+          <div class="g-color-swatches">
             @for (c of colorPresets; track c) {
               <div
-                class="swatch"
+                class="g-swatch"
                 [class.selected]="formColor() === c"
                 [style.background-color]="c"
                 (click)="formColor.set(c)"
@@ -73,9 +73,9 @@
           </div>
         </div>
 
-        <div class="modal-actions">
-          <button class="btn-cancel" (click)="closeModal()">Cancel</button>
-          <button class="btn-save" [disabled]="!isValid()" (click)="save()">Save</button>
+        <div class="g-modal-actions">
+          <button class="g-btn-cancel" (click)="closeModal()">Cancel</button>
+          <button class="g-btn-save" [disabled]="!isValid()" (click)="save()">Save</button>
         </div>
       </div>
     </div>

@@ -1,0 +1,11 @@
+<div class="g-accordion">
+  <div class="g-accordion-header" (click)="toggle.emit()">
+    <ng-content select="[accordionHeader]" />
+  </div>
+
+  <div class="g-accordion-content-wrapper" [class.open]="open()">
+    <div class="g-accordion-content">
+      <ng-content select="[accordionBody]" />
+    </div>
+  </div>
+</div>

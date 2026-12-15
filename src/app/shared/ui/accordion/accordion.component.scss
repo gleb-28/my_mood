@@ -1,0 +1,42 @@
+@use 'mixins' as mixins;
+
+:host {
+  display: block;
+}
+
+.g-accordion {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.g-accordion-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.2s ease;
+  gap: 0.5rem;
+
+  @include mixins.hover {
+    background: var(--border-color);
+  }
+}
+
+.g-accordion-content-wrapper {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  &.open {
+    grid-template-rows: 1fr;
+  }
+}
+
+.g-accordion-content {
+  overflow: hidden;
+  padding: 0 1rem 1rem 1rem;
+}

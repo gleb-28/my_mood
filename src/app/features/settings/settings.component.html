@@ -1,4 +1,4 @@
-<div class="container settings-view">
+<div class="g-container settings-view">
   <header class="header">
     <h1>settings</h1>
   </header>
@@ -16,19 +16,19 @@
   </section>
 
   <section class="settings-section">
-    <h2 class="section-title">General</h2>
+    <h2 class="g-section-title">General</h2>
     <div class="setting-row">
       <span class="setting-label">Week starts on</span>
-      <div class="toggle-group">
+      <div class="g-toggle-group">
         <button
-          class="toggle-btn"
+          class="g-toggle-btn"
           [class.active]="settingsState.weekStartDay() === 0"
           (click)="settingsState.setWeekStartDay(0)"
         >
           Sunday
         </button>
         <button
-          class="toggle-btn"
+          class="g-toggle-btn"
           [class.active]="settingsState.weekStartDay() === 1"
           (click)="settingsState.setWeekStartDay(1)"
         >
@@ -40,14 +40,14 @@
 
   <!-- Data Management Section -->
   <section class="settings-section">
-    <h2 class="section-title">Data Management</h2>
+    <h2 class="g-section-title">Data Management</h2>
 
     <div class="setting-item">
       <div class="setting-info">
         <h3>Import Data</h3>
         <p>Restore from a previously exported JSON file</p>
       </div>
-      <label class="btn btn-secondary">
+      <label class="g-btn g-btn-secondary">
         <span class="material-icons">upload</span>
         Import
         <input type="file" accept=".json" (change)="importData($event)" hidden />
@@ -59,7 +59,7 @@
         <h3>Export Data</h3>
         <p>Download all your entries and settings as a JSON file</p>
       </div>
-      <button class="btn btn-primary" (click)="exportData()">
+      <button class="g-btn g-btn-primary" (click)="exportData()">
         <span class="material-icons">download</span>
         Export
       </button>
@@ -70,7 +70,7 @@
         <h3>Clear All Data</h3>
         <p>Permanently delete all mood entries and reset all settings on this device</p>
       </div>
-      <button class="btn btn-danger" (click)="clearData()">
+      <button class="g-btn g-btn-danger" (click)="clearData()">
         <span class="material-icons">delete_forever</span>
         Clear
       </button>
@@ -79,7 +79,7 @@
 
   <!-- About Section -->
   <section class="settings-section">
-    <h2 class="section-title">About</h2>
+    <h2 class="g-section-title">About</h2>
 
     <div class="about-content">
       <div class="about-item">
@@ -104,15 +104,4 @@
       </div>
     </div>
   </section>
-
-  <!-- Feedback Message -->
-  @if (feedback()) {
-    <div
-      class="feedback"
-      [class.success]="feedbackType() === 'success'"
-      [class.error]="feedbackType() === 'error'"
-    >
-      {{ feedback() }}
-    </div>
-  }
 </div>

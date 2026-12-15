@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MOOD_SCALE } from '../data/mood.models';
@@ -7,8 +7,8 @@ import { MoodEntryForm } from '../data/mood-entry-form';
 import { ScaleMetricsState } from '../../scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '../../check-ins/data/check-in.state';
 import { TagsState } from '../../tags/data/tag.state';
-import { RangePickerComponent } from '../../../shared/components/range-picker/range-picker.component';
-import { LoggedAtPipe } from '../../../shared/pipes/logged-at.pipe';
+import { RangePickerComponent } from '../../../shared/ui/range-picker/range-picker.component';
+import { MoodEntryCardComponent } from '../../../shared/ui/card/mood-entry-card.component';
 import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea-auto-resize.directive';
 
 @Component({
@@ -18,7 +18,7 @@ import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea
     CommonModule,
     FormsModule,
     RangePickerComponent,
-    LoggedAtPipe,
+    MoodEntryCardComponent,
     TextareaAutoResizeDirective,
   ],
   templateUrl: './log.component.html',
@@ -47,6 +47,14 @@ export class LogComponent {
 
   protected isSaving = signal(false);
   protected isEditing = signal(false);
+
+  protected todayScaleMetrics = computed(() =>
+    this.scaleMetricsState.resolve(this.moodState.todayEntry()?.scaleMetrics),
+  );
+  protected todayCheckIns = computed(() =>
+    this.checkInsState.resolve(this.moodState.todayEntry()?.checkIns),
+  );
+  protected todayTags = computed(() => this.tagsState.resolve(this.moodState.todayEntry()?.tags));
 
   ngOnInit() {
     this.form.loadFromEntry(this.moodState.todayEntry());

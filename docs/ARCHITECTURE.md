@@ -63,6 +63,7 @@ src/app/
 │   │   └── idb.ts              # THE single IndexedDB connection + schema + legacy migration
 │   └── services/
 │       ├── local-storage.service.ts   # typed JSON wrapper around localStorage
+│       ├── notification.service.ts    # transient toasts (wraps MatSnackBar)
 │       └── pwa-update.service.ts      # service-worker update prompts
 │
 ├── features/                   # one folder per feature; each owns its data layer AND its UI
@@ -89,11 +90,32 @@ src/app/
 │       └── data/                # app-settings (models/repo/state), backup (models/service)
 │
 └── shared/                     # reusable, feature-agnostic pieces
-    ├── components/            # bottom-nav, range-picker (slider control)
+    ├── ui/                    # dumb presentational components (no state/services)
+    │   ├── accordion/         # collapsible section (app-accordion)
+    │   ├── toggle/            # iOS-style switch (app-toggle)
+    │   ├── card/              # MoodEntryCardComponent (size s | m)
+    │   ├── range-picker/      # material slider bound to a ScaleMetric
+    │   ├── confirm-dialog/    # Material dialog confirm
+    │   ├── pwa-update-banner/ # update prompt banner
+    │   └── bottom-nav/        # primary navigation
     ├── directives/            # textarea-auto-resize
     ├── helpers/               # date.helpers.ts (all date math lives here)
     └── pipes/                 # logged-at pipe
 ```
+
+### UI components are dumb (`shared/ui`)
+
+Every component under `shared/ui` is **presentation-only**: it receives all data through
+`input()`s and emits intent through `output()`s. None inject feature states,
+repositories, or services (the only exception is `ConfirmDialogComponent`, which uses
+Angular Material's `MatDialogRef`/`MAT_DIALOG_DATA` plumbing).
+
+- `MoodEntryCardComponent` takes `entry` plus **already-resolved** display data
+  (`scaleMetrics`, `checkIns`, `tags`) from its parent — it never reads the stores
+  itself. Parents resolve via `scaleMetricsState.resolve(...)`,
+  `checkInsState.resolve(...)`, `tagsState.resolve(...)`.
+- Feature pages own the data access and pass it down; styling for UI components lives
+  in each component's own `.scss` (not the global stylesheet).
 
 ### The `feature/data` convention
 
@@ -210,12 +232,16 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 
 | Item                          | Location                         | Notes                                                                                                                                                                                                           |
 | ----------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RangePickerComponent`        | `shared/components/range-picker` | Material slider bound to a `ScaleMetric` config + value.                                                                                                                                                        |
-| `BottomNavComponent`          | `shared/components/botom-nav`    | (folder name is a typo retained as-is) primary navigation.                                                                                                                                                      |
+| `MoodEntryCardComponent`      | `shared/ui/card`                 | Dumb card for a mood entry; `size` `'s'`/`'m'`; takes entry + resolved metrics/check-ins/tags. Used by Log and History. |
+| `AccordionComponent`          | `shared/ui/accordion`            | Collapsible section (`[open]`, `(toggle)`, header/body slots). Used by History graphs. |
+| `ToggleComponent`             | `shared/ui/toggle`               | iOS-style switch (`[checked]`, `(checkedChange)`). Used by settings preset toggles. |
+| `RangePickerComponent`        | `shared/ui/range-picker`         | Material slider bound to a `ScaleMetric` config + value.                                                                                                                                                        |
+| `BottomNavComponent`          | `shared/ui/bottom-nav`           | Primary navigation.                                                                                                                                                      |
 | `TextareaAutoResizeDirective` | `shared/directives`              | grows a `<textarea>` with its content.                                                                                                                                                                          |
 | `LoggedAtPipe`                | `shared/pipes`                   | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                              |
-| Date helpers                  | `shared/helpers/date.helpers.ts` | `startOfDay`, `endOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components. |
+| Date helpers                  | `shared/helpers/date.helpers.ts` | `startOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`, `isFutureDate`, `formatRelativeDay`, `formatFullDate`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components. |
 | `LocalStorageService`         | `core/services`                  | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels).                                                                                                 |
+| `NotificationService`         | `core/services`                  | transient toasts (`success/error/info`) wrapping Angular Material `MatSnackBar`; states call it on add/update/delete.                                                                                          |
 | `PwaUpdateService`            | `core/services`                  | checks the SW for updates every 2 min, prompts to reload on `VERSION_READY`.                                                                                                                                    |
 
 ---

@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ScaleMetricsRepository } from './scale-metrics.repository';
 import { SCALE_METRIC_PRESETS, ScaleMetric, ScaleMetricValue } from './scale-metrics.models';
+import { NotificationService } from '../../../core/services/notification.service';
 
 // A scale metric value enriched with its settings definition for display.
 export interface ResolvedScaleMetric extends ScaleMetricValue {
@@ -15,6 +16,7 @@ export interface ResolvedScaleMetric extends ScaleMetricValue {
 @Injectable({ providedIn: 'root' })
 export class ScaleMetricsState {
   private repo = inject(ScaleMetricsRepository);
+  private notify = inject(NotificationService);
 
   private _metrics = signal<ScaleMetric[]>([]);
   private _isLoading = signal(false);
@@ -75,8 +77,14 @@ export class ScaleMetricsState {
     }
     const preset = SCALE_METRIC_PRESETS.find((p) => p.id === presetId);
     if (preset) {
-      await this.repo.put(preset);
-      this._metrics.update((current) => [...current, preset]);
+      try {
+        await this.repo.put(preset);
+        this._metrics.update((current) => [...current, preset]);
+        this.notify.success(`added ${preset.label} scale tracker`);
+      } catch (e) {
+        this._error.set('Failed to add metric.');
+        this.notify.error('failed to add scale tracker');
+      }
     }
   }
 
@@ -88,8 +96,10 @@ export class ScaleMetricsState {
     try {
       await this.repo.put(metric);
       this._metrics.update((current) => [...current, metric]);
+      this.notify.success(`added ${metric.label}`);
     } catch (e) {
       this._error.set('Failed to add metric.');
+      this.notify.error('failed to add scale tracker');
     }
   }
 
@@ -100,17 +110,22 @@ export class ScaleMetricsState {
     try {
       await this.repo.put(updated);
       this._metrics.update((current) => current.map((m) => (m.id === id ? updated : m)));
+      this.notify.success(`updated ${updated.label}`);
     } catch (e) {
       this._error.set('Failed to update metric.');
+      this.notify.error('failed to update scale tracker');
     }
   }
 
   async delete(id: string) {
+    const removed = this.getById(id);
     try {
       await this.repo.delete(id);
       this._metrics.update((current) => current.filter((m) => m.id !== id));
+      this.notify.success(`deleted ${removed?.label ?? 'scale tracker'}`);
     } catch (e) {
       this._error.set('Failed to delete metric.');
+      this.notify.error('failed to delete scale tracker');
     }
   }
 

@@ -1,23 +1,23 @@
 <div class="manage-tags">
   <!-- GROUPS SECTION -->
   <div class="section">
-    <div class="section-header">
-      <h3 class="section-title">Tag Groups</h3>
-      <button class="btn btn-add" (click)="openGroupModal()">+ Add Group</button>
+    <div class="g-panel-header">
+      <h3 class="g-section-title">Tag Groups</h3>
+      <button class="g-btn g-btn-add" (click)="openGroupModal()">+ Add Group</button>
     </div>
 
     @if (tagsState.groups().length === 0) {
-      <p class="empty-text">No tag groups yet</p>
+      <p class="g-empty-text">No tag groups yet</p>
     } @else {
       <div class="group-list">
         @for (group of tagsState.groups(); track group.id) {
           <div class="group-item" [style.border-left-color]="group.color">
             <span class="label" [style.color]="group.color">{{ group.label }}</span>
             <div class="actions">
-              <button class="btn-edit" (click)="openGroupModal(group)">
+              <button class="g-btn-edit" (click)="openGroupModal(group)">
                 <span class="material-icons">edit</span>
               </button>
-              <button class="btn-edit" (click)="deleteGroup(group)">
+              <button class="g-btn-edit" (click)="deleteGroup(group)">
                 <span class="material-icons">delete</span>
               </button>
             </div>
@@ -30,11 +30,11 @@
   @if (tagsState.groups().length) {
     <!-- TAGS SECTION -->
     <div class="section">
-      <div class="section-header">
-        <h3 class="section-title">Tags</h3>
+      <div class="g-panel-header">
+        <h3 class="g-section-title">Tags</h3>
         <!-- Disable button if no groups exist -->
         <button
-          class="btn btn-add"
+          class="g-btn g-btn-add"
           [disabled]="tagsState.groups().length === 0"
           (click)="openTagModal()"
         >
@@ -45,11 +45,11 @@
       <!-- Existing loop for grouped tags -->
       @for (grouped of tagsState.groupedTags(); track grouped.group.id) {
         <div class="tag-group-block">
-          <h4 class="group-title">
+          <h4 class="g-group-title">
             {{ grouped.group.label }}
           </h4>
           @if (grouped.tags.length === 0) {
-            <p class="empty-text">No tags yet</p>
+            <p class="g-empty-text">No tags yet</p>
           } @else {
             <div class="tag-list">
               @for (tag of grouped.tags; track tag.id) {
@@ -58,10 +58,10 @@
                     >#{{ tag.label }}</span
                   >
                   <div class="actions">
-                    <button class="btn-edit" (click)="openTagModal(tag)">
+                    <button class="g-btn-edit" (click)="openTagModal(tag)">
                       <span class="material-icons">edit</span>
                     </button>
-                    <button class="btn-delete" (click)="deleteTag(tag)">
+                    <button class="g-btn-delete" (click)="deleteTag(tag)">
                       <span class="material-icons">delete</span>
                     </button>
                   </div>
@@ -76,19 +76,19 @@
 
   <!-- GROUP MODAL -->
   @if (showGroupModal()) {
-    <div class="modal-overlay" (click)="closeGroupModal()">
-      <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="g-modal-overlay" (click)="closeGroupModal()">
+      <div class="g-modal-content" (click)="$event.stopPropagation()">
         <h2>{{ editingGroup() ? 'Edit' : 'Add' }} Group</h2>
-        <div class="form-group">
+        <div class="g-form-group">
           <label>Name</label>
           <input type="text" [(ngModel)]="groupFormLabel" placeholder="e.g. Activities" />
         </div>
-        <div class="form-group">
+        <div class="g-form-group">
           <label>Color</label>
-          <div class="color-swatches">
+          <div class="g-color-swatches">
             @for (c of colorPresets; track c) {
               <div
-                class="swatch"
+                class="g-swatch"
                 [class.selected]="groupFormColor() === c"
                 [style.background-color]="c"
                 (click)="groupFormColor.set(c)"
@@ -96,9 +96,9 @@
             }
           </div>
         </div>
-        <div class="modal-actions">
-          <button class="btn-cancel" (click)="closeGroupModal()">Cancel</button>
-          <button class="btn-save" [disabled]="!groupFormLabel().trim()" (click)="saveGroup()">
+        <div class="g-modal-actions">
+          <button class="g-btn-cancel" (click)="closeGroupModal()">Cancel</button>
+          <button class="g-btn-save" [disabled]="!groupFormLabel().trim()" (click)="saveGroup()">
             Save
           </button>
         </div>
@@ -108,10 +108,10 @@
 
   <!-- TAG MODAL -->
   @if (showTagModal()) {
-    <div class="modal-overlay" (click)="closeTagModal()">
-      <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="g-modal-overlay" (click)="closeTagModal()">
+      <div class="g-modal-content" (click)="$event.stopPropagation()">
         <h2>{{ editingTag() ? 'Edit' : 'Add' }} Tag</h2>
-        <div class="form-group">
+        <div class="g-form-group">
           <label>Group</label>
           <select [(ngModel)]="tagFormGroupId">
             @for (g of tagsState.groups(); track g.id) {
@@ -119,14 +119,14 @@
             }
           </select>
         </div>
-        <div class="form-group">
+        <div class="g-form-group">
           <label>Tag Name (without #)</label>
           <input type="text" [(ngModel)]="tagFormLabel" placeholder="e.g. gym" />
         </div>
-        <div class="modal-actions">
-          <button class="btn-cancel" (click)="closeTagModal()">Cancel</button>
+        <div class="g-modal-actions">
+          <button class="g-btn-cancel" (click)="closeTagModal()">Cancel</button>
           <button
-            class="btn-save"
+            class="g-btn-save"
             [disabled]="!tagFormLabel().trim() || !tagFormGroupId()"
             (click)="saveTag()"
           >

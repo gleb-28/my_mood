@@ -1,10 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { TagRepository } from './tag.repository';
 import { Tag, TagGroup } from './tag.models';
+import { NotificationService } from '../../../core/services/notification.service';
 
 @Injectable({ providedIn: 'root' })
 export class TagsState {
   private repo = inject(TagRepository);
+  private notify = inject(NotificationService);
 
   private _tags = signal<Tag[]>([]);
   private _groups = signal<TagGroup[]>([]);
@@ -24,6 +26,17 @@ export class TagsState {
       tags: this._tags().filter((t) => t.groupId === group.id),
     }));
   });
+
+  /** Resolves stored tag ids to their tag + owning group, dropping unknown ones. */
+  resolve(ids: string[] | undefined): { tag: Tag; group: TagGroup }[] {
+    if (!ids) return [];
+    return ids.flatMap((id) => {
+      const tag = this._tags().find((t) => t.id === id);
+      if (!tag) return [];
+      const group = this._groups().find((g) => g.id === tag.groupId);
+      return group ? [{ tag, group }] : [];
+    });
+  }
 
   async load(): Promise<void> {
     this._isLoading.set(true);
@@ -51,8 +64,10 @@ export class TagsState {
     try {
       await this.repo.putGroup(group);
       this._groups.update((current) => [...current, group]);
+      this.notify.success(`added group ${group.label}`);
     } catch (e) {
       this._error.set('Failed to add group.');
+      this.notify.error('failed to add tag group');
     }
   }
 
@@ -63,18 +78,23 @@ export class TagsState {
     try {
       await this.repo.putGroup(updated);
       this._groups.update((current) => current.map((g) => (g.id === id ? updated : g)));
+      this.notify.success(`updated group ${updated.label}`);
     } catch (e) {
       this._error.set('Failed to update group.');
+      this.notify.error('failed to update tag group');
     }
   }
 
   async deleteGroup(id: string) {
+    const removed = this._groups().find((g) => g.id === id);
     try {
       await this.repo.deleteGroup(id);
       this._groups.update((current) => current.filter((g) => g.id !== id));
       this._tags.update((current) => current.filter((t) => t.groupId !== id));
+      this.notify.success(`deleted group ${removed?.label ?? ''}`.trim());
     } catch (e) {
       this._error.set('Failed to delete group.');
+      this.notify.error('failed to delete tag group');
     }
   }
 
@@ -85,8 +105,10 @@ export class TagsState {
     try {
       await this.repo.putTag(tag);
       this._tags.update((current) => [...current, tag]);
+      this.notify.success(`added #${tag.label}`);
     } catch (e) {
       this._error.set('Failed to add tag.');
+      this.notify.error('failed to add tag');
     }
   }
 
@@ -97,17 +119,22 @@ export class TagsState {
     try {
       await this.repo.putTag(updated);
       this._tags.update((current) => current.map((t) => (t.id === id ? updated : t)));
+      this.notify.success(`updated #${updated.label}`);
     } catch (e) {
       this._error.set('Failed to update tag.');
+      this.notify.error('failed to update tag');
     }
   }
 
   async deleteTag(id: string) {
+    const removed = this._tags().find((t) => t.id === id);
     try {
       await this.repo.deleteTag(id);
       this._tags.update((current) => current.filter((t) => t.id !== id));
+      this.notify.success(`deleted #${removed?.label ?? ''}`.trim());
     } catch (e) {
       this._error.set('Failed to delete tag.');
+      this.notify.error('failed to delete tag');
     }
   }
 

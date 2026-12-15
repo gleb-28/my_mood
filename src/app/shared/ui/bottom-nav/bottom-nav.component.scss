@@ -1,0 +1,42 @@
+.bottom-nav {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  height: 64px;
+  background: var(--nav-bg);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border-color);
+
+  // Respect iOS safe area (home indicator)
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  gap: 4px;
+  transition: all 0.2s ease;
+  flex: 1;
+  height: 100%;
+
+  .material-icons {
+    font-size: 24px;
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &.active {
+    color: var(--accent); // Use accent color for active state
+
+    .material-icons {
+      font-variation-settings: 'FILL' 1; // Filled icon when active
+    }
+  }
+}

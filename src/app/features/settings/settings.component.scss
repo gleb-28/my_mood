@@ -54,28 +54,8 @@
 .setting-label {
   color: var(--text-primary);
 }
-.toggle-group {
+.g-toggle-group {
   display: flex;
-  background: var(--bg-primary);
-  border-radius: 8px;
-  padding: 4px;
-  border: 1px solid var(--border-color);
-}
-.toggle-btn {
-  background: transparent;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.3s;
-
-  &.active {
-    background: var(--accent);
-    color: var(--btn-text);
-  }
 }
 
 .about-content {
@@ -129,40 +109,5 @@
     font-size: 0.85rem;
     color: var(--text-secondary);
     line-height: 1.5;
-  }
-}
-
-.feedback {
-  position: fixed;
-  bottom: 80px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0.75rem 1.5rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 400;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  animation: slideUp 0.3s ease;
-  z-index: 1000;
-
-  &.success {
-    background: var(--accent); // Use accent for success
-    color: var(--text-primary);
-  }
-
-  &.error {
-    background: var(--mood-1);
-    color: var(--text-primary);
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
   }
 }

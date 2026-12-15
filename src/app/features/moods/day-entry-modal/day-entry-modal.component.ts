@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MoodState } from '../data/mood.state';
 import { MOOD_SCALE, MoodEntry } from '../data/mood.models';
 import { MoodEntryForm } from '../data/mood-entry-form';
-import { RangePickerComponent } from '../../../shared/components/range-picker/range-picker.component';
+import { RangePickerComponent } from '../../../shared/ui/range-picker/range-picker.component';
 import { ScaleMetricsState } from '../../scale-metrics/data/scale-metrics.state';
 import { TextareaAutoResizeDirective } from '../../../shared/directives/textarea-auto-resize.directive';
 import { CheckInsState } from '../../check-ins/data/check-in.state';

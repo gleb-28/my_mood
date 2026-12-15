@@ -1,4 +1,4 @@
-<div class="compact-card">
+<div class="g-compact-card">
   <div class="card-header">
     <div class="title-group">
       @if (checkIn().isEmoji) {
@@ -6,7 +6,7 @@
       } @else {
         <span class="material-icons" [style.color]="checkIn().color">{{ checkIn().icon }}</span>
       }
-      <span class="section-title label">{{ checkIn().label }}</span>
+      <span class="g-section-title label">{{ checkIn().label }}</span>
     </div>
     <span class="stat"
       >{{ completedDays().length }} {{ completedDays().length === 1 ? 'day' : 'days' }}</span
@@ -16,10 +16,10 @@
   <div class="content">
     <!-- Completed Days Strip -->
     @if (completedDays().length > 0) {
-      <div class="days-strip">
+      <div class="g-days-strip">
         @for (day of completedDays(); track day) {
           <div
-            class="day-dot"
+            class="g-day-dot"
             [style.--day-dot-color]="checkIn().color"
             [class.today]="day === todayDate()"
           >
@@ -28,7 +28,7 @@
         }
       </div>
     } @else {
-      <p class="empty-text">No check-ins this month</p>
+      <p class="g-empty-text">No check-ins this month</p>
     }
   </div>
 </div>

@@ -1,4 +1,4 @@
-<div class="container">
+<div class="g-container">
   <header class="header">
     <h1>my mood</h1>
     <p class="date">{{ today | date: 'fullDate' }}</p>
@@ -7,99 +7,17 @@
   <section class="log-view">
     <!-- Today's Entry View (shown if already logged) -->
     @if (todayEntry(); as entry) {
-      <div class="today-entry" [style.--mood-color]="MOOD_SCALE[entry.score].color">
-        <div class="today-header">
-          <div class="today-label">
-            <span class="material-icons">check_circle</span>
-            <span>Today's Mood</span>
-          </div>
-          <button
-            class="btn-edit"
-            (click)="toggleEdit()"
-            [attr.aria-label]="isEditing() ? 'Cancel edit' : 'Edit mood'"
-          >
-            <span class="material-icons">{{ isEditing() ? 'close' : 'edit' }}</span>
-          </button>
-        </div>
-
-        <div class="today-content">
-          <span
-            class="material-icons mood-icon emoji-large"
-            [style.color]="MOOD_SCALE[entry.score].color"
-          >
-            {{ MOOD_SCALE[entry.score].icon }}
-          </span>
-          <div class="today-info">
-            <strong>{{ MOOD_SCALE[entry.score].label }}</strong>
-            <span class="today-time">Logged at {{ entry | loggedAt }}</span>
-          </div>
-        </div>
-
-        @let activeScaleMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
-
-        @if (activeScaleMetrics && activeScaleMetrics.length > 0) {
-          <div class="entry-scale-metrics">
-            @for (scaleMetric of activeScaleMetrics; track scaleMetric.scaleMetricId) {
-              <div class="scale-metric-chip" [style.background-color]="scaleMetric.color + '20'">
-                @if (scaleMetric.isEmoji) {
-                  <span class="emoji-icon" style="font-size: 14px">{{ scaleMetric.icon }}</span>
-                } @else {
-                  <span class="material-icons" [style.color]="scaleMetric.color" style="font-size: 14px">
-                    {{ scaleMetric.icon }}
-                  </span>
-                }
-                <span class="scale-metric-value" [style.color]="scaleMetric.color">
-                  {{ scaleMetric.label }}: {{ scaleMetric.value }}
-                </span>
-              </div>
-            }
-          </div>
-        }
-
-        <!-- Check-in Chips -->
-        @let activeEntryCheckIns = checkInsState.resolve(entry.checkIns);
-
-        @if (activeEntryCheckIns.length > 0) {
-          <div class="entry-scale-metrics">
-            @for (checkIn of activeEntryCheckIns; track checkIn.id) {
-              <div
-                class="scale-metric-chip check-in-chip"
-                [style.background-color]="checkIn.color + '20'"
-              >
-                @if (checkIn.isEmoji) {
-                  <span class="emoji-icon" style="font-size: 14px">{{ checkIn.icon }}</span>
-                } @else {
-                  <span
-                    class="material-icons"
-                    [style.color]="checkIn.color"
-                    style="font-size: 14px"
-                    >{{ checkIn.icon }}</span
-                  >
-                }
-                <span class="scale-metric-value" [style.color]="checkIn.color">
-                  {{ checkIn.label }}
-                </span>
-              </div>
-            }
-          </div>
-        }
-
-        @if (entry.tags && entry.tags.length > 0) {
-          <div class="entry-tags">
-            @for (tagId of entry.tags; track tagId) {
-              @let tag = tagsState.tags().find((t) => t.id === tagId);
-              @let group = tagsState.groups().find((g) => g.id === tag?.groupId);
-              @if (tag && group) {
-                <span class="hashtag-chip" [style.color]="group.color"> #{{ tag.label }} </span>
-              }
-            }
-          </div>
-        }
-
-        @if (entry.note) {
-          <p class="note selectable">{{ entry.note }}</p>
-        }
-      </div>
+      <app-mood-entry-card
+        class="mood-card"
+        size="m"
+        [header]="true"
+        [editing]="isEditing()"
+        [entry]="entry"
+        [scaleMetrics]="todayScaleMetrics()"
+        [checkIns]="todayCheckIns()"
+        [tags]="todayTags()"
+        (edit)="toggleEdit()"
+      />
     }
 
     <!-- Mood Selection Form (shown when no entry or editing) -->
@@ -108,13 +26,13 @@
         <div class="mood-scale">
           @for (score of scores; track score) {
             <button
-              class="mood-btn"
+              class="g-mood-btn"
               [class.selected]="selectedScore() === score"
               [style.--mood-color]="MOOD_SCALE[score].color"
               (click)="selectMood(score)"
               [attr.aria-label]="MOOD_SCALE[score].label"
             >
-              <span class="material-icons mood-icon" [style.color]="MOOD_SCALE[score].color">
+              <span class="material-icons g-mood-icon" [style.color]="MOOD_SCALE[score].color">
                 {{ MOOD_SCALE[score].icon }}
               </span>
             </button>
@@ -122,7 +40,7 @@
         </div>
 
         @if (activeScaleMetricDefinitions().length > 0) {
-          <div class="custom-scale-metrics-section">
+          <div class="g-custom-scale-metrics-section">
             @for (def of activeScaleMetricDefinitions(); track def.id) {
               <app-range-picker
                 [config]="def"
@@ -136,17 +54,17 @@
         <!-- Check-ins Section -->
         @if (activeCheckIns().length > 0) {
           <div class="check-ins-section">
-            <div class="check-in-grid">
+            <div class="g-check-in-grid">
               @for (def of activeCheckIns(); track def.id) {
                 <button
                   type="button"
-                  class="check-in-pill"
+                  class="g-check-in-pill"
                   [class.active]="selectedCheckIns().includes(def.id)"
                   [style.--pill-color]="def.color"
                   (click)="onCheckInToggle(def.id, !selectedCheckIns().includes(def.id))"
                 >
                   @if (def.isEmoji) {
-                    <span class="emoji-icon">{{ def.icon }}</span>
+                    <span class="g-emoji-icon">{{ def.icon }}</span>
                   } @else {
                     <span class="material-icons">{{ def.icon }}</span>
                   }
@@ -158,18 +76,18 @@
         }
 
         @if (groupedTags().length > 0) {
-          <div class="tags-section">
+          <div class="g-tags-section">
             @for (grouped of groupedTags(); track grouped.group.id) {
               @if (grouped.tags.length) {
-                <div class="tag-group">
-                  <h3 class="group-title">
+                <div class="g-tag-group">
+                  <h3 class="g-group-title">
                     {{ grouped.group.label }}
                   </h3>
-                  <div class="tag-grid">
+                  <div class="g-tag-grid">
                     @for (tag of grouped.tags; track tag.id) {
                       <button
                         type="button"
-                        class="tag-pill"
+                        class="g-tag-pill"
                         [class.active]="selectedTags().includes(tag.id)"
                         [style.--tag-color]="grouped.group.color"
                         (click)="onTagToggle(tag.id, !selectedTags().includes(tag.id))"
@@ -184,7 +102,7 @@
           </div>
         }
 
-        <div class="note-input-section">
+        <div class="g-note-input-section">
           <textarea
             appTextAreaAutoResize
             placeholder="add a short note (optional)..."
@@ -195,7 +113,7 @@
         </div>
 
         <button
-          class="btn btn-primary"
+          class="g-btn g-btn-primary"
           [disabled]="!selectedScore() || isSaving()"
           (click)="submitMood()"
         >

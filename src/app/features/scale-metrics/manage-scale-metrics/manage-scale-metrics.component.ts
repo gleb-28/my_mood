@@ -7,11 +7,12 @@ import {
   ScaleMetric,
 } from '../data/scale-metrics.models';
 import { ScaleMetricForm } from '../data/scale-metric-form';
+import { ToggleComponent } from '../../../shared/ui/toggle/toggle.component';
 import { DialogService } from '../../../shared/services/dialog.service';
 
 @Component({
   selector: 'app-manage-scale-metrics',
-  imports: [FormsModule],
+  imports: [FormsModule, ToggleComponent],
   templateUrl: './manage-scale-metrics.component.html',
   styleUrl: './manage-scale-metrics.component.scss',
   standalone: true,

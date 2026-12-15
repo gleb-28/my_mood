@@ -1,11 +1,11 @@
-<div class="container history-view">
+<div class="g-container history-view">
   <header class="header">
     <h1>history</h1>
   </header>
 
-  <div class="section-header">
+  <div class="g-section-header">
     <span class="material-icons">calendar_month</span>
-    <h2 class="section-title">Mood Calendar</h2>
+    <h2 class="g-section-title">Mood Calendar</h2>
   </div>
 
   <!-- Month Navigation -->
@@ -52,9 +52,9 @@
 
   <!-- Mood Counts -->
   @if (filteredEntries().length > 0) {
-    <div class="section-header">
+    <div class="g-section-header">
       <span class="material-icons">assessment</span>
-      <h2 class="section-title">Mood Count</h2>
+      <h2 class="g-section-title">Mood Count</h2>
     </div>
 
     <div class="mood-counts">
@@ -85,34 +85,36 @@
   @if (activeScaleMetricDefinitions().length > 0) {
     <div class="custom-graphs-section">
       @for (scaleMetric of activeScaleMetricDefinitions(); track scaleMetric.id) {
-        <div class="scale-metric-graph-card">
-          <!-- Collapsible Header -->
-          <div class="graph-header" (click)="toggleGraph(scaleMetric.id)">
-            <div class="header-left">
-              @if (scaleMetric.isEmoji) {
-                <span class="emoji-icon">{{ scaleMetric.icon }}</span>
-              } @else {
-                <span class="material-icons scale-metric-icon" [style.color]="scaleMetric.color">{{
-                  scaleMetric.icon
-                }}</span>
-              }
-              <span class="section-title scale-metric-label">{{ scaleMetric.label }} Graph</span>
-            </div>
-            <span class="material-icons chevron" [class.rotated]="isGraphExpanded(scaleMetric.id)">
-              arrow_left
-            </span>
+        <app-accordion
+          [open]="isGraphExpanded(scaleMetric.id)"
+          (toggle)="toggleGraph(scaleMetric.id)"
+        >
+          <div accordionHeader class="header-left">
+            @if (scaleMetric.isEmoji) {
+              <span class="g-emoji-icon">{{ scaleMetric.icon }}</span>
+            } @else {
+              <span class="material-icons scale-metric-icon" [style.color]="scaleMetric.color">{{
+                scaleMetric.icon
+              }}</span>
+            }
+            <span class="g-section-title scale-metric-label">{{ scaleMetric.label }} Graph</span>
           </div>
+          <span
+            accordionHeader
+            class="material-icons chevron"
+            [class.rotated]="isGraphExpanded(scaleMetric.id)"
+          >
+            arrow_left
+          </span>
 
-          <div class="graph-content-wrapper" [class.open]="isGraphExpanded(scaleMetric.id)">
-            <div class="graph-content">
-              <app-scale-metric-graph
-                [scaleMetric]="scaleMetric"
-                [entries]="filteredEntries()"
-                [currentMonth]="currentMonth()"
-              />
-            </div>
+          <div accordionBody>
+            <app-scale-metric-graph
+              [scaleMetric]="scaleMetric"
+              [entries]="filteredEntries()"
+              [currentMonth]="currentMonth()"
+            />
           </div>
-        </div>
+        </app-accordion>
       }
     </div>
   }
@@ -138,107 +140,34 @@
     />
   }
 
-  <div class="section-header">
+  <div class="g-section-header">
     <span class="material-icons">list_alt</span>
-    <h2 class="section-title">Log</h2>
+    <h2 class="g-section-title">Log</h2>
   </div>
 
   <!-- Log(Entries List) -->
   @if (filteredEntries().length === 0) {
     <div class="empty-state">
-      <span class="material-icons emoji-large">edit_note</span>
+      <span class="material-icons g-emoji-large">edit_note</span>
 
       <p>No moods logged this month.</p>
     </div>
   } @else {
     <ul class="mood-list">
       @for (entry of filteredEntries(); track entry.id) {
-        <li class="mood-item">
-          <div class="mood-info">
-            <span class="material-icons mood-icon" [style.color]="MOOD_SCALE[entry.score].color">
-              {{ MOOD_SCALE[entry.score].icon }}
-            </span>
-            <div class="details">
-              <!-- The date the mood belongs to -->
-              <span class="date">{{ formatDate(entry.timestamp) }}</span>
-              <!-- The time/date it was actually logged -->
-              <span class="time">Logged at {{ entry | loggedAt }}</span>
-
-              @let activeScaleMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
-
-              @if (activeScaleMetrics && activeScaleMetrics.length > 0) {
-                <div class="entry-scale-metrics">
-                  @for (scaleMetric of activeScaleMetrics; track scaleMetric.scaleMetricId) {
-                    <div class="scale-metric-chip" [style.background-color]="scaleMetric.color + '20'">
-                      @if (scaleMetric.isEmoji) {
-                        <span class="emoji-icon" style="font-size: 14px">{{ scaleMetric.icon }}</span>
-                      } @else {
-                        <span
-                          class="material-icons"
-                          [style.color]="scaleMetric.color"
-                          style="font-size: 14px"
-                        >
-                          {{ scaleMetric.icon }}
-                        </span>
-                      }
-                      <span class="scale-metric-value" [style.color]="scaleMetric.color">
-                        {{ scaleMetric.label }}: {{ scaleMetric.value }}
-                      </span>
-                    </div>
-                  }
-                </div>
-              }
-
-              <!-- Check-in Chips -->
-              @let activeEntryCheckIns = checkInsState.resolve(entry.checkIns);
-
-              @if (activeEntryCheckIns.length > 0) {
-                <div class="entry-scale-metrics">
-                  @for (checkIn of activeEntryCheckIns; track checkIn.id) {
-                    <div
-                      class="scale-metric-chip check-in-chip"
-                      [style.background-color]="checkIn.color + '20'"
-                    >
-                      @if (checkIn.isEmoji) {
-                        <span class="emoji-icon" style="font-size: 14px">{{ checkIn.icon }}</span>
-                      } @else {
-                        <span
-                          class="material-icons"
-                          [style.color]="checkIn.color"
-                          style="font-size: 14px"
-                          >{{ checkIn.icon }}</span
-                        >
-                      }
-                      <span class="scale-metric-value" [style.color]="checkIn.color">
-                        {{ checkIn.label }}
-                      </span>
-                    </div>
-                  }
-                </div>
-              }
-
-              @if (entry.tags && entry.tags.length > 0) {
-                <div class="entry-tags">
-                  @for (tagId of entry.tags; track tagId) {
-                    @let tag = tagsState.tags().find((t) => t.id === tagId);
-                    @let group = tagsState.groups().find((g) => g.id === tag?.groupId);
-                    @if (tag && group) {
-                      <span class="hashtag-chip" [style.color]="group.color">
-                        #{{ tag.label }}
-                      </span>
-                    }
-                  }
-                </div>
-              }
-
-              @if (entry.note) {
-                <p class="note selectable">{{ entry.note }}</p>
-              }
-            </div>
-          </div>
-          <button class="btn-delete" (click)="deleteEntry(entry)" aria-label="Delete entry">
-            <span class="material-icons">delete</span>
-          </button>
+        @let scaleMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
+        @let checkIns = checkInsState.resolve(entry.checkIns);
+        @let tags = tagsState.resolve(entry.tags);
+        <li class="mood-list-item">
+          <app-mood-entry-card
+            size="s"
+            [entry]="entry"
+            [scaleMetrics]="scaleMetrics"
+            [checkIns]="checkIns"
+            [tags]="tags"
+            [removable]="true"
+            (remove)="deleteEntry(entry)"
+          />
         </li>
       }
     </ul>

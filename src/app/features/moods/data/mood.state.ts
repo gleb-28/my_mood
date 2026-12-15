@@ -3,10 +3,12 @@ import { MoodRepository } from './mood.repository';
 import { MoodScore, MoodEntry } from './mood.models';
 import { ScaleMetricValue } from '../../scale-metrics/data/scale-metrics.models';
 import { isSameDay, startOfDay } from '../../../shared/helpers/date.helpers';
+import { NotificationService } from '../../../core/services/notification.service';
 
 @Injectable({ providedIn: 'root' })
 export class MoodState {
   private repo = inject(MoodRepository);
+  private notify = inject(NotificationService);
 
   private _entries = signal<MoodEntry[]>([]);
   private _isLoading = signal(false);
@@ -72,9 +74,11 @@ export class MoodState {
       this._entries.update((current) => current.map((e) => (e.id === entry.id ? entry : e)));
       try {
         await this.repo.put(entry);
+        // this.notify.success('mood updated'); do not show notification
       } catch (e) {
         this._entries.update((current) => current.map((e) => (e.id === entry.id ? existing : e)));
         this._error.set('Failed to update mood.');
+        this.notify.error('failed to update mood');
       }
     } else {
       const entry: MoodEntry = {
@@ -90,9 +94,11 @@ export class MoodState {
       this._entries.update((current) => [...current, entry]);
       try {
         await this.repo.put(entry);
+        // this.notify.success('mood logged'); do not show notification
       } catch (e) {
         this._entries.update((current) => current.filter((e) => e.id !== entry.id));
         this._error.set('Failed to save mood.');
+        this.notify.error('failed to log mood');
       }
     }
   }
@@ -101,8 +107,10 @@ export class MoodState {
     this._entries.update((current) => current.filter((e) => e.id !== id));
     try {
       await this.repo.delete(id);
+      this.notify.success('mood deleted');
     } catch (e) {
       this._error.set('Failed to delete mood.');
+      this.notify.error('failed to delete mood');
     }
   }
 

@@ -1,0 +1,112 @@
+:host {
+  display: block;
+}
+
+.mood-card {
+  display: block;
+}
+
+/* ---- Size s (history log row) ---- */
+.mood-card--s {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 1rem;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  transition: background 0.2s ease;
+
+  &:active {
+    background: var(--border-color);
+  }
+
+  .card-info-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mood-icon-small {
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+
+  .card-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .card-date {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .card-time {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .card-delete {
+    margin-top: 4px;
+  }
+}
+
+/* ---- Size m (log page today card) ---- */
+.mood-card--m {
+  width: 100%;
+  padding: 1.25rem;
+  background: var(--bg-secondary);
+  border-radius: 16px;
+  border-left: 4px solid var(--mood-color);
+
+  .card-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+
+  .card-header-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+
+    .material-icons {
+      font-size: 18px;
+    }
+  }
+
+  .card-content-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .mood-icon-large {
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+
+  .card-info {
+    display: flex;
+    flex-direction: column;
+
+    strong {
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+  }
+
+  .card-time {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+}

@@ -1,10 +1,12 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CheckInsRepository } from './check-in.repository';
 import { CheckIn } from './check-in.models';
+import { NotificationService } from '../../../core/services/notification.service';
 
 @Injectable({ providedIn: 'root' })
 export class CheckInsState {
   private repo = inject(CheckInsRepository);
+  private notify = inject(NotificationService);
 
   private _checkIns = signal<CheckIn[]>([]);
   private _isLoading = signal(false);
@@ -43,8 +45,10 @@ export class CheckInsState {
     try {
       await this.repo.put(checkIn);
       this._checkIns.update((current) => [...current, checkIn]);
+      this.notify.success(`added ${checkIn.label}`);
     } catch (e) {
       this._error.set('Failed to add check-in.');
+      this.notify.error('failed to add check-in');
     }
   }
 
@@ -55,17 +59,22 @@ export class CheckInsState {
     try {
       await this.repo.put(updated);
       this._checkIns.update((current) => current.map((c) => (c.id === id ? updated : c)));
+      this.notify.success(`updated ${updated.label}`);
     } catch (e) {
       this._error.set('Failed to update check-in.');
+      this.notify.error('failed to update check-in');
     }
   }
 
   async delete(id: string) {
+    const removed = this.getById(id);
     try {
       await this.repo.delete(id);
       this._checkIns.update((current) => current.filter((c) => c.id !== id));
+      this.notify.success(`deleted ${removed?.label ?? 'check-in'}`);
     } catch (e) {
       this._error.set('Failed to delete check-in.');
+      this.notify.error('failed to delete check-in');
     }
   }
 
