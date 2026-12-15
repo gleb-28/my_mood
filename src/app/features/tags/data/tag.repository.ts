@@ -46,6 +46,28 @@ export class TagRepository {
     await store.delete(id);
   }
 
+  /** Replaces all tag groups and tags with the given sets (single transaction). */
+  async replaceAll(groups: TagGroup[], tags: Tag[]): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction(['tags', 'tagGroups'], 'readwrite');
+    const tagStore = tx.objectStore('tags');
+    const groupStore = tx.objectStore('tagGroups');
+    await tagStore.clear();
+    await groupStore.clear();
+    for (const group of groups) await groupStore.put(group);
+    for (const tag of tags) await tagStore.put(tag);
+    await tx.done;
+  }
+
+  /** Deletes all tag groups and tags. */
+  async clear(): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction(['tags', 'tagGroups'], 'readwrite');
+    await tx.objectStore('tags').clear();
+    await tx.objectStore('tagGroups').clear();
+    await tx.done;
+  }
+
   private db() {
     return getDB();
   }

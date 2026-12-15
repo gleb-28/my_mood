@@ -247,18 +247,38 @@ settings, then **purges every `mood_tracker*` key**. Guarded by
 
 ---
 
-## 7. Import / export format
+## 7. Import / export format (backup)
 
-Settings → _Data Management_ exports a JSON document of mood entries only:
+Settings → _Data Management_ exports a **full backup** JSON document containing every
+persisted store, and restores from it. The logic lives in
+`features/settings/data/backup.service.ts` (`BackupService`), with the shape defined in
+`features/settings/data/backup.models.ts`:
 
 ```ts
-interface ExportData {
-  version: number; // 1
+const BACKUP_VERSION = 2;
+
+interface BackupData {
+  version: number; // 2
   exportedAt: number; // Date.now()
   entries: MoodEntry[];
+  scaleMetrics?: ScaleMetric[];
+  checkIns?: CheckIn[];
+  tagGroups?: TagGroup[];
+  tags?: Tag[];
+  appSettings?: AppSettings;
 }
 ```
 
-Import validates `version` and `entries[]`, confirms with the user, clears existing
-entries, then bulk-inserts (original timestamps preserved). **Note:** settings (metrics,
-check-ins, tags) are _not_ currently part of the export — see the TODO backlog.
+- **Export** — `BackupService.exportToFile()` snapshots all five feature states and
+downloads `my_mood-backup-YYYY-MM-DD.json`.
+- **Import** — `parseBackup(file)` validates the shape (must have numeric `version` and
+  `entries[]`), `summarize(backup)` produces counts for the confirm dialog, and
+  `importBackup(backup)` replaces the data. Entries are always replaced; each settings
+  store is replaced **only if present** in the file. Original timestamps are preserved.
+- **Legacy v1 files** (entries only, no settings fields) are still accepted — they
+  replace entries and leave current settings untouched.
+- **Clear all** — `BackupService.clearAllData()` wipes entries and resets every settings
+  store to defaults.
+
+The settings UI (`SettingsComponent`) only calls the service and shows confirmation
+dialogs / feedback; it holds no data logic itself.

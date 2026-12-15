@@ -110,4 +110,29 @@ export class TagsState {
       this._error.set('Failed to delete tag.');
     }
   }
+
+  /** Replaces all tag groups and tags (used by backup import). */
+  async replaceAll(groups: TagGroup[], tags: Tag[]) {
+    try {
+      await this.repo.replaceAll(groups, tags);
+      this._groups.set(groups);
+      this._tags.set(tags);
+    } catch (e) {
+      this._error.set('Failed to import tags.');
+      await this.load();
+      throw e;
+    }
+  }
+
+  /** Deletes all tag groups and tags. */
+  async clear() {
+    try {
+      await this.repo.clear();
+      this._groups.set([]);
+      this._tags.set([]);
+    } catch (e) {
+      this._error.set('Failed to clear tags.');
+      throw e;
+    }
+  }
 }

@@ -171,7 +171,10 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 - `ManageCheckInsComponent` — add/edit/delete check-in toggles.
 - `ManageTagsComponent` — manage tag groups (label/color/order) and tags inside them.
 - **General** — week start day (Sunday/Monday), persisted as a singleton document.
-- **Data management** — JSON **export** / **import** (entries only) and **clear all**.
+- **Data management** — full-backup JSON **export** / **import** (entries + all settings: scale
+  metrics, check-ins, tags, app settings) and **clear all** (entries + reset settings).
+  Business logic lives in `features/settings/data/backup.service.ts` (`BackupService`);
+  the component only handles confirm dialogs and feedback.
 
 ---
 

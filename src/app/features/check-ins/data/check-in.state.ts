@@ -68,4 +68,27 @@ export class CheckInsState {
       this._error.set('Failed to delete check-in.');
     }
   }
+
+  /** Replaces every check-in with the given set (used by backup import). */
+  async replaceAll(checkIns: CheckIn[]) {
+    try {
+      await this.repo.replaceAll(checkIns);
+      this._checkIns.set(checkIns);
+    } catch (e) {
+      this._error.set('Failed to import check-ins.');
+      await this.load();
+      throw e;
+    }
+  }
+
+  /** Deletes every check-in. */
+  async clear() {
+    try {
+      await this.repo.clear();
+      this._checkIns.set([]);
+    } catch (e) {
+      this._error.set('Failed to clear check-ins.');
+      throw e;
+    }
+  }
 }

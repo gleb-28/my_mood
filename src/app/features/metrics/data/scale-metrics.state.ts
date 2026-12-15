@@ -113,4 +113,27 @@ export class ScaleMetricsState {
       this._error.set('Failed to delete metric.');
     }
   }
+
+  /** Replaces every metric with the given set (used by backup import). */
+  async replaceAll(metrics: ScaleMetric[]) {
+    try {
+      await this.repo.replaceAll(metrics);
+      this._metrics.set(metrics);
+    } catch (e) {
+      this._error.set('Failed to import metrics.');
+      await this.load();
+      throw e;
+    }
+  }
+
+  /** Deletes every metric. */
+  async clear() {
+    try {
+      await this.repo.clear();
+      this._metrics.set([]);
+    } catch (e) {
+      this._error.set('Failed to clear metrics.');
+      throw e;
+    }
+  }
 }

@@ -32,4 +32,26 @@ export class AppSettingsState {
       this._error.set('Failed to save settings.');
     }
   }
+
+  /** Replaces the singleton settings document (used by backup import). */
+  async replace(settings: AppSettings) {
+    const next: AppSettings = { ...settings, id: 'singleton' };
+    this._settings.set(next);
+    try {
+      await this.repo.put(next);
+    } catch (e) {
+      this._error.set('Failed to import settings.');
+      throw e;
+    }
+  }
+
+  /** Resets settings back to defaults. */
+  async reset() {
+    this._settings.set(DEFAULT_APP_SETTINGS);
+    try {
+      await this.repo.clear();
+    } catch (e) {
+      this._error.set('Failed to reset settings.');
+    }
+  }
 }

@@ -121,4 +121,32 @@ export class MoodState {
       this._error.set('Failed to import entries.');
     }
   }
+
+  /** Replaces every entry with the given set (used by backup import). */
+  async replaceEntries(entries: MoodEntry[]) {
+    const normalized = entries.map((e) => ({
+      ...e,
+      loggedAt: e.loggedAt ?? e.timestamp,
+    }));
+    try {
+      await this.repo.clear();
+      await this.repo.putMany(normalized);
+      this._entries.set(normalized);
+    } catch (e) {
+      this._error.set('Failed to import entries.');
+      await this.load();
+      throw e;
+    }
+  }
+
+  /** Deletes every entry. */
+  async clearEntries() {
+    try {
+      await this.repo.clear();
+      this._entries.set([]);
+    } catch (e) {
+      this._error.set('Failed to clear entries.');
+      throw e;
+    }
+  }
 }

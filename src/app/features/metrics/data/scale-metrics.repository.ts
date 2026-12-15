@@ -19,4 +19,18 @@ export class ScaleMetricsRepository {
     const store = await getStore('scaleMetrics', 'readwrite');
     await store.delete(id);
   }
+
+  /** Replaces all stored metrics with the given list. */
+  async replaceAll(metrics: ScaleMetric[]): Promise<void> {
+    const store = await getStore('scaleMetrics', 'readwrite');
+    const tx = store.transaction;
+    await store.clear();
+    for (const metric of metrics) await store.put(metric);
+    await tx.done;
+  }
+
+  async clear(): Promise<void> {
+    const store = await getStore('scaleMetrics', 'readwrite');
+    await store.clear();
+  }
 }

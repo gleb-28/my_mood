@@ -25,7 +25,6 @@
 - [] toggle stress and energy scale line on mood graph
 - [] beautiful prompt dialog, non blovking prompt for pwa updates
 - [] in-app notifications
-- [] add settings to import/export
 - [] make note strict peoperty
 - [] reuse accordion component
 - [] reuse modal component
@@ -62,3 +61,4 @@
 - [x] add hideble graphs for every scale
 - [x] add cusom checkmark
 - [x] add custom tag group and tags(and grouped tagged count in history)
+- [x] add settings to import/export (full backup: entries + scale metrics + check-ins + tags + app settings)

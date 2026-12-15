@@ -19,4 +19,18 @@ export class CheckInsRepository {
     const store = await getStore('checkIns', 'readwrite');
     await store.delete(id);
   }
+
+  /** Replaces all stored check-ins with the given list. */
+  async replaceAll(checkIns: CheckIn[]): Promise<void> {
+    const store = await getStore('checkIns', 'readwrite');
+    const tx = store.transaction;
+    await store.clear();
+    for (const checkIn of checkIns) await store.put(checkIn);
+    await tx.done;
+  }
+
+  async clear(): Promise<void> {
+    const store = await getStore('checkIns', 'readwrite');
+    await store.clear();
+  }
 }

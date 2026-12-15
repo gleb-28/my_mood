@@ -14,4 +14,10 @@ export class AppSettingsRepository {
     const store = await getStore('appSettings', 'readwrite');
     await store.put(settings);
   }
+
+  /** Removes the settings document (falls back to defaults on load). */
+  async clear(): Promise<void> {
+    const store = await getStore('appSettings', 'readwrite');
+    await store.clear();
+  }
 }
