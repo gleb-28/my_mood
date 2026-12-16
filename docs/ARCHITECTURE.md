@@ -253,9 +253,14 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   check-in (`yes`/`no`), and `Tags` (`group: #tag` space-separated).
   Ids/colors/icons are never written — only labels — so it opens cleanly in a spreadsheet.
 - **Backup** — full-backup JSON **export** / **import** (entries + all settings: scale
-  metrics, check-ins, tags, app settings) and **clear all** (entries + reset settings).
-  Business logic lives in `features/settings/data/backup.service.ts` (`BackupService`);
-  the component only handles confirm dialogs and feedback.
+  metrics, check-ins, tags, app settings), **Import from Daylio** (CSV merge — only missing
+  days are added, existing days are kept; Daylio activities become tags in the
+  `activities` group, scales become scale metrics — `Stress`/`Energy` map to the built-in
+  presets, others create custom trackers; imported entries are flagged `imported`), and
+  **clear all** (entries + reset settings).
+  Business logic lives in `features/settings/data/backup.service.ts` (`BackupService`) and
+  `features/settings/data/daylio-import.ts`; the component only handles confirm dialogs and
+  feedback.
 
 ---
 

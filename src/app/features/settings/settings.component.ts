@@ -86,4 +86,35 @@ export class SettingsComponent {
       this.notify.error('failed to clear data');
     }
   }
+
+  async importDaylioCsv(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const confirmed = await this.dialogService.confirm({
+      title: 'import from daylio?',
+      message:
+        'days you already have in my_mood are kept as they are; only missing days from the daylio csv will be added. daylio activities become tags in the activities group and scales become scale metrics. continue?',
+      confirmText: 'import',
+    });
+    if (!confirmed) return;
+
+    try {
+      const result = await this.backupService.importDaylioCsv(file);
+      if (result.addedDays === 0) {
+        this.notify.info('no new days to import from daylio');
+        return;
+      }
+      const skipped = result.skippedDays > 0 ? `, ${result.skippedDays} kept as-is` : '';
+      const parts: string[] = [];
+      if (result.addedTags > 0) parts.push(`${result.addedTags} new tags`);
+      if (result.addedScaleMetrics > 0) parts.push(`${result.addedScaleMetrics} new scale trackers`);
+      const extras = parts.length > 0 ? ` and ${parts.join(', ')}` : '';
+      this.notify.success(`imported ${result.addedDays} days${extras}${skipped}`);
+    } catch {
+      this.notify.error('failed to import daylio csv. invalid file format.');
+    }
+  }
 }

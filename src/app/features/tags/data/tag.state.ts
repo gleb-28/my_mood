@@ -54,7 +54,7 @@ export class TagsState {
 
   // -- Groups --
 
-  async addGroup(label: string, color: string) {
+  async addGroup(label: string, color: string): Promise<TagGroup | undefined> {
     const group: TagGroup = {
       id: 'group-' + crypto.randomUUID(),
       label,
@@ -65,9 +65,11 @@ export class TagsState {
       await this.repo.putGroup(group);
       this._groups.update((current) => [...current, group]);
       this.notify.success(`added group ${group.label}`);
+      return group;
     } catch (e) {
       this._error.set('Failed to add group.');
       this.notify.error('failed to add tag group');
+      return undefined;
     }
   }
 
@@ -100,15 +102,17 @@ export class TagsState {
 
   // -- Tags --
 
-  async addTag(label: string, groupId: string) {
+  async addTag(label: string, groupId: string): Promise<Tag | undefined> {
     const tag: Tag = { id: 'tag-' + crypto.randomUUID(), label, groupId };
     try {
       await this.repo.putTag(tag);
       this._tags.update((current) => [...current, tag]);
       this.notify.success(`added #${tag.label}`);
+      return tag;
     } catch (e) {
       this._error.set('Failed to add tag.');
       this.notify.error('failed to add tag');
+      return undefined;
     }
   }
 

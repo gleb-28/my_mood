@@ -3,9 +3,16 @@ import { MoodState } from '@features/moods/data/mood.state';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
+import { TAG_GROUP_COLORS } from '@features/tags/data/tag.models';
+import {
+  SCALE_METRIC_COLORS,
+  SCALE_METRIC_PRESETS,
+  ScaleMetric,
+} from '@features/scale-metrics/data/scale-metrics.models';
 import { AppSettingsState } from './app-settings.state';
 import { BACKUP_VERSION, BackupData } from './backup.models';
 import { buildEntriesCsv } from './export-csv';
+import { DaylioScale, daylioRowsToEntries, parseDaylioCsv } from './daylio-import';
 
 export interface ImportSummary {
   entries: number;
@@ -14,6 +21,20 @@ export interface ImportSummary {
   tags: number;
   tagGroups: number;
   hasSettings: boolean;
+}
+
+/** Result of importing a Daylio CSV: what was added, what was skipped. */
+export interface DaylioImportResult {
+  /** Days present in the CSV. */
+  totalDays: number;
+  /** Days whose entry was added (the day had no existing entry). */
+  addedDays: number;
+  /** Days skipped because my_mood already had an entry for them. */
+  skippedDays: number;
+  /** New tags created in the `activities` tag group from Daylio activities. */
+  addedTags: number;
+  /** New custom scale metrics created from Daylio scales. */
+  addedScaleMetrics: number;
 }
 
 /**
@@ -169,5 +190,129 @@ export class BackupService {
     await this.checkInsState.clear();
     await this.tagsState.clear();
     await this.appSettingsState.reset();
+  }
+
+  /**
+   * Imports a Daylio CSV export. Only days we don't already have are added —
+   * an existing my_mood entry for a date is never replaced.
+   *
+   * Daylio `activities` become tags inside an `activities` tag group (existing
+   * group/tags reused by label, case-insensitive). Daylio `scales` become
+   * scale metric values: `Stress` / `Energy` map to the built-in presets, and
+   * any other scale creates/reuses a custom scale metric by label.
+   */
+  async importDaylioCsv(file: File): Promise<DaylioImportResult> {
+    const text = await file.text();
+    const rows = parseDaylioCsv(text);
+    const converted = daylioRowsToEntries(rows, () => crypto.randomUUID());
+
+    const existingDays = new Set(
+      this.moodState.entries().map((e) => new Date(e.timestamp).getTime()),
+    );
+    const missing = converted.filter((c) => !existingDays.has(c.entry.timestamp));
+    const skippedDays = converted.length - missing.length;
+
+    let addedTags = 0;
+    let addedScaleMetrics = 0;
+
+    // Activities → tags in the `activities` group.
+    const hasActivities = missing.some((c) => c.activities.length > 0);
+    if (hasActivities) {
+      let activitiesGroup = this.tagsState
+        .groups()
+        .find((g) => g.label.trim().toLowerCase() === 'activities');
+      if (!activitiesGroup) {
+        activitiesGroup = await this.tagsState.addGroup(
+          'activities',
+          TAG_GROUP_COLORS[this.tagsState.groups().length % TAG_GROUP_COLORS.length],
+        );
+      }
+
+      if (activitiesGroup) {
+        const groupId = activitiesGroup.id;
+        const tagsByLabel = new Map(
+          this.tagsState
+            .tags()
+            .filter((t) => t.groupId === groupId)
+            .map((t) => [t.label.trim().toLowerCase(), t]),
+        );
+
+        for (const { entry, activities } of missing) {
+          for (const activity of activities) {
+            const label = activity.trim().replace(/^#/, '');
+            const key = label.toLowerCase();
+            if (!key) continue;
+
+            let tag = tagsByLabel.get(key);
+            if (!tag) {
+              tag = await this.tagsState.addTag(label, groupId);
+              if (!tag) continue;
+              tagsByLabel.set(key, tag);
+              addedTags++;
+            }
+            if (!entry.tags.includes(tag.id)) entry.tags.push(tag.id);
+          }
+        }
+      }
+    }
+
+    // Scales → scale metric values (built-in presets or custom metrics).
+    const metricsByName = new Map(
+      this.scaleMetricsState
+        .metrics()
+        .map((m) => [m.label.trim().toLowerCase(), m] as [string, ScaleMetric]),
+    );
+
+    const resolveMetricId = async (scale: DaylioScale): Promise<string> => {
+      const name = scale.name.trim();
+      const key = name.toLowerCase();
+
+      const preset = SCALE_METRIC_PRESETS.find(
+        (p) => p.label.trim().toLowerCase() === key,
+      );
+      if (preset) {
+        if (!this.scaleMetricsState.isPresetActive(preset.id)) {
+          await this.scaleMetricsState.togglePreset(preset.id);
+        }
+        metricsByName.set(key, preset);
+        return preset.id;
+      }
+
+      let metric = metricsByName.get(key);
+      if (!metric) {
+        const max = scale.max ?? (scale.value > 10 ? Math.ceil(scale.value) : 10);
+        metric = {
+          id: 'custom-' + crypto.randomUUID(),
+          label: name,
+          min: 1,
+          max: Math.max(2, max),
+          icon: 'insights',
+          color: SCALE_METRIC_COLORS[addedScaleMetrics % SCALE_METRIC_COLORS.length],
+          isPreset: false,
+          isEmoji: false,
+        };
+        await this.scaleMetricsState.add(metric);
+        metricsByName.set(key, metric);
+        addedScaleMetrics++;
+      }
+      return metric.id;
+    };
+
+    for (const { entry, scales } of missing) {
+      for (const scale of scales) {
+        const scaleMetricId = await resolveMetricId(scale);
+        entry.scaleMetrics.push({ scaleMetricId, value: scale.value });
+      }
+    }
+
+    const added = await this.moodState.addMissingEntries(missing.map((c) => c.entry));
+
+    return {
+      totalDays: converted.length,
+      addedDays: added.length,
+      skippedDays,
+      addedTags,
+      addedScaleMetrics,
+    };
   }
 }

@@ -23,7 +23,13 @@
         </span>
         <div class="card-info">
           <strong>{{ moodLabel() }}</strong>
-          <span class="card-time">Logged at {{ entry() | loggedAt }}</span>
+          <span class="card-time">
+            @if (entry().imported) {
+              imported
+            } @else {
+              Logged at {{ entry() | loggedAt }}
+            }
+          </span>
         </div>
       </div>
 
@@ -38,7 +44,13 @@
         </span>
         <div class="card-details">
           <span class="card-date">{{ relativeDate() }}</span>
-          <span class="card-time">Logged at {{ entry() | loggedAt }}</span>
+          <span class="card-time">
+            @if (entry().imported) {
+              imported
+            } @else {
+              Logged at {{ entry() | loggedAt }}
+            }
+          </span>
 
           <ng-container *ngTemplateOutlet="body" />
         </div>

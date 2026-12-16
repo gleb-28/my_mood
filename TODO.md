@@ -16,7 +16,6 @@
 - [] lazy loading log enries
 - [] env file
 - [] if u press on month u can see full month list to slide(but only for months with entries)
-- [] daylio compatible data model?
 - [] add subpages to history: week, month, year
 - [] toggle stress and energy scale line on mood graph
 
@@ -61,3 +60,4 @@
 - [x] in-app notifications
 - [x] short import paths (@core/_, @features/_, @shared/*)
 - [x] reuse modal component (dumb CDK-backed <app-modal>)
+- [x] Daylio CSV import done — adds missing days only

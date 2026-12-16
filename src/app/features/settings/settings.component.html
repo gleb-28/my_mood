@@ -54,6 +54,23 @@
     </div>
   </section>
 
+  <!-- Import Section -->
+  <section class="settings-section">
+    <h2 class="g-section-title">Import</h2>
+
+    <div class="setting-item">
+      <div class="setting-info">
+        <h3>Import from Daylio</h3>
+        <p>Add missing days from a Daylio CSV export — existing days are kept as they are</p>
+      </div>
+      <label class="g-btn g-btn-secondary">
+        <span class="material-icons">upload_file</span>
+        Import CSV
+        <input type="file" accept=".csv,text/csv" (change)="importDaylioCsv($event)" hidden />
+      </label>
+    </div>
+  </section>
+
   <!-- Backup Section -->
   <section class="settings-section">
     <h2 class="g-section-title">Backup</h2>

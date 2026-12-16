@@ -54,12 +54,14 @@ interface MoodEntry {
   scaleMetrics: ScaleMetricValue[];
   checkIns: string[]; // CheckIn ids
   tags: string[]; // Tag ids
+  imported?: boolean; // true for entries brought in from an external import (e.g. Daylio)
 }
 ```
 
 - `timestamp` vs `loggedAt`: an entry is keyed to a **day** (`timestamp`) but may be
   created/edited later (`loggedAt`). The `loggedAt` pipe shows just the time when both
-  fall on the same day, otherwise a full `Mon D · HH:mm`.
+  fall on the same day, otherwise a full `Mon D · HH:mm`. For `imported` entries the card
+  shows `imported` instead of a log time.
 - `MOOD_SCALE` maps a score to `{ icon, color, label }` (Terrible → Great) using the
   `--mood-N` CSS variables.
 
@@ -304,6 +306,50 @@ downloads `my_mood-backup-YYYY-MM-DD.json`.
   replace entries and leave current settings untouched.
 - **Clear all** — `BackupService.clearAllData()` wipes entries and resets every settings
   store to defaults.
+
+### Daylio CSV import (merge)
+
+Settings → _Import_ → **Import from Daylio** reads a Daylio CSV export and **adds only
+missing days**. An existing my_mood entry for a date is never touched (our data wins).
+
+- **File format** — Daylio's export header: `full_date,date,weekday,time,mood,activities,scales,note_title,note`
+  (`scales` is optional for older exports). `full_date` (`YYYY-MM-DD`) and `mood` are
+  required; `time` is parsed when present (12h `1:30 PM` or 24h `13:30`). Cells follow
+  RFC-4180 (quoted fields, doubled quotes, embedded commas/newlines for notes).
+- **Mood mapping** — Daylio mood names map to our 1–5 score: `awful`/`terrible`→1,
+  `bad`/`poor`→2, `meh`/`okay`/`ok`/`neutral`→3, `good`→4, `great`/`rad`→5 (a plain
+  number 1–5 is also accepted). Daylio's default names are `awful,bad,meh,good,rad`.
+- **Notes** — `note_title` and `note` are combined as `title: note`; when there is no
+  title only the note is kept (and a title with no body is kept as-is).
+- **Multiple rows per day** — Daylio allows several moods per day; we keep **one entry per
+  day**. The earliest row's score/time wins, activities are merged (deduped), notes are
+  joined with a newline, and scale values are merged by scale name (last row wins).
+- **Activities → tags** — all Daylio activities live in a tag group labelled
+  `activities` (reused if it already exists, otherwise created). Each activity is matched
+  to an existing tag in that group by label (case-insensitive) or a new tag is created.
+  `entry.tags` holds those tag ids; `checkIns` stays empty.
+- **Scales → scale metrics** — the `scales` cell is a ` | `-separated list like
+  `Stress: 7/10 | Energy: High (8/10) | Weight: 72.5`. `Stress` maps to the built-in
+  `preset-stress` metric and `Energy` to `preset-energy` (the preset is enabled if it
+  was off); any other scale reuses a metric with the same label (case-insensitive) or
+  creates a custom `ScaleMetric` with `min: 1` and `max` taken from the rating (or 10 by
+  default). Values are stored as `ScaleMetricValue` in `entry.scaleMetrics`.
+- **Entry shape** — imported entries have `imported: true`, `tags` from activities,
+  `scaleMetrics` from scales, empty `checkIns`; `loggedAt` is the Daylio row time.
+- Parsing/conversion helpers live in `features/settings/data/daylio-import.ts`
+  (`parseDaylioCsv`, `daylioRowsToEntries`); the merge is
+  `BackupService.importDaylioCsv(file)` → `MoodState.addMissingEntries()`.
+- **Idempotent** — re-importing the same file adds nothing (all days already exist).
+
+```ts
+interface DaylioImportResult {
+  totalDays: number;        // days in the CSV
+  addedDays: number;        // days added (had no existing entry)
+  skippedDays: number;      // days kept as-is (already existed)
+  addedTags: number;        // new tags created in the activities group
+  addedScaleMetrics: number; // new custom scale metrics created
+}
+```
 
 The settings UI (`SettingsComponent`) only calls the service and shows confirmation
 dialogs / feedback; it holds no data logic itself.

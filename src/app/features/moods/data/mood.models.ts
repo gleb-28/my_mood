@@ -25,4 +25,9 @@ export interface MoodEntry {
   scaleMetrics: ScaleMetricValue[];
   checkIns: string[]; // Check-in setting IDs
   tags: string[]; // Tag IDs
+  /**
+   * True for entries brought in from an external source (e.g. a Daylio CSV import).
+   * Shown as "imported" instead of a log time on the mood card.
+   */
+  imported?: boolean;
 }

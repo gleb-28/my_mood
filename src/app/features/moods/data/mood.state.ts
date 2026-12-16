@@ -147,6 +147,30 @@ export class MoodState {
     }
   }
 
+  /**
+   * Adds only the entries whose day is NOT already covered by an existing entry.
+   * Existing entries are never touched (the user's own data wins).
+   * Returns the entries that were actually added.
+   */
+  async addMissingEntries(entries: MoodEntry[]): Promise<MoodEntry[]> {
+    const existingDays = new Set(this._entries().map((e) => startOfDay(new Date(e.timestamp))));
+    const toAdd = entries.filter((e) => !existingDays.has(e.timestamp));
+    if (toAdd.length === 0) return [];
+
+    const normalized = toAdd.map((e) => ({ ...e, loggedAt: e.loggedAt ?? e.timestamp }));
+    this._entries.update((current) => [...current, ...normalized]);
+    try {
+      await this.repo.putMany(normalized);
+      return normalized;
+    } catch (e) {
+      this._entries.update((current) =>
+        current.filter((entry) => !normalized.some((n) => n.id === entry.id)),
+      );
+      this._error.set('Failed to import entries.');
+      throw e;
+    }
+  }
+
   /** Deletes every entry. */
   async clearEntries() {
     try {

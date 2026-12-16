@@ -45,4 +45,5 @@ There is currently no test target configured for this project.
 - **history** — calendar with mood dots, per-score counts, mood chart, collapsible
   metric charts, per-check-in month maps, tag statistics, entry list.
 - **settings** — manage scale metrics / check-ins / tag groups & tags, week-start day,
-  human-readable CSV export, JSON backup import / export, clear all data.
+  human-readable CSV export, JSON backup import / export, Daylio CSV import (adds missing
+  days only), clear all data.
