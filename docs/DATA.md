@@ -324,9 +324,9 @@ missing days**. An existing my_mood entry for a date is never touched (our data 
 - **Multiple rows per day** — Daylio allows several moods per day; we keep **one entry per
   day**. The earliest row's score/time wins, activities are merged (deduped), notes are
   joined with a newline, and scale values are merged by scale name (last row wins).
-- **Activities → tags** — all Daylio activities live in a tag group labelled
-  `activities` (reused if it already exists, otherwise created). Each activity is matched
-  to an existing tag in that group by label (case-insensitive) or a new tag is created.
+- **Activities → tags** — each activity is matched to an existing tag by label
+  (case-insensitive, across all tag groups) and reuses it. Missing tags are created in a
+  tag group labelled `activities` (reused if it already exists, otherwise created).
   `entry.tags` holds those tag ids; `checkIns` stays empty.
 - **Scales → scale metrics** — the `scales` cell is a ` | `-separated list like
   `Stress: 7/10 | Energy: High (8/10) | Weight: 72.5`. `Stress` maps to the built-in

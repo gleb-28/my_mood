@@ -196,8 +196,9 @@ export class BackupService {
    * Imports a Daylio CSV export. Only days we don't already have are added —
    * an existing my_mood entry for a date is never replaced.
    *
-   * Daylio `activities` become tags inside an `activities` tag group (existing
-   * group/tags reused by label, case-insensitive). Daylio `scales` become
+   * Daylio `activities` become tags: any existing tag with the same label
+   * (case-insensitive, any group) is reused; missing tags are created in the
+   * `activities` tag group. Daylio `scales` become
    * scale metric values: `Stress` / `Energy` map to the built-in presets, and
    * any other scale creates/reuses a custom scale metric by label.
    */
@@ -215,44 +216,48 @@ export class BackupService {
     let addedTags = 0;
     let addedScaleMetrics = 0;
 
-    // Activities → tags in the `activities` group.
-    const hasActivities = missing.some((c) => c.activities.length > 0);
-    if (hasActivities) {
-      let activitiesGroup = this.tagsState
+    // Activities → tags: reuse any existing tag with the same label
+    // (case-insensitive, across all groups); create missing ones in the
+    // `activities` group.
+    const tagsByLabel = new Map<string, string>();
+    for (const tag of this.tagsState.tags()) {
+      const key = tag.label.trim().toLowerCase();
+      if (key && !tagsByLabel.has(key)) tagsByLabel.set(key, tag.id);
+    }
+
+    let activitiesGroupId: string | undefined;
+    const ensureActivitiesGroup = async (): Promise<string | undefined> => {
+      if (activitiesGroupId) return activitiesGroupId;
+      let group = this.tagsState
         .groups()
         .find((g) => g.label.trim().toLowerCase() === 'activities');
-      if (!activitiesGroup) {
-        activitiesGroup = await this.tagsState.addGroup(
+      if (!group) {
+        group = await this.tagsState.addGroup(
           'activities',
           TAG_GROUP_COLORS[this.tagsState.groups().length % TAG_GROUP_COLORS.length],
         );
       }
+      activitiesGroupId = group?.id;
+      return activitiesGroupId;
+    };
 
-      if (activitiesGroup) {
-        const groupId = activitiesGroup.id;
-        const tagsByLabel = new Map(
-          this.tagsState
-            .tags()
-            .filter((t) => t.groupId === groupId)
-            .map((t) => [t.label.trim().toLowerCase(), t]),
-        );
+    for (const { entry, activities } of missing) {
+      for (const activity of activities) {
+        const label = activity.trim().replace(/^#/, '');
+        const key = label.toLowerCase();
+        if (!key) continue;
 
-        for (const { entry, activities } of missing) {
-          for (const activity of activities) {
-            const label = activity.trim().replace(/^#/, '');
-            const key = label.toLowerCase();
-            if (!key) continue;
-
-            let tag = tagsByLabel.get(key);
-            if (!tag) {
-              tag = await this.tagsState.addTag(label, groupId);
-              if (!tag) continue;
-              tagsByLabel.set(key, tag);
-              addedTags++;
-            }
-            if (!entry.tags.includes(tag.id)) entry.tags.push(tag.id);
-          }
+        let tagId = tagsByLabel.get(key);
+        if (!tagId) {
+          const groupId = await ensureActivitiesGroup();
+          if (!groupId) continue;
+          const tag = await this.tagsState.addTag(label, groupId);
+          if (!tag) continue;
+          tagId = tag.id;
+          tagsByLabel.set(key, tagId);
+          addedTags++;
         }
+        if (!entry.tags.includes(tagId)) entry.tags.push(tagId);
       }
     }
 
