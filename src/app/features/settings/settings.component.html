@@ -38,14 +38,30 @@
     </div>
   </section>
 
-  <!-- Data Management Section -->
+  <!-- Export Data Section -->
   <section class="settings-section">
-    <h2 class="g-section-title">Data Management</h2>
+    <h2 class="g-section-title">Export Data</h2>
 
     <div class="setting-item">
       <div class="setting-info">
-        <h3>Import Data</h3>
-        <p>Restore from a previously exported JSON file</p>
+        <h3>Export as CSV</h3>
+        <p>Download all your mood entries as a CSV file</p>
+      </div>
+      <button class="g-btn g-btn-primary" (click)="exportCsv()">
+        <span class="material-icons">table_view</span>
+        Export CSV
+      </button>
+    </div>
+  </section>
+
+  <!-- Backup Section -->
+  <section class="settings-section">
+    <h2 class="g-section-title">Backup</h2>
+
+    <div class="setting-item">
+      <div class="setting-info">
+        <h3>Import Backup</h3>
+        <p>Restore from a previously exported backup file</p>
       </div>
       <label class="g-btn g-btn-secondary">
         <span class="material-icons">upload</span>
@@ -56,7 +72,7 @@
 
     <div class="setting-item">
       <div class="setting-info">
-        <h3>Export Data</h3>
+        <h3>Export Backup</h3>
         <p>Download all your entries and settings as a JSON file</p>
       </div>
       <button class="g-btn g-btn-primary" (click)="exportData()">

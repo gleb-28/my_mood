@@ -5,6 +5,7 @@ import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
 import { AppSettingsState } from './app-settings.state';
 import { BACKUP_VERSION, BackupData } from './backup.models';
+import { buildEntriesCsv } from './export-csv';
 
 export interface ImportSummary {
   entries: number;
@@ -45,12 +46,36 @@ export class BackupService {
   exportToFile(): void {
     const backup = this.buildBackup();
     const json = JSON.stringify(backup, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
+    this.download(`my_mood-backup-${new Date().toISOString().split('T')[0]}.json`, json, 'application/json');
+  }
+
+  /**
+   * Builds a human-readable CSV of all mood entries (labels instead of ids)
+   * and triggers a browser download.
+   */
+  exportCsvToFile(): void {
+    const csv = buildEntriesCsv({
+      entries: this.moodState.entries(),
+      scaleMetrics: this.scaleMetricsState.metrics(),
+      checkIns: this.checkInsState.checkIns(),
+      tagGroups: this.tagsState.groups(),
+      tags: this.tagsState.tags(),
+    });
+    // BOM so Excel opens UTF-8 (emoji, accents) correctly.
+    this.download(
+      `my_mood-entries-${new Date().toISOString().split('T')[0]}.csv`,
+      '\uFEFF' + csv,
+      'text/csv;charset=utf-8',
+    );
+  }
+
+  private download(filename: string, content: string, type: string): void {
+    const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
 
     const a = document.createElement('a');
     a.href = url;
-    a.download = `my_mood-backup-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

@@ -6,7 +6,8 @@ tags and a free-text note, then review your history through a calendar, counts a
 charts.
 
 Everything is stored on the device in **IndexedDB**; there is no backend. Data can be
-exported/imported as JSON.
+exported/imported as a full JSON backup, and all entries can be exported as a
+human-readable CSV.
 
 > **Design note:** all UI copy is rendered **lowercase** by design. The global
 > stylesheet (`src/styles/styles.scss`) sets `text-transform: lowercase` on
@@ -47,7 +48,7 @@ exported/imported as JSON.
 | `` (empty) | → redirect          | redirects to `log`                                           |
 | `log`      | `LogComponent`      | log / edit **today's** mood                                  |
 | `history`  | `HistoryComponent`  | calendar, counts, graphs, entry list                         |
-| `settings` | `SettingsComponent` | manage metrics, check-ins, tags, app settings, import/export |
+| `settings` | `SettingsComponent` | manage metrics, check-ins, tags, app settings, export/import |
 | `**`       | → redirect          | fallback to `log`                                            |
 
 All three pages are lazily loaded; the bottom nav (`shared/components/botom-nav`) links
@@ -244,7 +245,14 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 - `ManageCheckInsComponent` — add/edit/delete check-in toggles.
 - `ManageTagsComponent` — manage tag groups (label/color/order) and tags inside them.
 - **General** — week start day (Sunday/Monday), persisted as a singleton document.
-- **Data management** — full-backup JSON **export** / **import** (entries + all settings: scale
+- **Export data** — human-readable **CSV export** of all mood entries: `BackupService.
+  exportCsvToFile()` builds the file via `features/settings/data/export-csv.ts`
+  (`buildEntriesCsv`) and downloads `my_mood-entries-YYYY-MM-DD.csv`. One row per entry
+  (oldest → newest), columns: `Date`, `Weekday`, `Logged At` (date + time), `Mood` (label),
+  `Note`, one column per configured scale metric (`value/max`, e.g. `4/10`), one per
+  check-in (`yes`/`no`), and `Tags` (`group: #tag` space-separated).
+  Ids/colors/icons are never written — only labels — so it opens cleanly in a spreadsheet.
+- **Backup** — full-backup JSON **export** / **import** (entries + all settings: scale
   metrics, check-ins, tags, app settings) and **clear all** (entries + reset settings).
   Business logic lives in `features/settings/data/backup.service.ts` (`BackupService`);
   the component only handles confirm dialogs and feedback.

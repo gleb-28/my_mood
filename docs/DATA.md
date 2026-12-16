@@ -249,9 +249,32 @@ settings, then **purges every `mood_tracker*` key**. Guarded by
 
 ---
 
-## 7. Import / export format (backup)
+## 7. Import / export formats
 
-Settings → _Data Management_ exports a **full backup** JSON document containing every
+### CSV export (human-readable)
+
+Settings → _Export Data_ downloads `my_mood-entries-YYYY-MM-DD.csv` — **all** mood
+entries, one row each, oldest → newest. Built by `buildEntriesCsv()` in
+`features/settings/data/export-csv.ts` and downloaded by `BackupService.exportCsvToFile()`.
+
+| Column | Content |
+| --- | --- |
+| `Date` | local `YYYY-MM-DD` of the entry day (`timestamp`) |
+| `Weekday` | full weekday name of the entry day (e.g. `Tuesday`) |
+| `Logged At` | when the entry was saved: local `YYYY-MM-DD HH:MM` (`loggedAt`) |
+| `Mood` | score label (`Terrible` … `Great`), not the number |
+| `Note` | free-text note |
+| _one column per scale metric_ | metric label as header, `<value>/<max>` for the entry (e.g. `4/10`, empty if unset) |
+| _one column per check-in_ | check-in label as header, `yes` / `no` |
+| `Tags` | `group: #tag` pairs, space-separated |
+
+Only labels are exported (no ids, colors, icons). Cells are RFC-4180 escaped (quotes
+doubled, fields with commas/newlines quoted), CRLF line endings, and a UTF-8 BOM so
+Excel opens emoji/accents correctly.
+
+### JSON backup
+
+Settings → _Backup_ exports a **full backup** JSON document containing every
 persisted store, and restores from it. The logic lives in
 `features/settings/data/backup.service.ts` (`BackupService`), with the shape defined in
 `features/settings/data/backup.models.ts`:

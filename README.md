@@ -21,7 +21,7 @@ and charts without ever worrying about data privacy.
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the app is structured, pages, data flow, styling.
-- [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, migrations, import/export.
+- [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, migrations, CSV/backup formats.
 
 ## Tech
 
@@ -45,4 +45,4 @@ There is currently no test target configured for this project.
 - **history** — calendar with mood dots, per-score counts, mood chart, collapsible
   metric charts, per-check-in month maps, tag statistics, entry list.
 - **settings** — manage scale metrics / check-ins / tag groups & tags, week-start day,
-  JSON import / export, clear all data.
+  human-readable CSV export, JSON backup import / export, clear all data.

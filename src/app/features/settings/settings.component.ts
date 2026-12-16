@@ -27,9 +27,18 @@ export class SettingsComponent {
   exportData() {
     try {
       this.backupService.exportToFile();
-      this.notify.success('data exported successfully!');
+      this.notify.success('backup exported successfully!');
     } catch {
-      this.notify.error('failed to export data');
+      this.notify.error('failed to export backup');
+    }
+  }
+
+  exportCsv() {
+    try {
+      this.backupService.exportCsvToFile();
+      this.notify.success('entries exported as csv!');
+    } catch {
+      this.notify.error('failed to export entries');
     }
   }
 
