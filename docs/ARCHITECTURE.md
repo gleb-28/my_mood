@@ -24,7 +24,8 @@ exported/imported as JSON.
 | State       | Angular **signals** inside `providedIn: 'root'` state services               |
 | Persistence | **IndexedDB** via [`idb`](https://github.com/jakearchibald/idb)              |
 | Charts      | `chartist` (mood line + per-metric line graphs)                              |
-| UI assets   | Angular Material (slider), Material Icons, Lato font (self-hosted)           |
+| UI assets   | Angular Material (slider, snackbar, confirm dialog), Material Icons, Lato font (self-hosted) |
+| Modals      | `@angular/cdk/dialog` wrapped by the dumb `<app-modal>` component                           |
 | PWA         | Angular Service Worker (`@angular/service-worker`)                           |
 | Styling     | SCSS with CSS custom properties (auto light/dark via `prefers-color-scheme`) |
 
@@ -93,6 +94,7 @@ src/app/
     ├── ui/                    # dumb presentational components (no state/services)
     │   ├── accordion/         # collapsible section (app-accordion)
     │   ├── toggle/            # iOS-style switch (app-toggle)
+    │   ├── modal/             # dumb modal wrapper around CDK Dialog (app-modal)
     │   ├── card/              # MoodEntryCardComponent (size s | m)
     │   ├── range-picker/      # material slider bound to a ScaleMetric
     │   ├── confirm-dialog/    # Material dialog confirm
@@ -119,9 +121,18 @@ Cross-folder imports use these (e.g. `import { MoodState } from '@features/moods
 
 Every component under `shared/ui` is **presentation-only**: it receives all data through
 `input()`s and emits intent through `output()`s. None inject feature states,
-repositories, or services (the only exception is `ConfirmDialogComponent`, which uses
-Angular Material's `MatDialogRef`/`MAT_DIALOG_DATA` plumbing).
+repositories, or services. The two plumbing exceptions are `ConfirmDialogComponent`
+(Angular Material's `MatDialogRef`/`MAT_DIALOG_DATA`) and `ModalComponent` (Angular CDK's
+`Dialog`).
 
+- `ModalComponent` (`shared/ui/modal`, `<app-modal>`) is the single modal shell for the app.
+  It owns no state: `[open]` controls visibility, `(closed)` fires on backdrop click / ESC,
+  `[title]` renders an optional heading, `size` picks `default` (400px card) or `wide`
+  (80dvw, scrollable — used by the day-entry modal), and the body is projected via
+  `<ng-content>`. The form state lives in the feature's `*-form.ts` controller; the modal
+  only mirrors it (`[open]="form.isOpen()" (closed)="form.close()"`).
+  Used by `manage-check-ins`, `manage-scale-metrics`, `manage-tags` (group + tag modals)
+  and `day-entry-modal`.
 - `MoodEntryCardComponent` takes `entry` plus **already-resolved** display data
   (`scaleMetrics`, `checkIns`, `tags`) from its parent — it never reads the stores
   itself. Parents resolve via `scaleMetricsState.resolve(...)`,
@@ -244,6 +255,7 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 
 | Item                          | Location                         | Notes                                                                                                                                                                                                           |
 | ----------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ModalComponent`              | `shared/ui/modal`                | Dumb modal shell wrapping Angular CDK `Dialog`. Inputs: `open`, `title`, `size` (`'default'` \| `'wide'`); output: `closed` (backdrop click / ESC). Body projected with `<ng-content>`. Used by all feature modals. |
 | `MoodEntryCardComponent`      | `shared/ui/card`                 | Dumb card for a mood entry; `size` `'s'`/`'m'`; takes entry + resolved metrics/check-ins/tags. Used by Log and History. |
 | `AccordionComponent`          | `shared/ui/accordion`            | Collapsible section (`[open]`, `(toggle)`, header/body slots). Used by History graphs. |
 | `ToggleComponent`             | `shared/ui/toggle`               | iOS-style switch (`[checked]`, `(checkedChange)`). Used by settings preset toggles. |
@@ -272,3 +284,10 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 - Native **view transitions** (fade up/down) are defined at the bottom of `styles.scss`
   and enabled via `withViewTransitions()` in the router config.
 - Text selection is globally disabled except in inputs / `.selectable` elements.
+- **Modal styling**: CDK renders the overlay shell (backdrop, overlay container) directly
+  under `<body>`, outside any component's DOM. Root modal classes (`.app-modal`,
+  `.app-modal--wide`, `.app-modal-backdrop`, `.cdk-overlay-container`, `.g-modal-actions`)
+  therefore live in `shared/ui/modal/modal.component.scss`, which is **not** emulated-scoped
+  (`ViewEncapsulation.None`). Styles for a modal's *content* stay in the owning feature's
+  component `.scss` (e.g. `day-entry-modal.component.scss`) — projected content is stamped
+  with the feature component's own scope, so those rules still apply inside the overlay.

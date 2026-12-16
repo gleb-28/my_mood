@@ -4,10 +4,11 @@ import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { CHECK_IN_COLORS, CheckIn } from '@features/check-ins/data/check-in.models';
 import { CheckInForm } from '@features/check-ins/data/check-in-form';
 import { DialogService } from '@shared/services/dialog.service';
+import { ModalComponent } from '@shared/ui/modal/modal.component';
 
 @Component({
   selector: 'app-manage-check-ins',
-  imports: [FormsModule],
+  imports: [FormsModule, ModalComponent],
   templateUrl: './manage-check-ins.component.html',
   styleUrl: './manage-check-ins.component.scss',
 })

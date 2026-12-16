@@ -57,10 +57,11 @@
   </div>
 
   <!-- 3. Add Custom Metric Modal -->
-  @if (isModalOpen()) {
-    <div class="g-modal-overlay" (click)="closeModal()">
-      <div class="g-modal-content" (click)="$event.stopPropagation()">
-        <h2>{{ editingScaleMetricId() ? 'Edit' : 'Add' }} Custom Tracker</h2>
+  <app-modal
+    [open]="isModalOpen()"
+    [title]="(editingScaleMetricId() ? 'Edit' : 'Add') + ' Custom Tracker'"
+    (closed)="closeModal()"
+  >
 
         <div class="g-form-group">
           <label>Label</label>
@@ -118,7 +119,5 @@
             Save
           </button>
         </div>
-      </div>
-    </div>
-  }
+  </app-modal>
 </div>

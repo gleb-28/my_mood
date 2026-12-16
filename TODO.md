@@ -19,7 +19,6 @@
 - [] daylio compatible data model?
 - [] add subpages to history: week, month, year
 - [] toggle stress and energy scale line on mood graph
-- [] reuse modal component
 
 ### P1 — critical
 
@@ -61,3 +60,4 @@
 - [x] reuse scss classes (g- prefixed global classes + shared ui components: accordion, toggle, notification/snackbar)
 - [x] in-app notifications
 - [x] short import paths (@core/_, @features/_, @shared/*)
+- [x] reuse modal component (dumb CDK-backed <app-modal>)

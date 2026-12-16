@@ -1,134 +1,78 @@
-@use 'mixins' as mixins;
-
-.g-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 1rem;
-  animation: fadeIn 0.2s ease;
+:host {
+  display: contents;
 }
 
-.g-modal-content {
-  background: var(--bg-primary);
-  border-radius: 16px;
-  width: 100%;
-  max-width: 80dvw;
-  max-height: 90vh;
-  overflow-y: auto;
-  animation: slideUp 0.3s ease;
-  padding: 0.75rem;
-}
+.day-entry-modal {
+  .g-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-color);
 
-.g-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border-color);
-  padding: 0.5rem;
+    &.edit {
+      padding: 0.75rem;
+    }
 
-  h2 {
-    font-size: 1.1rem;
-    font-weight: 700;
-    text-transform: capitalize;
-  }
-}
-
-.entry-view,
-.create-form {
-  padding: 1rem;
-}
-
-.entry-display {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
-
-  .g-emoji-large {
-    font-size: 2rem;
+    h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
   }
 
-  .entry-info {
-    strong {
+  .entry-view {
+    padding-top: 1rem;
+  }
+
+  .create-form,
+  .g-edit-form {
+    padding: 1rem;
+  }
+
+  .entry-display {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    .g-emoji-large {
+      font-size: 2rem;
+    }
+
+    .entry-info strong {
       font-size: 1.2rem;
       font-weight: 700;
     }
   }
-}
 
-.note {
-  padding: 0.75rem;
-}
-
-.no-entry {
-  text-align: center;
-  color: var(--text-secondary);
-  margin-bottom: 1.5rem;
-  font-size: 0.9rem;
-}
-
-.mood-scale {
-  display: flex;
-  justify-content: space-between;
-}
-
-.g-mood-btn {
-  width: 56px;
-  height: 56px;
-  .emoji {
-    font-size: 2rem;
+  .note {
+    padding: 0.75rem;
   }
-}
 
-.modal-actions-buttons {
-  margin-top: 1rem;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 0.75rem;
-
-  .g-btn {
-    flex: 1;
+  .mood-scale {
+    display: flex;
+    justify-content: space-between;
   }
-}
 
-.spinning {
-  animation: spin 1s linear infinite;
-}
+  .g-mood-btn {
+    width: 56px;
+    height: 56px;
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
+    .emoji {
+      font-size: 2rem;
+    }
   }
-  to {
-    opacity: 1;
-  }
-}
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+  .modal-actions-buttons {
+    margin-top: 1rem;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
+  .action-buttons {
+    display: flex;
+    gap: 0.75rem;
+
+    .g-btn {
+      flex: 1;
+    }
   }
 }

@@ -75,10 +75,11 @@
   }
 
   <!-- GROUP MODAL -->
-  @if (showGroupModal()) {
-    <div class="g-modal-overlay" (click)="closeGroupModal()">
-      <div class="g-modal-content" (click)="$event.stopPropagation()">
-        <h2>{{ editingGroup() ? 'Edit' : 'Add' }} Group</h2>
+  <app-modal
+    [open]="showGroupModal()"
+    [title]="(editingGroup() ? 'Edit' : 'Add') + ' Group'"
+    (closed)="closeGroupModal()"
+  >
         <div class="g-form-group">
           <label>Name</label>
           <input type="text" [(ngModel)]="groupFormLabel" placeholder="e.g. Activities" />
@@ -102,15 +103,14 @@
             Save
           </button>
         </div>
-      </div>
-    </div>
-  }
+  </app-modal>
 
   <!-- TAG MODAL -->
-  @if (showTagModal()) {
-    <div class="g-modal-overlay" (click)="closeTagModal()">
-      <div class="g-modal-content" (click)="$event.stopPropagation()">
-        <h2>{{ editingTag() ? 'Edit' : 'Add' }} Tag</h2>
+  <app-modal
+    [open]="showTagModal()"
+    [title]="(editingTag() ? 'Edit' : 'Add') + ' Tag'"
+    (closed)="closeTagModal()"
+  >
         <div class="g-form-group">
           <label>Group</label>
           <select [(ngModel)]="tagFormGroupId">
@@ -133,7 +133,5 @@
             Save
           </button>
         </div>
-      </div>
-    </div>
-  }
+  </app-modal>
 </div>

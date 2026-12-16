@@ -4,10 +4,11 @@ import { TagsState } from '@features/tags/data/tag.state';
 import { Tag, TAG_GROUP_COLORS, TagGroup } from '@features/tags/data/tag.models';
 import { TagForm, TagGroupForm } from '@features/tags/data/tag-form';
 import { DialogService } from '@shared/services/dialog.service';
+import { ModalComponent } from '@shared/ui/modal/modal.component';
 
 @Component({
   selector: 'app-manage-tags',
-  imports: [FormsModule],
+  imports: [FormsModule, ModalComponent],
   templateUrl: './manage-tags.component.html',
   styleUrl: './manage-tags.component.scss',
 })

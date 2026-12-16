@@ -1,0 +1,50 @@
+/* Root modal classes. ModalComponent uses ViewEncapsulation.None because the
+   CDK overlay shell (backdrop, overlay container) is attached to <body>. */
+.app-modal {
+  background: var(--bg-primary);
+  padding: 1.25rem;
+  border-radius: 12px;
+  width: 400px;
+  max-width: 400px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+
+  h2 {
+    margin-bottom: 12px;
+  }
+}
+
+.app-modal--wide {
+  width: 90vw;
+  max-height: 90vh;
+  max-width: 560px;
+  overflow-y: auto;
+  padding: 0.75rem;
+  border-radius: 16px;
+  animation: app-modal-slide-up 0.3s ease;
+}
+
+.app-modal-backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.cdk-overlay-container {
+  z-index: 1000;
+}
+
+.g-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+@keyframes app-modal-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

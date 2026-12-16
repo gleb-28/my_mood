@@ -9,10 +9,11 @@ import {
 import { ScaleMetricForm } from '@features/scale-metrics/data/scale-metric-form';
 import { ToggleComponent } from '@shared/ui/toggle/toggle.component';
 import { DialogService } from '@shared/services/dialog.service';
+import { ModalComponent } from '@shared/ui/modal/modal.component';
 
 @Component({
   selector: 'app-manage-scale-metrics',
-  imports: [FormsModule, ToggleComponent],
+  imports: [FormsModule, ToggleComponent, ModalComponent],
   templateUrl: './manage-scale-metrics.component.html',
   styleUrl: './manage-scale-metrics.component.scss',
   standalone: true,

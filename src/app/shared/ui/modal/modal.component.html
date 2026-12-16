@@ -1,0 +1,8 @@
+<ng-template #modalTemplate>
+  <div class="app-modal" [class.app-modal--wide]="size() === 'wide'">
+    @if (title()) {
+      <h2>{{ title() }}</h2>
+    }
+    <ng-content />
+  </div>
+</ng-template>

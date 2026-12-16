@@ -1,6 +1,10 @@
-<div class="g-modal-overlay" (click)="close()">
-  <div class="g-modal-content" (click)="$event.stopPropagation()">
-    <div class="g-modal-header">
+<app-modal
+  [open]="isOpen()"
+  [size]="isEditing() || !existingEntry() ? 'wide' : 'default'"
+  (closed)="close()"
+>
+  <div class="day-entry-modal">
+    <div class="g-modal-header" [class.edit]="isEditing() || !existingEntry()">
       <h2>{{ selectedDate() | date: 'fullDate' }}</h2>
       <button class="g-close-btn" (click)="close()" aria-label="Close">
         <span class="material-icons">close</span>
@@ -127,7 +131,10 @@
           @if (activeScaleMetrics && activeScaleMetrics.length > 0) {
             <div class="g-entry-scale-metrics">
               @for (scaleMetric of activeScaleMetrics; track scaleMetric.scaleMetricId) {
-                <div class="g-scale-metric-chip" [style.background-color]="scaleMetric.color + '20'">
+                <div
+                  class="g-scale-metric-chip"
+                  [style.background-color]="scaleMetric.color + '20'"
+                >
                   @if (scaleMetric.isEmoji) {
                     <span class="g-emoji-icon" style="font-size: 14px">{{ scaleMetric.icon }}</span>
                   } @else {
@@ -310,4 +317,4 @@
       </div>
     }
   </div>
-</div>
+</app-modal>

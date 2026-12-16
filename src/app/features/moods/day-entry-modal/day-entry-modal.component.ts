@@ -10,10 +10,11 @@ import { TextareaAutoResizeDirective } from '@shared/directives/textarea-auto-re
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
 import { DialogService } from '@shared/services/dialog.service';
+import { ModalComponent } from '@shared/ui/modal/modal.component';
 
 @Component({
   selector: 'app-day-entry-modal',
-  imports: [CommonModule, FormsModule, RangePickerComponent, TextareaAutoResizeDirective],
+  imports: [CommonModule, FormsModule, RangePickerComponent, TextareaAutoResizeDirective, ModalComponent],
   templateUrl: './day-entry-modal.component.html',
   styleUrl: './day-entry-modal.component.scss',
 })
@@ -27,6 +28,9 @@ export class DayEntryModalComponent {
   selectedDate = input.required<Date>();
   existingEntry = input<MoodEntry | undefined>();
   closeModal = output<void>();
+
+  /** The component itself is only mounted while open, so the modal is always shown. */
+  protected readonly isOpen = () => true;
 
   protected form = new MoodEntryForm();
 
