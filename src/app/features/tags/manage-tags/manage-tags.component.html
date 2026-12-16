@@ -73,65 +73,65 @@
       }
     </div>
   }
-
-  <!-- GROUP MODAL -->
-  <app-modal
-    [open]="showGroupModal()"
-    [title]="(editingGroup() ? 'Edit' : 'Add') + ' Group'"
-    (closed)="closeGroupModal()"
-  >
-        <div class="g-form-group">
-          <label>Name</label>
-          <input type="text" [(ngModel)]="groupFormLabel" placeholder="e.g. Activities" />
-        </div>
-        <div class="g-form-group">
-          <label>Color</label>
-          <div class="g-color-swatches">
-            @for (c of colorPresets; track c) {
-              <div
-                class="g-swatch"
-                [class.selected]="groupFormColor() === c"
-                [style.background-color]="c"
-                (click)="groupFormColor.set(c)"
-              ></div>
-            }
-          </div>
-        </div>
-        <div class="g-modal-actions">
-          <button class="g-btn-cancel" (click)="closeGroupModal()">Cancel</button>
-          <button class="g-btn-save" [disabled]="!groupFormLabel().trim()" (click)="saveGroup()">
-            Save
-          </button>
-        </div>
-  </app-modal>
-
-  <!-- TAG MODAL -->
-  <app-modal
-    [open]="showTagModal()"
-    [title]="(editingTag() ? 'Edit' : 'Add') + ' Tag'"
-    (closed)="closeTagModal()"
-  >
-        <div class="g-form-group">
-          <label>Group</label>
-          <select [(ngModel)]="tagFormGroupId">
-            @for (g of tagsState.groups(); track g.id) {
-              <option [value]="g.id">{{ g.label }}</option>
-            }
-          </select>
-        </div>
-        <div class="g-form-group">
-          <label>Tag Name (without #)</label>
-          <input type="text" [(ngModel)]="tagFormLabel" placeholder="e.g. gym" />
-        </div>
-        <div class="g-modal-actions">
-          <button class="g-btn-cancel" (click)="closeTagModal()">Cancel</button>
-          <button
-            class="g-btn-save"
-            [disabled]="!tagFormLabel().trim() || !tagFormGroupId()"
-            (click)="saveTag()"
-          >
-            Save
-          </button>
-        </div>
-  </app-modal>
 </div>
+
+<!-- GROUP MODAL -->
+<app-modal
+  [open]="showGroupModal()"
+  [title]="(editingGroup() ? 'Edit' : 'Add') + ' Group'"
+  (closed)="closeGroupModal()"
+>
+  <div class="g-form-group">
+    <label>Name</label>
+    <input type="text" [(ngModel)]="groupFormLabel" placeholder="e.g. Activities" />
+  </div>
+  <div class="g-form-group">
+    <label>Color</label>
+    <div class="g-color-swatches">
+      @for (c of colorPresets; track c) {
+        <div
+          class="g-swatch"
+          [class.selected]="groupFormColor() === c"
+          [style.background-color]="c"
+          (click)="groupFormColor.set(c)"
+        ></div>
+      }
+    </div>
+  </div>
+  <div class="g-modal-actions">
+    <button class="g-btn-cancel" (click)="closeGroupModal()">Cancel</button>
+    <button class="g-btn-save" [disabled]="!groupFormLabel().trim()" (click)="saveGroup()">
+      Save
+    </button>
+  </div>
+</app-modal>
+
+<!-- TAG MODAL -->
+<app-modal
+  [open]="showTagModal()"
+  [title]="(editingTag() ? 'Edit' : 'Add') + ' Tag'"
+  (closed)="closeTagModal()"
+>
+  <div class="g-form-group">
+    <label>Group</label>
+    <select [(ngModel)]="tagFormGroupId">
+      @for (g of tagsState.groups(); track g.id) {
+        <option [value]="g.id">{{ g.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="g-form-group">
+    <label>Tag Name (without #)</label>
+    <input type="text" [(ngModel)]="tagFormLabel" placeholder="e.g. gym" />
+  </div>
+  <div class="g-modal-actions">
+    <button class="g-btn-cancel" (click)="closeTagModal()">Cancel</button>
+    <button
+      class="g-btn-save"
+      [disabled]="!tagFormLabel().trim() || !tagFormGroupId()"
+      (click)="saveTag()"
+    >
+      Save
+    </button>
+  </div>
+</app-modal>

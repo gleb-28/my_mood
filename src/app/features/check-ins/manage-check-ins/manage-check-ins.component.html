@@ -30,53 +30,50 @@
       }
     </div>
   }
-
-  <!-- Modal -->
-  <app-modal
-    [open]="isModalOpen()"
-    [title]="(editingId() ? 'Edit' : 'Add') + ' Check-in'"
-    (closed)="closeModal()"
-  >
-
-        <div class="g-form-group">
-          <label>Label</label>
-          <input type="text" [(ngModel)]="formLabel" placeholder="e.g. exercised" />
-        </div>
-
-        <div class="g-form-group">
-          <label
-            ><a
-              target="_blank"
-              href="https://fonts.google.com/icons?icon.size=24&icon.set=Material+Icons"
-              >Material</a
-            >
-            Icon name or Emoji (optional)</label
-          >
-          <div class="g-icon-input-row">
-            <input type="text" [(ngModel)]="formIcon" placeholder="e.g. fitness_center or 🏃" />
-            <label class="g-checkbox-label">
-              <input type="checkbox" [(ngModel)]="formIsEmoji" /> Is Emoji?
-            </label>
-          </div>
-        </div>
-
-        <div class="g-form-group">
-          <label>Color</label>
-          <div class="g-color-swatches">
-            @for (c of colorPresets; track c) {
-              <div
-                class="g-swatch"
-                [class.selected]="formColor() === c"
-                [style.background-color]="c"
-                (click)="formColor.set(c)"
-              ></div>
-            }
-          </div>
-        </div>
-
-        <div class="g-modal-actions">
-          <button class="g-btn-cancel" (click)="closeModal()">Cancel</button>
-          <button class="g-btn-save" [disabled]="!isValid()" (click)="save()">Save</button>
-        </div>
-  </app-modal>
 </div>
+
+<!-- Modal -->
+<app-modal
+  [open]="isModalOpen()"
+  [title]="(editingId() ? 'Edit' : 'Add') + ' Check-in'"
+  (closed)="closeModal()"
+>
+  <div class="g-form-group">
+    <label>Label</label>
+    <input type="text" [(ngModel)]="formLabel" placeholder="e.g. exercised" />
+  </div>
+
+  <div class="g-form-group">
+    <label
+      ><a target="_blank" href="https://fonts.google.com/icons?icon.size=24&icon.set=Material+Icons"
+        >Material</a
+      >
+      Icon name or Emoji (optional)</label
+    >
+    <div class="g-icon-input-row">
+      <input type="text" [(ngModel)]="formIcon" placeholder="e.g. fitness_center or 🏃" />
+      <label class="g-checkbox-label">
+        <input type="checkbox" [(ngModel)]="formIsEmoji" /> Is Emoji?
+      </label>
+    </div>
+  </div>
+
+  <div class="g-form-group">
+    <label>Color</label>
+    <div class="g-color-swatches">
+      @for (c of colorPresets; track c) {
+        <div
+          class="g-swatch"
+          [class.selected]="formColor() === c"
+          [style.background-color]="c"
+          (click)="formColor.set(c)"
+        ></div>
+      }
+    </div>
+  </div>
+
+  <div class="g-modal-actions">
+    <button class="g-btn-cancel" (click)="closeModal()">Cancel</button>
+    <button class="g-btn-save" [disabled]="!isValid()" (click)="save()">Save</button>
+  </div>
+</app-modal>
