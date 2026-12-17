@@ -7,11 +7,20 @@ import { ManageTagsComponent } from '@features/tags/manage-tags/manage-tags.comp
 import { DialogService } from '@shared/services/dialog.service';
 import { NotificationService } from '@core/services/notification.service';
 import { BackupService } from './data/backup.service';
+import {
+  SegmentedToggleComponent,
+  SegmentedToggleOption,
+} from '@shared/ui/segmented-toggle/segmented-toggle.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [ManageScaleMetricsComponent, ManageCheckInsComponent, ManageTagsComponent],
+  imports: [
+    ManageScaleMetricsComponent,
+    ManageCheckInsComponent,
+    ManageTagsComponent,
+    SegmentedToggleComponent,
+  ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
@@ -23,6 +32,11 @@ export class SettingsComponent {
   private notify = inject(NotificationService);
 
   protected entryCount = this.moodState.entries().length;
+
+  protected readonly weekStartOptions: readonly SegmentedToggleOption<0 | 1>[] = [
+    { id: 0, label: 'sunday' },
+    { id: 1, label: 'monday' },
+  ];
 
   exportData() {
     try {
@@ -110,7 +124,8 @@ export class SettingsComponent {
       const skipped = result.skippedDays > 0 ? `, ${result.skippedDays} kept as-is` : '';
       const parts: string[] = [];
       if (result.addedTags > 0) parts.push(`${result.addedTags} new tags`);
-      if (result.addedScaleMetrics > 0) parts.push(`${result.addedScaleMetrics} new scale trackers`);
+      if (result.addedScaleMetrics > 0)
+        parts.push(`${result.addedScaleMetrics} new scale trackers`);
       const extras = parts.length > 0 ? ` and ${parts.join(', ')}` : '';
       this.notify.success(`imported ${result.addedDays} days${extras}${skipped}`);
     } catch {

@@ -1,0 +1,24 @@
+<div class="g-toggle-group" [class.stretched]="stretch()" role="group">
+  @for (option of options(); track option.id) {
+    @if (option.link) {
+      <a
+        class="g-toggle-btn"
+        [class.active]="option.id === active()"
+        [routerLink]="option.link"
+        [attr.aria-current]="option.id === active() ? 'page' : null"
+      >
+        {{ option.label }}
+      </a>
+    } @else {
+      <button
+        type="button"
+        class="g-toggle-btn"
+        [class.active]="option.id === active()"
+        [attr.aria-pressed]="option.id === active()"
+        (click)="activeChange.emit(option.id)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  }
+</div>

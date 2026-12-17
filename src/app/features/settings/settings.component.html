@@ -19,22 +19,11 @@
     <h2 class="g-section-title">General</h2>
     <div class="setting-row">
       <span class="setting-label">Week starts on</span>
-      <div class="g-toggle-group">
-        <button
-          class="g-toggle-btn"
-          [class.active]="settingsState.weekStartDay() === 0"
-          (click)="settingsState.setWeekStartDay(0)"
-        >
-          Sunday
-        </button>
-        <button
-          class="g-toggle-btn"
-          [class.active]="settingsState.weekStartDay() === 1"
-          (click)="settingsState.setWeekStartDay(1)"
-        >
-          Monday
-        </button>
-      </div>
+      <app-segmented-toggle
+        [options]="weekStartOptions"
+        [active]="settingsState.weekStartDay()"
+        (activeChange)="settingsState.setWeekStartDay($event)"
+      />
     </div>
   </section>
 

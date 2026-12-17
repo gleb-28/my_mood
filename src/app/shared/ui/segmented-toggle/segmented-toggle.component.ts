@@ -1,0 +1,36 @@
+import { Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+/** One choice in a {@link SegmentedToggleComponent}. */
+export interface SegmentedToggleOption<T extends string | number = string> {
+  id: T;
+  label: string;
+  /** Optional router link — when present the button navigates instead of emitting. */
+  link?: string | readonly unknown[];
+}
+
+/**
+ * Dumb segmented toggle: a row of mutually exclusive buttons, one highlighted as active.
+ * Used by the History range switch (week / month / year) and the Settings week-start
+ * toggle (sunday / monday).
+ *
+ * - Without `link` on an option, clicking emits `activeChange` with the option id.
+ * - With `link`, the button is a `routerLink` (real anchor-like navigation).
+ * - `stretch` makes the control fill its container with equal-width buttons; without it
+ *   the group is shrink-to-fit (as used inline in a settings row).
+ */
+@Component({
+  selector: 'app-segmented-toggle',
+  standalone: true,
+  imports: [RouterLink],
+  templateUrl: './segmented-toggle.component.html',
+  styleUrl: './segmented-toggle.component.scss',
+})
+export class SegmentedToggleComponent<T extends string | number = string> {
+  readonly options = input.required<readonly SegmentedToggleOption<T>[]>();
+  readonly active = input.required<T>();
+  /** Stretch to full width with equal-width buttons. */
+  readonly stretch = input<boolean>(false);
+
+  readonly activeChange = output<T>();
+}
