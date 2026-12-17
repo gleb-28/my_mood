@@ -15,9 +15,12 @@
 
 - [] lazy loading log enries
 - [] env file
-- [] if u press on month u can see full month list to slide(but only for months with entries)
 - [] add subpages to history: week, month, year
+- [] add to current month/week/year btn in history page
+- [] sticky top nav bar for history page to switch beetwen months/years and look at graph
+- [] if u press on month u can see full month list to slide(but only for months with entries)
 - [] toggle stress and energy scale line on mood graph
+- [] drop unused migrations in idb for prev data model versions
 
 ### P1 — critical
 
