@@ -16,6 +16,8 @@ import { TagGroupStatsComponent } from '@features/tags/tag-group-stats/tag-group
 import { DialogService } from '@shared/services/dialog.service';
 import { AccordionComponent } from '@shared/ui/accordion/accordion.component';
 import { MoodEntryCardComponent } from '@shared/ui/card/mood-entry-card.component';
+import { LoadOnViewportDirective } from '@shared/directives/load-on-viewport.directive';
+import { SpinnerComponent } from '@shared/ui/spinner/spinner.component';
 
 @Component({
   selector: 'app-history',
@@ -29,6 +31,8 @@ import { MoodEntryCardComponent } from '@shared/ui/card/mood-entry-card.componen
     TagGroupStatsComponent,
     AccordionComponent,
     MoodEntryCardComponent,
+    LoadOnViewportDirective,
+    SpinnerComponent,
   ],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
@@ -52,6 +56,9 @@ export class HistoryComponent {
   protected currentMonth = this.history.currentMonth;
   protected selectedDay = this.history.selectedDay;
   protected filteredEntries = this.history.filteredEntries;
+  protected visibleEntries = this.history.visibleEntries;
+  protected visibleLogCount = this.history.visibleLogCount;
+  protected hasMoreEntries = this.history.hasMoreEntries;
   protected calendarDays = this.history.calendarDays;
   protected moodCounts = this.history.moodCounts;
   protected expandedGraphs = this.history.expandedGraphs;
@@ -64,6 +71,7 @@ export class HistoryComponent {
   nextMonth = () => this.history.nextMonth();
   isGraphExpanded = (metricId: string) => this.history.isGraphExpanded(metricId);
   toggleGraph = (metricId: string) => this.history.toggleGraph(metricId);
+  loadMoreEntries = () => this.history.loadMoreEntries();
 
   getCountPercentage = (score: MoodScore) => this.history.countPercentage(score);
 

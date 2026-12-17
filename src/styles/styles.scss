@@ -468,7 +468,7 @@ a {
   }
 
   .spinning {
-    animation: spin 1s linear infinite;
+    animation: g-spin 1s linear infinite;
   }
 
   &-primary {
@@ -915,6 +915,24 @@ input[type='number'] {
   &.active {
     background: var(--accent);
     color: var(--btn-text);
+  }
+}
+
+/*
+ * Loading spinner (global). Usage: <span class="material-icons g-spinner">autorenew</span>
+ * NOTE: keep display inline-block (the Material Icons ligature breaks inside flex/grid boxes).
+ */
+.g-spinner {
+  color: var(--accent);
+  animation: g-spin 0.9s linear infinite;
+}
+
+@keyframes g-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 

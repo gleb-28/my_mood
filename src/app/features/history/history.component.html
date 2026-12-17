@@ -154,7 +154,7 @@
     </div>
   } @else {
     <ul class="mood-list">
-      @for (entry of filteredEntries(); track entry.id) {
+      @for (entry of visibleEntries(); track entry.id) {
         @let scaleMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
         @let checkIns = checkInsState.resolve(entry.checkIns);
         @let tags = tagsState.resolve(entry.tags);
@@ -171,6 +171,14 @@
         </li>
       }
     </ul>
+
+    @if (hasMoreEntries()) {
+      <!-- Sentinel: the spinner stays visible at the end while more entries exist;
+           the directive loads the next page when it scrolls into view (once per page). -->
+      <div appLoadOnViewport class="log-load-more" (loadOnViewport)="loadMoreEntries()">
+        <app-spinner size="md" />
+      </div>
+    }
   }
 </div>
 

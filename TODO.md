@@ -13,7 +13,6 @@
 
 ## Backlog
 
-- [] lazy loading log enries
 - [] env file
 - [] add subpages to history: week, month, year
 - [] add to current month/week/year btn in history page
@@ -64,3 +63,4 @@
 - [x] short import paths (@core/_, @features/_, @shared/*)
 - [x] reuse modal component (dumb CDK-backed <app-modal>)
 - [x] Daylio CSV import done — adds missing days only
+- [x] lazy loading log entries — history log list shows 10 entries, next page loads when the spinner footer scrolls into view (reusable `appLoadOnViewport` directive + `app-spinner` component + global `.g-spinner`)

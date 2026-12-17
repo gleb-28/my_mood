@@ -13,6 +13,9 @@ import {
 } from './history.stats';
 import { isFutureDate, isOnDay, startOfDay } from '@shared/helpers/date.helpers';
 
+/** How many log entries are rendered per page (first page + each "load more"). */
+export const LOG_PAGE_SIZE = 10;
+
 /**
  * Owns the presentation logic for the History page: which month is shown,
  * the derived calendar/counts, and expanded-panel persistence.
@@ -42,6 +45,16 @@ export class HistoryState {
 
   readonly moodCounts = computed(() => moodCounts(this.filteredEntries()));
 
+  /** Number of log entries currently revealed; reset to one page when the month changes. */
+  readonly visibleLogCount = signal(LOG_PAGE_SIZE);
+
+  /** Entries rendered in the log list — `filteredEntries` sliced to the visible count. */
+  readonly visibleEntries = computed<MoodEntry[]>(() =>
+    this.filteredEntries().slice(0, this.visibleLogCount()),
+  );
+
+  readonly hasMoreEntries = computed(() => this.visibleLogCount() < this.filteredEntries().length);
+
   readonly expandedGraphs = signal<Record<string, boolean>>(
     this.localStorage.getJSON<Record<string, boolean>>(EXPANDED_GRAPHS_STORAGE_KEY, {}),
   );
@@ -52,6 +65,7 @@ export class HistoryState {
       next.setMonth(next.getMonth() - 1);
       return next;
     });
+    this.resetLogPagination();
   }
 
   nextMonth(): void {
@@ -60,6 +74,31 @@ export class HistoryState {
       next.setMonth(next.getMonth() + 1);
       return next;
     });
+    this.resetLogPagination();
+  }
+
+  /** True while the next page is being appended (shows the spinner before new cards render). */
+  readonly isLoadingMoreEntries = signal(false);
+
+  /**
+   * Reveals the next page of log entries. Resolves on the tick the page is appended,
+   * so the spinner is painted while the (re)load takes a moment.
+   */
+  loadMoreEntries(): Promise<void> {
+    if (!this.hasMoreEntries() || this.isLoadingMoreEntries()) return Promise.resolve();
+    this.isLoadingMoreEntries.set(true);
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        this.visibleLogCount.update((count) => count + LOG_PAGE_SIZE);
+        this.isLoadingMoreEntries.set(false);
+        resolve();
+      }, 150);
+    });
+  }
+
+  private resetLogPagination(): void {
+    this.visibleLogCount.set(LOG_PAGE_SIZE);
+    this.isLoadingMoreEntries.set(false);
   }
 
   countPercentage(score: MoodScore): string {
