@@ -1,0 +1,30 @@
+@if (entries().length === 0) {
+  <div class="empty-state">
+    <span class="material-icons g-emoji-large">edit_note</span>
+    <p>{{ emptyText() }}</p>
+  </div>
+} @else {
+  <ul class="mood-list">
+    @for (entry of entries(); track entry.id) {
+      <li class="mood-list-item">
+        <app-mood-entry-card
+          size="s"
+          [entry]="entry"
+          [scaleMetrics]="resolveScaleMetrics(entry)"
+          [checkIns]="resolveCheckIns(entry)"
+          [tags]="resolveTags(entry)"
+          [removable]="true"
+          (remove)="remove.emit(entry)"
+        />
+      </li>
+    }
+  </ul>
+
+  @if (hasMore()) {
+    <!-- Sentinel: the spinner stays visible at the end while more entries exist;
+         the directive asks for the next page when it scrolls into view. -->
+    <div appLoadOnViewport class="log-load-more" (loadOnViewport)="loadMore.emit()">
+      <app-spinner size="md" />
+    </div>
+  }
+}

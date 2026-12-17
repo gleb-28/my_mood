@@ -1,0 +1,46 @@
+.mood-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 0.5rem 1rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+
+  .count-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .count-icon {
+      font-size: 1.5rem;
+    }
+
+    .count-bar-container {
+      flex: 1;
+      height: 8px;
+      background: var(--border-color);
+      border-radius: 4px;
+      overflow: hidden;
+
+      .count-bar {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.3s ease;
+      }
+    }
+
+    .count-value {
+      font-size: 0.9rem;
+      min-width: 24px;
+      text-align: left;
+      width: 3.4rem;
+    }
+
+    .percentage {
+      font-size: 0.75em;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+  }
+}

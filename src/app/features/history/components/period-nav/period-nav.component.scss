@@ -1,0 +1,36 @@
+@use 'mixins' as mixins;
+
+.period-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+
+  .period-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .nav-btn {
+    background: var(--bg-secondary);
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-primary);
+    transition: all 0.2s ease;
+
+    @include mixins.hover {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    &:active {
+      transform: scale(0.9);
+    }
+  }
+}

@@ -1,0 +1,11 @@
+<div class="period-nav">
+  <button class="nav-btn" type="button" (click)="previous.emit()" aria-label="Previous period">
+    <span class="material-icons">chevron_left</span>
+  </button>
+
+  <h2 class="period-title">{{ label() }}</h2>
+
+  <button class="nav-btn" type="button" (click)="next.emit()" aria-label="Next period">
+    <span class="material-icons">chevron_right</span>
+  </button>
+</div>

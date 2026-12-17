@@ -1,0 +1,20 @@
+<div class="mood-counts">
+  @for (score of scores; track score) {
+    <div class="count-item">
+      <span class="material-icons count-icon" [style.color]="MOOD_SCALE[score].color">
+        {{ MOOD_SCALE[score].icon }}
+      </span>
+      <div class="count-bar-container">
+        <div
+          class="count-bar"
+          [style.width.%]="percentage(score)"
+          [style.background]="MOOD_SCALE[score].color"
+        ></div>
+      </div>
+      <span class="count-value">
+        {{ counts()[score] }}
+        <span class="percentage">({{ percentage(score) }}%)</span>
+      </span>
+    </div>
+  }
+</div>

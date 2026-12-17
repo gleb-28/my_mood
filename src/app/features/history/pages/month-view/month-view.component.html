@@ -1,0 +1,50 @@
+<div class="g-section-header">
+  <span class="material-icons">calendar_month</span>
+  <h2 class="g-section-title">Mood Calendar</h2>
+</div>
+
+<app-month-calendar
+  [weekdays]="weekdays()"
+  [days]="calendarDays()"
+  [isFutureDate]="isFutureDate"
+  (dayClick)="onDayClick($event)"
+/>
+
+@if (filteredEntries().length > 0) {
+  <div class="g-section-header">
+    <span class="material-icons">assessment</span>
+    <h2 class="g-section-title">Mood Count</h2>
+  </div>
+
+  <app-mood-counts [entries]="filteredEntries()" />
+}
+
+<app-history-graphs
+  [allEntries]="allEntries()"
+  [entries]="filteredEntries()"
+  [currentMonth]="currentMonth()"
+  [scaleMetrics]="scaleMetrics()"
+  [expanded]="expandedGraphs()"
+  (toggleGraph)="toggleGraph($event)"
+/>
+
+<app-history-check-ins
+  [checkIns]="checkIns()"
+  [entries]="allEntries()"
+  [currentMonth]="currentMonth()"
+/>
+
+<app-history-tags [entries]="filteredEntries()" [groups]="tagGroups()" [tags]="tags()" />
+
+<div class="g-section-header">
+  <span class="material-icons">list_alt</span>
+  <h2 class="g-section-title">Log</h2>
+</div>
+
+<app-history-log
+  [entries]="visibleEntries()"
+  [hasMore]="hasMoreEntries()"
+  emptyText="No moods logged this month."
+  (remove)="deleteEntry($event)"
+  (loadMore)="loadMoreEntries()"
+/>

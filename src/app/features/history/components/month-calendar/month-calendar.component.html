@@ -1,0 +1,28 @@
+<div class="calendar">
+  <div class="weekdays">
+    @for (day of weekdays(); track day) {
+      <span class="weekday">{{ day }}</span>
+    }
+  </div>
+  <div class="days">
+    @for (calendarDay of days(); track $index) {
+      <div
+        class="day"
+        [class.today]="calendarDay.isToday"
+        [class.empty]="!calendarDay.date"
+        [class.future]="isFutureDate()(calendarDay.date)"
+        (click)="onDayClick(calendarDay)"
+      >
+        @if (calendarDay.date) {
+          <span class="day-number">{{ calendarDay.day }}</span>
+          @if (calendarDay.moodScore) {
+            <span
+              class="mood-dot"
+              [style.background]="MOOD_SCALE[calendarDay.moodScore].color"
+            ></span>
+          }
+        }
+      </div>
+    }
+  </div>
+</div>

@@ -47,7 +47,10 @@ human-readable CSV.
 | ---------- | ------------------- | ------------------------------------------------------------ |
 | `` (empty) | → redirect          | redirects to `log`                                           |
 | `log`      | `LogComponent`      | log / edit **today's** mood                                  |
-| `history`  | `HistoryComponent`  | calendar, counts, graphs, entry list                         |
+| `history`  | `HistoryComponent`  | History shell (range toggle + period nav) with lazy children |
+| `history/week` | `WeekViewComponent` | week subpage (lazy, placeholder for now) |
+| `history/month` | `HistoryMonthViewComponent` | month subpage (lazy) — default child |
+| `history/year` | `YearViewComponent` | year subpage (lazy, placeholder for now) |
 | `settings` | `SettingsComponent` | manage metrics, check-ins, tags, app settings, export/import |
 | `**`       | → redirect          | fallback to `log`                                            |
 
@@ -217,21 +220,34 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 > The widgets this page composes live with the feature they belong to: `DayEntryModalComponent`
 > and `MoodGraphComponent` under `features/moods/`, `ScaleMetricGraphComponent` under
 > `features/scale-metrics/`, `CheckInMapList` under `features/check-ins/`, and
-> `TagGroupStatsComponent` under `features/tags/`. `history/` itself only holds the page
-> component and its page-level `data/` (models, `HistoryState`, stats helpers).
+> `TagGroupStatsComponent` under `features/tags/`. `history/` holds the page shell, the
+> reusable history sub-components in `history/components/`, its lazy subpages in
+> `history/pages/` (`week-view`, `month-view`, `year-view`), and its page-level `data/`
+> (models, `HistoryState`, stats helpers).
 
-- **Month navigation** + calendar grid; each day shows a mood dot colored by score.
-  Future days are not clickable.
-- **Clicking a past day** opens `DayEntryModalComponent` to view / create / edit /
-  delete that day's entry.
-- **Mood Count** — bar per score with counts and percentages for the month.
-- **Mood Graph** — `MoodGraphComponent` (chartist line) for the selected month.
-- **Scale-metric graphs** — one collapsible `ScaleMetricGraphComponent` per active metric.
-  Expanded/collapsed state is remembered in `localStorage`.
-- **Check-ins** — `CheckInMapList` shows which days of the month each check-in was ticked.
-- **Tags** — `TagGroupStatsComponent` summarizes tag usage (count + dates) per group;
-  tag rows expand/collapse (state remembered in `localStorage`).
-- **Log list** — the month's entries, newest first, with resolved chips and notes.
+- **Subroutes + lazy loading** — `history` is a shell route with children `week`, `month`
+  (default; `''` redirects here) and `year`. Each child is lazy-loaded with its own
+  `loadComponent` chunk. The subpage toggle (`SegmentedToggleComponent` with `link` options)
+  renders router links (`/history/week` etc.), so the URL drives the page and deep links work.
+  `HistoryState.range` is derived from the router URL and `rangeLabel` gives the period
+  title (`"December 2026"` / `"2026"` / `"Dec 14 – 20, 2026"`); `PeriodNavComponent` moves
+  by one period of the active range.
+  **Month** is fully implemented (`HistoryMonthViewComponent` in `pages/month-view`); **week**
+  (`WeekViewComponent` in `pages/week-view`) and **year** (`YearViewComponent` in `pages/year-view`)
+  are placeholders (`HistoryPlaceholderComponent`) for now.
+- **Month view** (`pages/month-view`) composes the dumb blocks below:
+  - **Mood Calendar** (`MonthCalendarComponent`) — calendar grid; each day shows a mood dot
+    colored by score. Future days are not clickable.
+  - **Clicking a past day** opens `DayEntryModalComponent` to view / create / edit / delete
+    that day's entry.
+  - **Mood Count** (`MoodCountsComponent`) — bar per score with counts and percentages.
+  - **Graphs** (`HistoryGraphsComponent`) — `MoodGraphComponent` (chartist line) plus one
+    collapsible `ScaleMetricGraphComponent` per active metric; expanded/collapsed state in
+    `localStorage`.
+  - **Check-ins** (`HistoryCheckInsComponent`) — `CheckInMapList` per check-in.
+  - **Tags** (`HistoryTagsComponent`) — `TagGroupStatsComponent` per tag group.
+  - **Log** (`HistoryLogComponent`) — entries newest first with resolved chips and notes;
+    lazy-loaded in pages of 10 via `appLoadOnViewport` + `app-spinner`.
 
 ### Settings (`features/settings`)
 
@@ -275,6 +291,16 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 | `RangePickerComponent`        | `shared/ui/range-picker`         | Material slider bound to a `ScaleMetric` config + value.                                                                                                                                                        |
 | `BottomNavComponent`          | `shared/ui/bottom-nav`           | Primary navigation.                                                                                                                                                      |
 | `TextareaAutoResizeDirective` | `shared/directives`              | grows a `<textarea>` with its content.                                                                                                                                                                          |
+| `SegmentedToggleComponent` | `shared/ui/segmented-toggle` | Dumb segmented toggle (`options`, `active`, `activeChange`, `stretch`). Used by History week/month/year and Settings week-start. |
+| `PeriodNavComponent` | `features/history/components/period-nav` | Prev/next chevrons + period label. |
+| `MonthCalendarComponent` | `features/history/components/month-calendar` | Month calendar grid with mood dots. |
+| `MoodCountsComponent` | `features/history/components/mood-counts` | Mood count bars with percentages. |
+| `HistoryGraphsComponent` | `features/history/components/history-graphs` | Mood graph + collapsible scale-metric graphs. |
+| `HistoryLogComponent` | `features/history/components/history-log` | History entry list + lazy-load footer. |
+| `HistoryCheckInsComponent` / `HistoryTagsComponent` | `features/history/components/*` | Check-in maps / tag-group stats blocks. |
+| `HistoryPlaceholderComponent` | `features/history/components/history-placeholder` | "coming soon" body for week / year. |
+| `WeekViewComponent` / `YearViewComponent` | `features/history/pages/*` | Lazy-loaded History subpages (placeholders for now). |
+| `HistoryMonthViewComponent` | `features/history/pages/month-view` | Lazy-loaded History month subpage: composes calendar, counts, graphs, check-ins, tags, log. |
 | `LoadOnViewportDirective` | `shared/directives` | `[appLoadOnViewport]` emits `(loadOnViewport)` when the host scrolls into view; re-arms after each emit so it keeps paging. Used by History log lazy loading. |
 | `SpinnerComponent` | `shared/ui/spinner` | dumb loading spinner (`size` `sm`/`md`/`lg`), renders the global `.g-spinner` Material icon. |
 | `LoggedAtPipe`                | `shared/pipes`                   | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                              |

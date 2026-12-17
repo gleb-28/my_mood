@@ -1,0 +1,76 @@
+@use 'mixins' as mixins;
+
+.calendar {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+
+    .weekday {
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+  }
+
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+
+    .day {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      position: relative;
+      gap: 2px;
+
+      &.empty {
+        visibility: hidden;
+      }
+
+      &.today {
+        background: var(--border-color);
+      }
+
+      &.future {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      &:not(.empty):not(.future) {
+        cursor: pointer;
+
+        @include mixins.hover {
+          background: var(--border-color);
+        }
+
+        &:active {
+          transform: scale(0.95);
+        }
+      }
+
+      .day-number {
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+
+      .mood-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+    }
+  }
+}

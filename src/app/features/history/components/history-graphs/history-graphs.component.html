@@ -1,0 +1,38 @@
+<app-mood-graph [entries]="allEntries()" [currentMonth]="currentMonth()" />
+
+@if (scaleMetrics().length > 0) {
+  <div class="custom-graphs-section">
+    @for (scaleMetric of scaleMetrics(); track scaleMetric.id) {
+      <app-accordion
+        [open]="expanded()[scaleMetric.id] === true"
+        (toggle)="toggleGraph.emit(scaleMetric.id)"
+      >
+        <div accordionHeader class="header-left">
+          @if (scaleMetric.isEmoji) {
+            <span class="g-emoji-icon">{{ scaleMetric.icon }}</span>
+          } @else {
+            <span class="material-icons scale-metric-icon" [style.color]="scaleMetric.color">{{
+              scaleMetric.icon
+            }}</span>
+          }
+          <span class="g-section-title scale-metric-label">{{ scaleMetric.label }} Graph</span>
+        </div>
+        <span
+          accordionHeader
+          class="material-icons chevron"
+          [class.rotated]="expanded()[scaleMetric.id] === true"
+        >
+          arrow_left
+        </span>
+
+        <div accordionBody>
+          <app-scale-metric-graph
+            [scaleMetric]="scaleMetric"
+            [entries]="entries()"
+            [currentMonth]="currentMonth()"
+          />
+        </div>
+      </app-accordion>
+    }
+  </div>
+}
