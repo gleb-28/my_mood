@@ -14,8 +14,6 @@
 ## Backlog
 
 - [] env file
-- [] sticky top nav bar for history page to switch beetwen months/years and look at graph
-- [] ability to hide nav history bar and remember the state in local storage
 - [] restore prev rout when user switches pages
 - [] add "to current month/week/year" btn in history page
 - [] if u press on month u can see full month list to slide(but only for months with entries)
@@ -68,3 +66,5 @@
 - [x] history subpages: week / month / year toggle — month implemented, week and year placeholders; history split into reusable components (month-calendar, mood-counts, history-graphs, history-log, history-check-ins, history-tags, period-nav, range toggle)
 - [x] history subpages as lazy-loaded subroutes (`/history/week`, `/history/month`, `/history/year`; shell + router-outlet, toggle renders router links, `HistoryState.range` derived from URL)
 - [x] specific years,months, weeks should be dynamic subroutes also (`/history/week/:period`, `/history/month/:period`, `/history/year/:period`)
+- [x] smart sticky top nav bar for history page (shows on scroll up, hides on scroll down) to switch beetwen months/years and look at graph
+- ~~[] ability to hide nav history bar and remember the state in local storage~~

@@ -7,7 +7,48 @@
   margin-bottom: 1rem;
 }
 
+.history-sticky-nav {
+  position: sticky;
+  top: -1px; /* prevent 1px seam while stuck */
+  z-index: 20;
+  background: var(--bg-primary);
+  margin-bottom: 0.5rem;
+  padding-top: 1px; /* compensate for negative top */
+  /* Shadow only when scrolled away from top (see .stuck). */
+  box-shadow: none;
+  border-bottom: 1px solid transparent;
+  transform: translateY(0);
+  transition:
+    transform 220ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+  will-change: transform;
+}
+
+.history-sticky-nav.stuck {
+  box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.18);
+  border-bottom-color: var(--border-color);
+}
+
+.history-sticky-nav.hidden {
+  /* Slide out of view without collapsing layout (avoids scroll/content flicker). */
+  transform: translateY(-115%);
+  box-shadow: none;
+  border-bottom-color: transparent;
+  pointer-events: none;
+}
+
+.history-sticky-nav-inner {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  background: var(--bg-primary);
+}
+
 .range-toggle {
   display: block;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.history-sticky-nav app-period-nav {
+  display: block;
 }

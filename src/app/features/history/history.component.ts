@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { HistoryState } from './data/history.state';
 import {
@@ -13,6 +13,9 @@ import { historyPeriodLink } from './data/history-route.utils';
 /**
  * History page shell: subpage toggle (week / month / year as router links), period
  * navigation and a `<router-outlet>` for the active lazy-loaded subpage.
+ *
+ * The nav bar is "smart sticky": it stays at the top, hides when scrolling down,
+ * and reappears when scrolling up. Shadow is shown only when scrolled away from top.
  */
 @Component({
   selector: 'app-history',
@@ -23,10 +26,50 @@ import { historyPeriodLink } from './data/history-route.utils';
 })
 export class HistoryComponent {
   protected history = inject(HistoryState);
+  private destroyRef = inject(DestroyRef);
 
   protected range = this.history.range;
   protected rangeLabel = this.history.rangeLabel;
   protected selectedDay = this.history.selectedDay;
+
+  /** Smart-sticky visibility: hidden on scroll down, shown on scroll up. */
+  protected navHidden = signal(false);
+  /** True when the page is scrolled away from the top (used for shadow). */
+  protected navStuck = signal(false);
+  private lastScrollY = 0;
+  private scrollAccum = 0;
+
+  constructor() {
+    // The app scrolls inside `.content-area` (see app.scss), not the window.
+    // Scroll events don't bubble, so listen in capture phase on document.
+    if (typeof document !== 'undefined') {
+      const getScrollTop = (): number => {
+        const container = document.querySelector<HTMLElement>('.content-area');
+        return container ? container.scrollTop : window.scrollY || document.documentElement.scrollTop || 0;
+      };
+
+      // Initialize from current position so we don't hide/show incorrectly on revisit.
+      const initialY = getScrollTop();
+      this.lastScrollY = initialY;
+      this.navStuck.set(initialY > 16);
+
+      const onScroll = (event: Event): void => {
+        const target = event.target;
+        if (target instanceof HTMLElement) {
+          if (!target.classList.contains('content-area')) return;
+          this.handleScroll(target.scrollTop);
+          return;
+        }
+        // Fallback for document/window scrolling.
+        if (target === document) {
+          this.handleScroll(window.scrollY || document.documentElement.scrollTop || 0);
+        }
+      };
+
+      document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+      this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+    }
+  }
 
   /**
    * Toggle options; each links to the subpage for the current anchor date, so
@@ -41,4 +84,43 @@ export class HistoryComponent {
   protected nextPeriod = () => this.history.nextPeriod();
   protected getEntryForDate = (date: Date) => this.history.getEntryForDate(date);
   protected closeDayModal = () => this.history.closeDayModal();
+
+  private handleScroll(currentY: number): void {
+    const delta = currentY - this.lastScrollY;
+    this.lastScrollY = currentY;
+
+    // Always show near the top.
+    if (currentY <= 16) {
+      if (this.navHidden()) this.navHidden.set(false);
+      if (this.navStuck()) this.navStuck.set(false);
+      this.scrollAccum = 0;
+      return;
+    }
+
+    if (!this.navStuck() && currentY > 24) this.navStuck.set(true);
+
+    // Ignore jitter.
+    if (Math.abs(delta) < 2) return;
+
+    // Reset accumulation when direction changes.
+    if ((delta > 0 && this.scrollAccum < 0) || (delta < 0 && this.scrollAccum > 0)) {
+      this.scrollAccum = 0;
+    }
+    this.scrollAccum += delta;
+
+    if (!this.navHidden()) {
+      // Hide on sustained downward scroll, only after passing the nav area.
+      if (this.scrollAccum > 24 && currentY > 160) {
+        this.navHidden.set(true);
+        this.scrollAccum = 0;
+      }
+      return;
+    }
+
+    // Show on sustained upward scroll.
+    if (this.scrollAccum < -18) {
+      this.navHidden.set(false);
+      this.scrollAccum = 0;
+    }
+  }
 }

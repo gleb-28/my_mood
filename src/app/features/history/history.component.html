@@ -3,14 +3,23 @@
     <h1>history</h1>
   </header>
 
-  <app-segmented-toggle
-    class="range-toggle"
-    [options]="rangeOptions()"
-    [active]="range()"
-    [stretch]="true"
-  />
+  <div
+    class="history-sticky-nav"
+    [class.hidden]="navHidden()"
+    [class.stuck]="navStuck()"
+    aria-label="History period navigation"
+  >
+    <div class="history-sticky-nav-inner">
+      <app-segmented-toggle
+        class="range-toggle"
+        [options]="rangeOptions()"
+        [active]="range()"
+        [stretch]="true"
+      />
 
-  <app-period-nav [label]="rangeLabel()" (previous)="prevPeriod()" (next)="nextPeriod()" />
+      <app-period-nav [label]="rangeLabel()" (previous)="prevPeriod()" (next)="nextPeriod()" />
+    </div>
+  </div>
 
   <router-outlet />
 </div>
