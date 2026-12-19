@@ -8,9 +8,9 @@ services:
     container_name: my_mood-frontend
     restart: unless-stopped
     ports:
-      - '8877:80' # Map host port 8880 to container port 80
+      - '8877:80' # Map host port 8877 to container port 80
     healthcheck:
-      test: ['CMD-SHELL', 'wget -q --spider http://localhost/ || exit 1']
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/']
       interval: 30s
       timeout: 5s
       retries: 3
