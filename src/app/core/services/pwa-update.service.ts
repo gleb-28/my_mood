@@ -1,4 +1,5 @@
 import { Injectable, inject, signal, DestroyRef } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { SwUpdate } from '@angular/service-worker';
 import { interval } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -7,6 +8,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 export class PwaUpdateService {
   private swUpdate = inject(SwUpdate);
   private destroyRef = inject(DestroyRef);
+  private document = inject(DOCUMENT);
 
   readonly updateAvailable = signal(false);
 
@@ -49,7 +51,7 @@ export class PwaUpdateService {
     this.pendingUpdate = false;
     this.updateAvailable.set(false);
     this.swUpdate.activateUpdate().then(() => {
-      document.location.reload();
+      this.document.location.reload();
     });
   }
 

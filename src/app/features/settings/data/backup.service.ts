@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { MoodState } from '@features/moods/data/mood.state';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
@@ -48,6 +49,7 @@ export class BackupService {
   private checkInsState = inject(CheckInsState);
   private tagsState = inject(TagsState);
   private appSettingsState = inject(AppSettingsState);
+  private document = inject(DOCUMENT);
 
   /** Builds a snapshot of all persisted data. */
   buildBackup(): BackupData {
@@ -94,12 +96,12 @@ export class BackupService {
     const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
 
-    const a = document.createElement('a');
+    const a = this.document.createElement('a');
     a.href = url;
     a.download = filename;
-    document.body.appendChild(a);
+    this.document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
+    this.document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
 

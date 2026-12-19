@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { HistoryState } from './data/history.state';
 import {
@@ -27,6 +28,7 @@ import { historyPeriodLink } from './data/history-route.utils';
 export class HistoryComponent {
   protected history = inject(HistoryState);
   private destroyRef = inject(DestroyRef);
+  private document = inject(DOCUMENT);
 
   protected range = this.history.range;
   protected rangeLabel = this.history.rangeLabel;
@@ -41,34 +43,37 @@ export class HistoryComponent {
 
   constructor() {
     // The app scrolls inside `.content-area` (see app.scss), not the window.
-    // Scroll events don't bubble, so listen in capture phase on document.
-    if (typeof document !== 'undefined') {
-      const getScrollTop = (): number => {
-        const container = document.querySelector<HTMLElement>('.content-area');
-        return container ? container.scrollTop : window.scrollY || document.documentElement.scrollTop || 0;
-      };
+    // Scroll events don't bubble, so listen in capture phase on the injected document.
+    const getScrollTop = (): number => {
+      const container = this.document.querySelector<HTMLElement>('.content-area');
+      if (container) return container.scrollTop;
+      const view = this.document.defaultView;
+      return view?.scrollY ?? this.document.documentElement.scrollTop ?? 0;
+    };
 
-      // Initialize from current position so we don't hide/show incorrectly on revisit.
-      const initialY = getScrollTop();
-      this.lastScrollY = initialY;
-      this.navStuck.set(initialY > 16);
+    // Initialize from current position so we don't hide/show incorrectly on revisit.
+    const initialY = getScrollTop();
+    this.lastScrollY = initialY;
+    this.navStuck.set(initialY > 16);
 
-      const onScroll = (event: Event): void => {
-        const target = event.target;
-        if (target instanceof HTMLElement) {
-          if (!target.classList.contains('content-area')) return;
-          this.handleScroll(target.scrollTop);
-          return;
-        }
-        // Fallback for document/window scrolling.
-        if (target === document) {
-          this.handleScroll(window.scrollY || document.documentElement.scrollTop || 0);
-        }
-      };
+    const onScroll = (event: Event): void => {
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        if (!target.classList.contains('content-area')) return;
+        this.handleScroll(target.scrollTop);
+        return;
+      }
+      // Fallback for document scrolling.
+      if (target === this.document) {
+        const view = this.document.defaultView;
+        this.handleScroll(view?.scrollY ?? this.document.documentElement.scrollTop ?? 0);
+      }
+    };
 
-      document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-      this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
-    }
+    this.document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    this.destroyRef.onDestroy(() =>
+      this.document.removeEventListener('scroll', onScroll, true),
+    );
   }
 
   /**
