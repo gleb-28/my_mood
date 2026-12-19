@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { historyPeriodRedirectGuard } from '@features/history/data/history-redirect.guard';
 
 export const routes: Routes = [
   {
@@ -19,6 +20,11 @@ export const routes: Routes = [
     children: [
       {
         path: 'week',
+        canActivate: [historyPeriodRedirectGuard('week')],
+        children: [],
+      },
+      {
+        path: 'week/:period',
         loadComponent: () =>
           import('@features/history/pages/week-view/week-view.component').then(
             (m) => m.WeekViewComponent,
@@ -26,6 +32,11 @@ export const routes: Routes = [
       },
       {
         path: 'month',
+        canActivate: [historyPeriodRedirectGuard('month')],
+        children: [],
+      },
+      {
+        path: 'month/:period',
         loadComponent: () =>
           import('@features/history/pages/month-view/month-view.component').then(
             (m) => m.HistoryMonthViewComponent,
@@ -33,12 +44,21 @@ export const routes: Routes = [
       },
       {
         path: 'year',
+        canActivate: [historyPeriodRedirectGuard('year')],
+        children: [],
+      },
+      {
+        path: 'year/:period',
         loadComponent: () =>
           import('@features/history/pages/year-view/year-view.component').then(
             (m) => m.YearViewComponent,
           ),
       },
-      { path: '', redirectTo: 'month', pathMatch: 'full' },
+      {
+        path: '',
+        redirectTo: 'month',
+        pathMatch: 'full',
+      },
     ],
   },
   {

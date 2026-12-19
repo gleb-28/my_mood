@@ -8,6 +8,7 @@ import {
 import { HistoryRange } from './data/history.models';
 import { DayEntryModalComponent } from '@features/moods/day-entry-modal/day-entry-modal.component';
 import { PeriodNavComponent } from './components/period-nav/period-nav.component';
+import { historyPeriodLink } from './data/history-route.utils';
 
 /**
  * History page shell: subpage toggle (week / month / year as router links), period
@@ -27,10 +28,14 @@ export class HistoryComponent {
   protected rangeLabel = this.history.rangeLabel;
   protected selectedDay = this.history.selectedDay;
 
-  /** Toggle options; each is a router link to its subpage (`/history/week`, ...). */
-  protected rangeOptions = computed<SegmentedToggleOption<HistoryRange>[]>(() =>
-    this.history.ranges.map((r) => ({ ...r, link: ['/history', r.id] })),
-  );
+  /**
+   * Toggle options; each links to the subpage for the current anchor date, so
+   * switching ranges preserves the period being viewed (e.g. month 2026-05 -> year 2026).
+   */
+  protected rangeOptions = computed<SegmentedToggleOption<HistoryRange>[]>(() => {
+    const anchor = this.history.currentMonth();
+    return this.history.ranges.map((r) => ({ ...r, link: historyPeriodLink(r.id, anchor) }));
+  });
 
   protected prevPeriod = () => this.history.prevPeriod();
   protected nextPeriod = () => this.history.nextPeriod();
