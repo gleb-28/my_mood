@@ -31,6 +31,11 @@ export class SegmentedToggleComponent<T extends string | number = string> {
   readonly active = input.required<T>();
   /** Stretch to full width with equal-width buttons. */
   readonly stretch = input<boolean>(false);
+  /**
+   * Style of the active segment: `primary` (filled accent) or `secondary` (outlined,
+   * e.g. to hint that pressing the active range jumps back to the current period).
+   */
+  readonly activeVariant = input<'primary' | 'secondary'>('primary');
 
   readonly activeChange = output<T>();
 }

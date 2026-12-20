@@ -14,8 +14,7 @@
 ## Backlog
 
 - [] env file
-- [] restore prev rout when user switches pages
-- [] add "to current month/week/year" btn in history page
+- [] restore prev rout when user switches pages(behavior setting)
 - [] if u press on month u can see full month list to slide(but only for months with entries)
 - [] toggle stress and energy scale line on mood graph
 - [] drop unused migrations in idb for prev data model versions
@@ -70,3 +69,4 @@
 - [x] specific years,months, weeks should be dynamic subroutes also (`/history/week/:period`, `/history/month/:period`, `/history/year/:period`)
 - [x] smart sticky top nav bar for history page (shows on scroll up, hides on scroll down) to switch beetwen months/years and look at graph
 - ~~[] ability to hide nav history bar and remember the state in local storage~~
+- [x] add "to current month/week/year" btn in history page(implemeted with changable state of nav bar select )

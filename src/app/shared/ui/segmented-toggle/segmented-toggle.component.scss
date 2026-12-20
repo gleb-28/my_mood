@@ -1,3 +1,5 @@
+@use 'mixins' as mixins;
+
 :host {
   display: inline-block;
 }
@@ -23,11 +25,26 @@
   color: var(--text-secondary);
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.3s;
+  transition: all 0.2s;
 
   &.active {
     background: var(--accent);
     color: var(--btn-text);
+  }
+
+  &.active.secondary {
+    background: var(--bg-primary);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+
+    @include mixins.hover {
+      background: var(--accent-hover);
+      color: var(--bg-primary);
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
   }
 }
 

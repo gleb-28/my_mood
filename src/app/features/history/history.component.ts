@@ -34,6 +34,7 @@ export class HistoryComponent {
   private router = inject(Router);
 
   protected range = this.history.range;
+  protected isCurrentPeriod = this.history.isCurrentPeriod;
   protected rangeLabel = this.history.rangeLabel;
   protected selectedDay = this.history.selectedDay;
 

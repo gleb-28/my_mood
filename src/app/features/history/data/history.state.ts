@@ -117,6 +117,11 @@ export class HistoryState {
    */
   readonly currentMonth = computed<Date>(() => this.routeState().period);
 
+  /** True when the viewed period is today's week/month/year for the active range. */
+  readonly isCurrentPeriod = computed<boolean>(
+    () => this.currentMonth().getTime() === currentPeriodDate(this.range()).getTime(),
+  );
+
   /** Title for the period navigation bar, e.g. "December 2026" / "2026" / "Dec 14 – 20, 2026". */
   readonly rangeLabel = computed<string>(() => {
     const date = this.currentMonth();

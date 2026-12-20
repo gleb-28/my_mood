@@ -237,6 +237,9 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   `HistoryPlaceholderComponent`. The subpage toggle (`SegmentedToggleComponent` with `link`
   options) links to the **current** period of each range (`currentPeriodDate`), so pressing
   week / month / year always lands on today's week / month / year; deep links still work.
+  When the viewed period is not today's, the active range segment switches to the
+  secondary (outlined) style (`SegmentedToggleComponent.activeVariant`), hinting that
+  pressing it returns to the current period.
   `HistoryState.range` is derived from the router URL and `rangeLabel` gives the period
   title (`"December 2026"` / `"2026"` / `"Dec 14 – 20, 2026"`); `PeriodNavComponent` moves
   by one period of the active range. `historyRange` pipe exposes the range noun to templates.

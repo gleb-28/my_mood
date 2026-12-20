@@ -4,6 +4,7 @@
       <a
         class="g-toggle-btn"
         [class.active]="option.id === active()"
+        [class.secondary]="option.id === active() && activeVariant() === 'secondary'"
         [routerLink]="option.link"
         [attr.aria-current]="option.id === active() ? 'page' : null"
       >
@@ -14,6 +15,7 @@
         type="button"
         class="g-toggle-btn"
         [class.active]="option.id === active()"
+        [class.secondary]="option.id === active() && activeVariant() === 'secondary'"
         [attr.aria-pressed]="option.id === active()"
         (click)="activeChange.emit(option.id)"
       >
