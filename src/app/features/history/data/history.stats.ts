@@ -1,7 +1,7 @@
 import { MoodEntry, MoodScore } from '@features/moods/data/mood.models';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
 import { Tag, TagGroup, TagWithStats } from '@features/tags/data/tag.models';
-import { CalendarDay } from './history.models';
+import { CalendarDay, HistoryRange } from './history.models';
 import {
   daysInMonth,
   endOfMonth,
@@ -10,11 +10,106 @@ import {
   startOfDay,
   startOfMonth,
 } from '@shared/helpers/date.helpers';
+import { startOfWeekMonday } from './history-route.utils';
+
+/** Dates for the days of the period containing `date`. */
+function periodDays(date: Date, range: HistoryRange): Date[] {
+  if (range === 'week') {
+    const start = startOfWeekMonday(date);
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(start);
+      day.setDate(day.getDate() + i);
+      return day;
+    });
+  }
+  if (range === 'year') {
+    const year = date.getFullYear();
+    return Array.from({ length: 12 }, (_, i) => new Date(year, i, 1));
+  }
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  return Array.from({ length: daysInMonth(date) }, (_, i) => new Date(year, month, i + 1));
+}
+
+/** Short label for a day within the active period (used by day strips). */
+function periodDayLabel(day: Date, range: HistoryRange): string {
+  if (range === 'month') return String(day.getDate());
+  return day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+/** X-axis label for a graph day: day number for week/month, month name for year. */
+function chartDayLabel(day: Date, range: HistoryRange): string {
+  if (range === 'year') return day.toLocaleDateString(undefined, { month: 'short' });
+  return String(day.getDate());
+}
+
+/** Latest entry logged on each day, with the label used by the active period. */
+function periodSeries(
+  entries: MoodEntry[],
+  date: Date,
+  range: HistoryRange,
+): {
+  labels: string[];
+  series: (number | null)[];
+  points: { label: string; score: number; timestamp: number }[];
+} {
+  const labels: string[] = [];
+  const series: (number | null)[] = [];
+  const points: { label: string; score: number; timestamp: number }[] = [];
+
+  for (const day of periodDays(date, range)) {
+    const label = chartDayLabel(day, range);
+    const latest = latestEntryForDay(entries, startOfDay(day));
+    labels.push(label);
+    series.push(latest ? latest.score : null);
+    if (latest) points.push({ label, score: latest.score, timestamp: latest.timestamp });
+  }
+
+  // Weeks always show all seven days; months trim to the days that have data.
+  if (range === 'week') return { labels, series, points };
+
+  const trimmed = trimSeries(labels, series);
+  return {
+    labels: trimmed.labels,
+    series: trimmed.series,
+    points: points.filter((p) => trimmed.labels.includes(p.label)),
+  };
+}
 
 /** Entries that fall within the local month of `month`, newest first. */
 export function filterEntriesByMonth(entries: MoodEntry[], month: Date): MoodEntry[] {
   const start = startOfMonth(month);
   const end = endOfMonth(month);
+  return entries
+    .filter((entry) => entry.timestamp >= start && entry.timestamp < end)
+    .sort((a, b) => b.timestamp - a.timestamp);
+}
+
+/** Start/end (exclusive) timestamps for the period containing `date`. */
+export function periodBounds(date: Date, range: HistoryRange): { start: number; end: number } {
+  if (range === 'week') {
+    const start = startOfWeekMonday(date);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+    return { start: startOfDay(start), end: startOfDay(end) };
+  }
+  if (range === 'year') {
+    const year = date.getFullYear();
+    return {
+      start: new Date(year, 0, 1).getTime(),
+      end: new Date(year + 1, 0, 1).getTime(),
+    };
+  }
+  return { start: startOfMonth(date), end: endOfMonth(date) };
+}
+
+/** Entries within the active period (week / month / year), newest first. */
+export function filterEntriesByPeriod(
+  entries: MoodEntry[],
+  date: Date,
+  range: HistoryRange,
+): MoodEntry[] {
+  const { start, end } = periodBounds(date, range);
   return entries
     .filter((entry) => entry.timestamp >= start && entry.timestamp < end)
     .sort((a, b) => b.timestamp - a.timestamp);
@@ -58,10 +153,55 @@ export function buildCalendarDays(
   return days;
 }
 
+/** Builds the seven calendar cells for the week containing `date`. */
+export function buildWeekDays(
+  date: Date,
+  entries: MoodEntry[],
+  _weekStartDay: 0 | 1 = 1,
+): CalendarDay[] {
+  // History week routes are Monday-based (see startOfWeekMonday), so the cells
+  // always cover Monday–Sunday. The header for the week view uses Monday-first labels.
+  const start = startOfWeekMonday(date);
+  const today = new Date();
+  const days: CalendarDay[] = [];
+
+  for (let i = 0; i < 7; i++) {
+    const current = new Date(start);
+    current.setDate(current.getDate() + i);
+    const latest = latestEntryForDay(entries, startOfDay(current));
+    days.push({
+      date: current,
+      day: current.getDate(),
+      isToday: isSameDate(current, today),
+      moodScore: latest?.score,
+    });
+  }
+  return days;
+}
+
+/**
+ * Builds the calendar cells for the active range. Week renders a single Monday–Sunday
+ * week; month renders the month grid. (Year grid is the next iteration.)
+ */
+export function buildPeriodCalendarDays(
+  date: Date,
+  entries: MoodEntry[],
+  weekStartDay: 0 | 1,
+  range: HistoryRange = 'month',
+): CalendarDay[] {
+  if (range === 'week') return buildWeekDays(date, entries, weekStartDay);
+  return buildCalendarDays(date, entries, weekStartDay);
+}
+
 /** Weekday labels rotated so the week starts on `weekStartDay`. */
 export function weekdayLabels(weekStartDay: 0 | 1): string[] {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   return [...days.slice(weekStartDay), ...days.slice(0, weekStartDay)];
+}
+
+/** Weekday labels for the active range; week routes are Monday-based, so Monday-first. */
+export function weekdayLabelsForRange(range: HistoryRange, weekStartDay: 0 | 1): string[] {
+  return weekdayLabels(range === 'week' ? 1 : weekStartDay);
 }
 
 /** Mood score counts for the given entries. */
@@ -78,57 +218,38 @@ export function countPercentage(counts: Record<MoodScore, number>, score: MoodSc
   return Math.round((counts[score] / total) * 100).toString();
 }
 
-/** Day-of-month / score pairs for the mood chart, trimmed to the data range. */
+/** Day / score pairs for the mood chart, trimmed to the data range. */
 export function buildMoodSeries(
   entries: MoodEntry[],
-  month: Date,
+  date: Date,
+  range: HistoryRange = 'month',
 ): {
   labels: string[];
   series: (number | null)[];
-  points: { day: number; score: number; timestamp: number }[];
+  points: { label: string; score: number; timestamp: number }[];
 } {
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-  const totalDays = daysInMonth(month);
-
-  const labels: string[] = [];
-  const series: (number | null)[] = [];
-  const points: { day: number; score: number; timestamp: number }[] = [];
-
-  for (let day = 1; day <= totalDays; day++) {
-    const dayStart = startOfDay(new Date(year, monthIndex, day));
-    const latest = latestEntryForDay(entries, dayStart);
-    labels.push(String(day));
-    series.push(latest ? latest.score : null);
-    if (latest) points.push({ day, score: latest.score, timestamp: latest.timestamp });
-  }
-
-  const { labels: trimmedLabels, series: trimmedSeries } = trimSeries(labels, series);
-  return { labels: trimmedLabels, series: trimmedSeries, points };
+  return periodSeries(entries, date, range);
 }
 
-/** Day-of-month / scale-metric-value pairs for a scale metric chart, trimmed to the data range. */
+/** Day / scale-metric-value pairs for a scale metric chart, trimmed to the data range. */
 export function buildScaleMetricSeries(
   entries: MoodEntry[],
-  month: Date,
+  date: Date,
   scaleMetric: ScaleMetric,
+  range: HistoryRange = 'month',
 ): { labels: string[]; series: (number | null)[] } {
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-  const totalDays = daysInMonth(month);
-
   const labels: string[] = [];
   const series: (number | null)[] = [];
 
-  for (let day = 1; day <= totalDays; day++) {
-    const dayStart = startOfDay(new Date(year, monthIndex, day));
-    const latest = latestEntryForDay(entries, dayStart);
-    labels.push(String(day));
+  for (const day of periodDays(date, range)) {
+    const latest = latestEntryForDay(entries, startOfDay(day));
+    labels.push(chartDayLabel(day, range));
     const value =
       latest?.scaleMetrics.find((x) => x.scaleMetricId === scaleMetric.id)?.value ?? null;
     series.push(value);
   }
 
+  if (range === 'week') return { labels, series };
   return trimSeries(labels, series);
 }
 
@@ -154,23 +275,33 @@ function trimSeries(
   };
 }
 
-/** Day numbers in `month` where the check-in was ticked. */
+/** A completed check-in day rendered in the day strip. */
+export interface CompletedDay {
+  label: string;
+  isToday: boolean;
+}
+
+/** Days where the check-in was ticked within the active period. */
 export function checkInCompletedDays(
   entries: MoodEntry[],
-  month: Date,
+  date: Date,
   checkInId: string,
-): number[] {
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-  const totalDays = daysInMonth(month);
-  const completed: number[] = [];
+  range: HistoryRange = 'month',
+): CompletedDay[] {
+  const completed: CompletedDay[] = [];
+  const today = new Date();
 
-  for (let day = 1; day <= totalDays; day++) {
-    const dayStart = startOfDay(new Date(year, monthIndex, day));
+  for (const current of periodDays(date, range)) {
+    const dayStart = startOfDay(current);
     const done = entries.some(
       (e) => isOnDay(e.timestamp, dayStart) && e.checkIns.includes(checkInId),
     );
-    if (done) completed.push(day);
+    if (done) {
+      completed.push({
+        label: periodDayLabel(current, range),
+        isToday: isSameDate(current, today),
+      });
+    }
   }
   return completed;
 }

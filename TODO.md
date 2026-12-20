@@ -63,7 +63,9 @@
 - [x] reuse modal component (dumb CDK-backed <app-modal>)
 - [x] Daylio CSV import done — adds missing days only
 - [x] lazy loading log entries — history log list shows 10 entries, next page loads when the spinner footer scrolls into view (reusable `appLoadOnViewport` directive + `app-spinner` component + global `.g-spinner`)
-- [x] history subpages: week / month / year toggle — month implemented, week and year placeholders; history split into reusable components (month-calendar, mood-counts, history-graphs, history-log, history-check-ins, history-tags, period-nav, range toggle)
+- [x] history subpages: week / month / year toggle — week and month implemented via shared `period-view`; year placeholder; history split into reusable components (mood-calendar, mood-counts, history-graphs, history-log, history-check-ins, history-tags, period-nav, range toggle, historyRange pipe)
+- [x] history range toggle links to current period; week view reuses month blocks with range-aware calendar/graphs/check-in days
+- [x] day-dot strip supports month-prefixed labels (week view)
 - [x] history subpages as lazy-loaded subroutes (`/history/week`, `/history/month`, `/history/year`; shell + router-outlet, toggle renders router links, `HistoryState.range` derived from URL)
 - [x] specific years,months, weeks should be dynamic subroutes also (`/history/week/:period`, `/history/month/:period`, `/history/year/:period`)
 - [x] smart sticky top nav bar for history page (shows on scroll up, hides on scroll down) to switch beetwen months/years and look at graph

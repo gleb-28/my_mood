@@ -1,9 +1,9 @@
 <div class="g-section-header">
-  <span class="material-icons">calendar_month</span>
+  <span class="material-icons">{{ meta().icon }}</span>
   <h2 class="g-section-title">Mood Calendar</h2>
 </div>
 
-<app-month-calendar
+<app-mood-calendar
   [weekdays]="weekdays()"
   [days]="calendarDays()"
   [isFutureDate]="isFutureDate"
@@ -23,6 +23,7 @@
   [allEntries]="allEntries()"
   [entries]="filteredEntries()"
   [currentMonth]="currentMonth()"
+  [range]="range()"
   [scaleMetrics]="scaleMetrics()"
   [expanded]="expandedGraphs()"
   (toggleGraph)="toggleGraph($event)"
@@ -32,6 +33,7 @@
   [checkIns]="checkIns()"
   [entries]="allEntries()"
   [currentMonth]="currentMonth()"
+  [range]="range()"
 />
 
 <app-history-tags [entries]="filteredEntries()" [groups]="tagGroups()" [tags]="tags()" />
@@ -44,7 +46,7 @@
 <app-history-log
   [entries]="visibleEntries()"
   [hasMore]="hasMoreEntries()"
-  emptyText="No moods logged this month."
+  [emptyText]="meta().emptyLog"
   (remove)="deleteEntry($event)"
   (loadMore)="loadMoreEntries()"
 />

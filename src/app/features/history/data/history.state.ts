@@ -14,11 +14,11 @@ import {
 } from './history.models';
 import { MoodEntry, MoodScore } from '@features/moods/data/mood.models';
 import {
-  buildCalendarDays,
+  buildPeriodCalendarDays,
   countPercentage,
-  filterEntriesByMonth,
+  filterEntriesByPeriod,
   moodCounts,
-  weekdayLabels,
+  weekdayLabelsForRange,
 } from './history.stats';
 import { formatFullDate, isFutureDate, isOnDay, startOfDay } from '@shared/helpers/date.helpers';
 import {
@@ -130,17 +130,20 @@ export class HistoryState {
     }
   });
 
-  readonly weekdays = computed(() => weekdayLabels(this.settingsState.weekStartDay()));
+  readonly weekdays = computed(() =>
+    weekdayLabelsForRange(this.range(), this.settingsState.weekStartDay()),
+  );
 
   readonly filteredEntries = computed<MoodEntry[]>(() =>
-    filterEntriesByMonth(this.moodState.entries(), this.currentMonth()),
+    filterEntriesByPeriod(this.moodState.entries(), this.currentMonth(), this.range()),
   );
 
   readonly calendarDays = computed<CalendarDay[]>(() =>
-    buildCalendarDays(
+    buildPeriodCalendarDays(
       this.currentMonth(),
       this.moodState.entries(),
       this.settingsState.weekStartDay(),
+      this.range(),
     ),
   );
 
@@ -160,15 +163,15 @@ export class HistoryState {
     this.localStorage.getJSON<Record<string, boolean>>(EXPANDED_GRAPHS_STORAGE_KEY, {}),
   );
 
-  /** Navigates to the History subpage (week / month / year), keeping the current anchor date. */
+  /** Navigates to the History subpage (week / month / year) for its current period. */
   setRange(range: HistoryRange): void {
     if (this.range() === range) return;
-    this.navigateToPeriod(range, this.currentMonth());
+    this.navigateToPeriod(range, currentPeriodDate(range));
   }
 
-  /** UrlTree for a History subpage, preserving the current anchor date formatted for that range. */
+  /** UrlTree for the current period of a History subpage. */
   rangeUrl(range: HistoryRange): UrlTree {
-    return this.router.createUrlTree(historyPeriodLink(range, this.currentMonth()));
+    return this.router.createUrlTree(historyPeriodLink(range, currentPeriodDate(range)));
   }
 
   /** Moves to the previous period of the active range. */

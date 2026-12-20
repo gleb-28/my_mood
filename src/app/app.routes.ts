@@ -26,8 +26,8 @@ export const routes: Routes = [
       {
         path: 'week/:period',
         loadComponent: () =>
-          import('@features/history/pages/week-view/week-view.component').then(
-            (m) => m.WeekViewComponent,
+          import('@features/history/pages/period-view/period-view.component').then(
+            (m) => m.HistoryPeriodViewComponent,
           ),
       },
       {
@@ -38,8 +38,8 @@ export const routes: Routes = [
       {
         path: 'month/:period',
         loadComponent: () =>
-          import('@features/history/pages/month-view/month-view.component').then(
-            (m) => m.HistoryMonthViewComponent,
+          import('@features/history/pages/period-view/period-view.component').then(
+            (m) => m.HistoryPeriodViewComponent,
           ),
       },
       {

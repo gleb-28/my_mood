@@ -12,6 +12,7 @@ import { lineChart } from 'chartist';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
 import { MoodEntry } from '@features/moods/data/mood.models';
 import { buildScaleMetricSeries } from '@features/history/data/history.stats';
+import { HistoryRange } from '@features/history/data/history.models';
 
 @Component({
   selector: 'app-scale-metric-graph',
@@ -23,15 +24,17 @@ export class ScaleMetricGraphComponent implements AfterViewInit, OnDestroy {
   entries = input.required<MoodEntry[]>();
   currentMonth = input.required<Date>();
   scaleMetric = input.required<ScaleMetric>();
+  /** Which period the anchor date represents; drives the chart's day labels. */
+  range = input<HistoryRange>('month');
 
   chartContainer = viewChild<ElementRef<HTMLDivElement>>('chartContainer');
   private chart: any = null;
 
   protected chartData = computed(() =>
-    buildScaleMetricSeries(this.entries(), this.currentMonth(), this.scaleMetric()),
+    buildScaleMetricSeries(this.entries(), this.currentMonth(), this.scaleMetric(), this.range()),
   );
 
-  protected hasData = computed(() => this.chartData().series.length > 0);
+  protected hasData = computed(() => this.chartData().series.some((value) => value !== null));
 
   protected seriesData = computed(() => this.chartData().series);
   protected labels = computed(() => this.chartData().labels);
@@ -78,6 +81,10 @@ export class ScaleMetricGraphComponent implements AfterViewInit, OnDestroy {
         axisX: {
           showLabel: true,
           showGrid: false,
+          labelOffset: {
+            x: 0,
+            y: 0,
+          },
           labelInterpolationFnc: (value: string, index: number) => {
             const total = labels.length;
             if (total <= 10) return value;

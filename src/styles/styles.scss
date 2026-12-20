@@ -708,12 +708,14 @@ a {
 }
 
 .g-day-dot {
-  width: 30px;
+  min-width: 30px;
   height: 30px;
+  padding: 0 8px;
   border-radius: 10px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  white-space: nowrap;
   font-size: 0.75rem;
   color: var(--text);
   border: 1px solid var(--day-dot-color);

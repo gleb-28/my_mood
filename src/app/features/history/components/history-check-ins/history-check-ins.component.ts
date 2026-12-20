@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 import { CheckIn } from '@features/check-ins/data/check-in.models';
 import { MoodEntry } from '@features/moods/data/mood.models';
+import { HistoryRange } from '../../data/history.models';
 import { CheckInMapList } from '@features/check-ins/check-in-map-list/check-in-map-list';
 
 /**
@@ -18,6 +19,7 @@ import { CheckInMapList } from '@features/check-ins/check-in-map-list/check-in-m
             [checkIn]="checkIn"
             [entries]="entries()"
             [currentMonth]="currentMonth()"
+            [range]="range()"
           />
         }
       </div>
@@ -36,4 +38,5 @@ export class HistoryCheckInsComponent {
   readonly checkIns = input<CheckIn[]>([]);
   readonly entries = input.required<MoodEntry[]>();
   readonly currentMonth = input.required<Date>();
+  readonly range = input<HistoryRange>('month');
 }

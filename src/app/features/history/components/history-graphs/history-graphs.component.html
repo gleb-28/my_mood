@@ -1,4 +1,4 @@
-<app-mood-graph [entries]="allEntries()" [currentMonth]="currentMonth()" />
+<app-mood-graph [entries]="allEntries()" [currentMonth]="currentMonth()" [range]="range()" />
 
 @if (scaleMetrics().length > 0) {
   <div class="custom-graphs-section">
@@ -30,6 +30,7 @@
             [scaleMetric]="scaleMetric"
             [entries]="entries()"
             [currentMonth]="currentMonth()"
+            [range]="range()"
           />
         </div>
       </app-accordion>

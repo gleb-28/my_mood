@@ -48,8 +48,8 @@ human-readable CSV.
 | `` (empty) | → redirect          | redirects to `log`                                           |
 | `log`      | `LogComponent`      | log / edit **today's** mood                                  |
 | `history`  | `HistoryComponent`  | History shell (range toggle + period nav) with lazy children |
-| `history/week` | `WeekViewComponent` | week subpage (lazy, placeholder for now) |
-| `history/month` | `HistoryMonthViewComponent` | month subpage (lazy) — default child |
+| `history/week` | `HistoryPeriodViewComponent` | week subpage (lazy) |
+| `history/month` | `HistoryPeriodViewComponent` | month subpage (lazy) — default child |
 | `history/year` | `YearViewComponent` | year subpage (lazy, placeholder for now) |
 | `settings` | `SettingsComponent` | manage metrics, check-ins, tags, app settings, export/import |
 | `**`       | → redirect          | fallback to `log`                                            |
@@ -76,7 +76,7 @@ src/app/
 │   │   ├── data/                # models, repository, state, MoodEntryForm
 │   │   ├── log/                 # "log today" page (LogComponent)
 │   │   ├── day-entry-modal/     # create/edit/delete a specific day's entry
-│   │   └── mood-graph/          # overall mood line chart
+│   │   └── mood-graph/          # mood line chart (month / week series)
 │   ├── scale-metrics/           # scale-metric definitions (sliders)
 │   │   ├── data/                # models, repository, state, ScaleMetricForm
 │   │   ├── manage-scale-metrics/  # settings UI for scale metrics
@@ -84,12 +84,15 @@ src/app/
 │   ├── check-ins/               # check-in definitions (toggles)
 │   │   ├── data/                # models, repository, state, CheckInForm
 │   │   ├── manage-check-ins/    # settings UI for check-ins
-│   │   └── check-in-map-list/   # month grid per check-in
+│   │   └── check-in-map-list/   # day strip per check-in (month / week range)
 │   ├── tags/                    # tag groups + tags
 │   │   ├── data/                # models, repository, state, TagForm/TagGroupForm
 │   │   ├── manage-tags/         # settings UI for tags
 │   │   └── tag-group-stats/     # tag usage stats (+ tag-stats-card)
 │   ├── history/                 # history PAGE + page-level derivation
+│   │   ├── components/          # reusable history blocks (mood-calendar, mood-counts, …)
+│   │   ├── pages/               # lazy period-view (week / month) + year placeholder
+│   │   ├── pipes/               # historyRange pipe
 │   │   └── data/                # history.models, history.state, history.stats
 │   └── settings/                # settings PAGE + app settings + backup
 │       └── data/                # app-settings (models/repo/state), backup (models/service)
@@ -166,7 +169,7 @@ other's repositories — they depend on other _states_ only when they need to jo
 Shared form controller `MoodEntryForm` (`features/moods/data/mood-entry-form.ts`) is
 used by both the Log page and the day-entry modal, removing duplicated selection logic.
 `HistoryState` (`features/history/data/history.state.ts`) owns the History page's
-month/calendar/counts state; pure series/calendar/tag-stat functions live in
+period/calendar/counts state; pure series/calendar/tag-stat functions live in
 `history.stats.ts` and are reused by the graph components and tag stats.
 
 ---
@@ -222,29 +225,36 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 > `features/scale-metrics/`, `CheckInMapList` under `features/check-ins/`, and
 > `TagGroupStatsComponent` under `features/tags/`. `history/` holds the page shell, the
 > reusable history sub-components in `history/components/`, its lazy subpages in
-> `history/pages/` (`week-view`, `month-view`, `year-view`), and its page-level `data/`
-> (models, `HistoryState`, stats helpers).
+> `history/pages/` (`period-view` shared by week and month; `year-view` placeholder), its
+> `historyRange` pipe in `history/pipes/`, and its page-level `data/` (models,
+> `HistoryState`, stats helpers).
 
 - **Subroutes + lazy loading** — `history` is a shell route with children `week`, `month`
-  (default; `''` redirects here) and `year`. Each child is lazy-loaded with its own
-  `loadComponent` chunk. The subpage toggle (`SegmentedToggleComponent` with `link` options)
-  renders router links (`/history/week` etc.), so the URL drives the page and deep links work.
+  (default; `''` redirects here) and `year`, each with a dynamic `:period` param
+  (`/history/week/YYYY-MM-DD`, `/history/month/YYYY-MM`, `/history/year/YYYY`). Children are
+  lazy-loaded with `loadComponent`; week and month share `HistoryPeriodViewComponent`
+  (`pages/period-view`), while year still uses `YearViewComponent` +
+  `HistoryPlaceholderComponent`. The subpage toggle (`SegmentedToggleComponent` with `link`
+  options) links to the **current** period of each range (`currentPeriodDate`), so pressing
+  week / month / year always lands on today's week / month / year; deep links still work.
   `HistoryState.range` is derived from the router URL and `rangeLabel` gives the period
   title (`"December 2026"` / `"2026"` / `"Dec 14 – 20, 2026"`); `PeriodNavComponent` moves
-  by one period of the active range.
-  **Month** is fully implemented (`HistoryMonthViewComponent` in `pages/month-view`); **week**
-  (`WeekViewComponent` in `pages/week-view`) and **year** (`YearViewComponent` in `pages/year-view`)
-  are placeholders (`HistoryPlaceholderComponent`) for now.
-- **Month view** (`pages/month-view`) composes the dumb blocks below:
-  - **Mood Calendar** (`MonthCalendarComponent`) — calendar grid; each day shows a mood dot
-    colored by score. Future days are not clickable.
+  by one period of the active range. `historyRange` pipe exposes the range noun to templates.
+- **Period view** (`pages/period-view`) composes the dumb blocks below; range-specific
+  behaviour is centralized in `HistoryState` / `history.stats.ts` (calendar cells, entry
+  filtering, graph series, check-in days) and passed down via a `range` input:
+  - **Mood Calendar** (`MoodCalendarComponent`, `components/mood-calendar`) — weekday header
+    + day cells; each day shows a mood dot colored by score. Renders the full month grid for
+    month or a single Monday–Sunday week for week. Future days are not clickable.
   - **Clicking a past day** opens `DayEntryModalComponent` to view / create / edit / delete
     that day's entry.
   - **Mood Count** (`MoodCountsComponent`) — bar per score with counts and percentages.
   - **Graphs** (`HistoryGraphsComponent`) — `MoodGraphComponent` (chartist line) plus one
     collapsible `ScaleMetricGraphComponent` per active metric; expanded/collapsed state in
-    `localStorage`.
-  - **Check-ins** (`HistoryCheckInsComponent`) — `CheckInMapList` per check-in.
+    `localStorage`. Week graphs always keep all seven day slots with day-number labels;
+    month graphs trim to days with data.
+  - **Check-ins** (`HistoryCheckInsComponent`) — `CheckInMapList` per check-in; completed-day
+    strip labels follow the active range.
   - **Tags** (`HistoryTagsComponent`) — `TagGroupStatsComponent` per tag group.
   - **Log** (`HistoryLogComponent`) — entries newest first with resolved chips and notes;
     lazy-loaded in pages of 10 via `appLoadOnViewport` + `app-spinner`.
@@ -293,14 +303,15 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 | `TextareaAutoResizeDirective` | `shared/directives`              | grows a `<textarea>` with its content.                                                                                                                                                                          |
 | `SegmentedToggleComponent` | `shared/ui/segmented-toggle` | Dumb segmented toggle (`options`, `active`, `activeChange`, `stretch`). Used by History week/month/year and Settings week-start. |
 | `PeriodNavComponent` | `features/history/components/period-nav` | Prev/next chevrons + period label. |
-| `MonthCalendarComponent` | `features/history/components/month-calendar` | Month calendar grid with mood dots. |
+| `MoodCalendarComponent` | `features/history/components/mood-calendar` | Calendar grid for the active period (full month or single Monday–Sunday week) with mood dots. |
 | `MoodCountsComponent` | `features/history/components/mood-counts` | Mood count bars with percentages. |
 | `HistoryGraphsComponent` | `features/history/components/history-graphs` | Mood graph + collapsible scale-metric graphs. |
 | `HistoryLogComponent` | `features/history/components/history-log` | History entry list + lazy-load footer. |
 | `HistoryCheckInsComponent` / `HistoryTagsComponent` | `features/history/components/*` | Check-in maps / tag-group stats blocks. |
-| `HistoryPlaceholderComponent` | `features/history/components/history-placeholder` | "coming soon" body for week / year. |
-| `WeekViewComponent` / `YearViewComponent` | `features/history/pages/*` | Lazy-loaded History subpages (placeholders for now). |
-| `HistoryMonthViewComponent` | `features/history/pages/month-view` | Lazy-loaded History month subpage: composes calendar, counts, graphs, check-ins, tags, log. |
+| `HistoryPlaceholderComponent` | `features/history/components/history-placeholder` | "coming soon" body for unimplemented subpages (year). |
+| `HistoryPeriodViewComponent` | `features/history/pages/period-view` | Lazy-loaded History subpage shared by week and month: composes calendar, counts, graphs, check-ins, tags, log. |
+| `YearViewComponent` | `features/history/pages/year-view` | Lazy-loaded History year subpage (placeholder for now). |
+| `HistoryRangePipe` | `features/history/pipes` | `historyRange` pipe: renders the range noun (`week` / `month` / `year`) in templates. |
 | `LoadOnViewportDirective` | `shared/directives` | `[appLoadOnViewport]` emits `(loadOnViewport)` when the host scrolls into view; re-arms after each emit so it keeps paging. Used by History log lazy loading. |
 | `SpinnerComponent` | `shared/ui/spinner` | dumb loading spinner (`size` `sm`/`md`/`lg`), renders the global `.g-spinner` Material icon. |
 | `LoggedAtPipe`                | `shared/pipes`                   | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                              |

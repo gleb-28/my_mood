@@ -3,16 +3,17 @@ import { MOOD_SCALE } from '@features/moods/data/mood.models';
 import { CalendarDay } from '../../data/history.models';
 
 /**
- * Dumb month calendar grid: weekday header + day cells with a mood dot.
+ * Dumb mood calendar grid: weekday header + day cells with a mood dot.
+ * Renders whatever `days` the parent passes (a full month grid or a single week).
  * Emits `(dayClick)` for every non-empty cell; the parent decides how to react.
  */
 @Component({
-  selector: 'app-month-calendar',
+  selector: 'app-mood-calendar',
   standalone: true,
-  templateUrl: './month-calendar.component.html',
-  styleUrl: './month-calendar.component.scss',
+  templateUrl: './mood-calendar.component.html',
+  styleUrl: './mood-calendar.component.scss',
 })
-export class MonthCalendarComponent {
+export class MoodCalendarComponent {
   readonly weekdays = input.required<string[]>();
   readonly days = input.required<CalendarDay[]>();
   readonly isFutureDate = input<(date: Date | null) => boolean>(() => false);

@@ -11,6 +11,7 @@ import {
 import { DecimalPipe } from '@angular/common';
 import { MoodEntry, MOOD_SCALE, MoodScore } from '@features/moods/data/mood.models';
 import { buildMoodSeries } from '@features/history/data/history.stats';
+import { HistoryRange } from '@features/history/data/history.models';
 import { lineChart } from 'chartist';
 
 @Component({
@@ -23,6 +24,8 @@ import { lineChart } from 'chartist';
 export class MoodGraphComponent implements AfterViewInit, OnDestroy {
   entries = input.required<MoodEntry[]>();
   currentMonth = input.required<Date>();
+  /** Which period the anchor date represents; drives the chart's day labels. */
+  range = input<HistoryRange>('month');
 
   chartContainer = viewChild<ElementRef<HTMLDivElement>>('chartContainer');
 
@@ -30,7 +33,9 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
 
-  protected moodData = computed(() => buildMoodSeries(this.entries(), this.currentMonth()));
+  protected moodData = computed(() =>
+    buildMoodSeries(this.entries(), this.currentMonth(), this.range()),
+  );
 
   protected seriesData = computed(() => this.moodData().series);
   protected labels = computed(() => this.moodData().labels);
@@ -83,6 +88,10 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
         axisX: {
           showLabel: true,
           showGrid: false,
+          labelOffset: {
+            x: 0,
+            y: 0,
+          },
           labelInterpolationFnc: (value: string, index: number) => {
             const total = labels.length;
             if (total <= 10) return value;

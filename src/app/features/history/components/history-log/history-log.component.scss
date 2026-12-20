@@ -9,11 +9,13 @@
 
   .g-emoji-large {
     font-size: 3rem;
-    margin-bottom: 1rem;
+    margin-bottom: 0.25rem;
   }
 
   p {
-    margin: 0.25rem 0;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-style: italic;
   }
 }
 

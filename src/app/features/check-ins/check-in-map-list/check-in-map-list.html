@@ -17,18 +17,18 @@
     <!-- Completed Days Strip -->
     @if (completedDays().length > 0) {
       <div class="g-days-strip">
-        @for (day of completedDays(); track day) {
+        @for (day of completedDays(); track day.label) {
           <div
             class="g-day-dot"
             [style.--day-dot-color]="checkIn().color"
-            [class.today]="day === todayDate()"
+            [class.today]="day.isToday"
           >
-            {{ day }}
+            {{ day.label }}
           </div>
         }
       </div>
     } @else {
-      <p class="g-empty-text">No check-ins this month</p>
+      <p class="g-empty-text">No check-ins this {{ range() | historyRange }}</p>
     }
   </div>
 </div>

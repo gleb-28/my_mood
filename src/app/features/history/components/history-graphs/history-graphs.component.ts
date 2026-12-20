@@ -1,5 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import { MoodEntry } from '@features/moods/data/mood.models';
+import { HistoryRange } from '../../data/history.models';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
 import { MoodGraphComponent } from '@features/moods/mood-graph/mood-graph.component';
 import { ScaleMetricGraphComponent } from '@features/scale-metrics/scale-metric-graph/scale-metric-graph.component';
@@ -22,6 +23,7 @@ export class HistoryGraphsComponent {
   /** Entries of the displayed period, passed to the scale-metric graphs. */
   readonly entries = input.required<MoodEntry[]>();
   readonly currentMonth = input.required<Date>();
+  readonly range = input<HistoryRange>('month');
   readonly scaleMetrics = input<ScaleMetric[]>([]);
   readonly expanded = input<Record<string, boolean>>({});
 
