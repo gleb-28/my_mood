@@ -28,7 +28,6 @@
 
 ### P3 — nice-to-have
 
-- [] crypto.randomUUID() polyfill for http hosting
 - [] localization
 - [] graph colorful dots and line depended on mood color
 
@@ -70,3 +69,4 @@
 - [x] smart sticky top nav bar for history page (shows on scroll up, hides on scroll down) to switch beetwen months/years and look at graph
 - ~~[] ability to hide nav history bar and remember the state in local storage~~
 - [x] add "to current month/week/year" btn in history page(implemeted with changable state of nav bar select )
+- [x] crypto.randomUUID() lazy polyfill for http hosting

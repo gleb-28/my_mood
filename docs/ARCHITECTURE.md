@@ -66,6 +66,8 @@ src/app/
 ├── core/                       # cross-cutting infrastructure (no feature UI)
 │   ├── data/
 │   │   └── idb.ts              # THE single IndexedDB connection + schema + legacy migration
+│   ├── helpers/
+│   │   └── random-uuid.polyfill.ts  # lazy crypto.randomUUID() polyfill for plain HTTP
 │   └── services/
 │       ├── local-storage.service.ts   # typed JSON wrapper around localStorage
 │       ├── notification.service.ts    # transient toasts (wraps MatSnackBar)
