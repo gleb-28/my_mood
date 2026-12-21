@@ -1,0 +1,31 @@
+<div class="monthly-mood-graph">
+  <div class="graph-header">
+    <div class="section-header-inline">
+      <span class="material-icons">bar_chart</span>
+      <h3 class="g-section-title">Average Monthly Mood</h3> 
+    </div>
+  </div>
+
+  @if (totalCount() === 0) {
+    <div class="empty-graph">
+      <span class="material-icons">bar_chart</span> 
+      <p>No data for this period</p>
+    </div>
+  } @else {
+    <div class="bars">
+      @for (month of months(); track $index) {
+        <div class="bar-column" [title]="monthTitle(month)">
+          <span class="bar-value">{{ formatAverage(month) }}</span>
+          <div class="bar-track">
+            <div
+              class="bar"
+              [style.height]="barHeight(month)"
+              [style.background]="barColor(month)"
+            ></div>
+          </div>
+          <span class="bar-label">{{ month.month }}</span>
+        </div>
+      }
+    </div>
+  }
+</div>

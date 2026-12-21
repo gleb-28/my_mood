@@ -1,0 +1,79 @@
+<div class="heatmap-card">
+  @if (layout() === 'weeks') {
+    <div class="heatmap">
+      <div class="heatmap-weekdays">
+        <span class="month-spacer"></span>
+        @for (weekday of data().weekdays; track weekday) {
+          <span class="weekday-label">{{ weekday.slice(0, 1) }}</span>
+        }
+      </div>
+
+      <div class="heatmap-scroll" #heatmapScroll>
+        <div
+          class="heatmap-grid"
+          [style.grid-template-columns]="'repeat(' + data().weeks + ', var(--heatmap-cell))'"
+        >
+          @for (month of data().monthLabels; track month.start) {
+            <span
+              class="month-label"
+              [style.grid-column]="month.start + 1 + ' / span ' + month.span"
+              [style.grid-row]="1"
+            >
+              {{ month.label }}
+            </span>
+          }
+
+          @for (cell of data().days; track $index) {
+            <div
+              class="heatmap-cell"
+              [class.empty]="!cell.moodScore"
+              [class.today]="cell.isToday"
+              [class.future]="isFutureDate()(cell.date)"
+              [style.grid-column]="cell.week + 1"
+              [style.grid-row]="cell.weekday + 2"
+              [style.background]="cellColor(cell)"
+              [title]="cellTitle(cell)"
+              (click)="onCellClick(cell)"
+            ></div>
+          }
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="heatmap-vertical">
+      <div class="vertical-grid">
+        <span class="corner"></span>
+        @for (month of vertical().months; track $index) {
+          <span class="month-label">{{ month }}</span>
+        }
+
+        @for (row of vertical().rows; track row.day) {
+          <span class="day-label">{{ row.day }}</span>
+          @for (cell of row.cells; track $index) {
+            @if (cell) {
+              <div
+                class="vertical-cell"
+                [class.empty]="!cell.moodScore"
+                [class.today]="cell.isToday"
+                [class.future]="isFutureDate()(cell.date)"
+                [style.background]="cellColor(cell)"
+                [title]="cellTitle(cell)"
+                (click)="onCellClick(cell)"
+              ></div>
+            } @else {
+              <span class="vertical-cell missing"></span>
+            }
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <div class="heatmap-legend">
+    <span class="legend-label">no mood</span>
+    <span class="legend-cell empty"></span>
+    @for (score of scores; track score) {
+      <span class="legend-cell" [style.background]="moodColor(score)"></span>
+    }
+  </div>
+</div>

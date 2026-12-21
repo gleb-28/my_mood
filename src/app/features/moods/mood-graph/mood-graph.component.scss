@@ -85,4 +85,18 @@
   .ct-labels foreignObject:nth-last-child(5) span.ct-vertical {
     color: var(--mood-1);
   } /* Terrible */
+
+  .year-range {
+    .ct-labels .ct-label.ct-horizontal {
+      font-size: 0.55rem !important;
+    }
+
+    .ct-series-a .ct-point {
+      stroke-width: 4px !important;
+    }
+
+    .ct-series-a .ct-point:hover {
+      stroke-width: 6px !important;
+    }
+  }
 }

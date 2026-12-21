@@ -1,7 +1,13 @@
 import { MoodEntry, MoodScore } from '@features/moods/data/mood.models';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
 import { Tag, TagGroup, TagWithStats } from '@features/tags/data/tag.models';
-import { CalendarDay, HistoryRange } from './history.models';
+import {
+  CalendarDay,
+  HeatmapCell,
+  HeatmapMonthLabel,
+  HistoryRange,
+  YearHeatmap,
+} from './history.models';
 import {
   daysInMonth,
   endOfMonth,
@@ -273,6 +279,220 @@ function trimSeries(
     labels: labels.slice(firstIndex, lastIndex + 1),
     series: series.slice(firstIndex, lastIndex + 1),
   };
+}
+
+// -- YEAR VIEW --
+
+const DAY_MS = 86_400_000;
+
+/** Local start of the week containing `date`, honoring the configured week start. */
+function startOfWeek(date: Date, weekStartDay: 0 | 1): Date {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const offset = (d.getDay() - weekStartDay + 7) % 7;
+  d.setDate(d.getDate() - offset);
+  return d;
+}
+
+/** Every local calendar day of `year`, in chronological order. */
+function daysOfYear(year: number): Date[] {
+  const days: Date[] = [];
+  const cursor = new Date(year, 0, 1);
+  while (cursor.getFullYear() === year) {
+    days.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+}
+
+/** Short localized month name for `date` (e.g. "jan"). */
+function monthShortLabel(date: Date): string {
+  return date.toLocaleDateString(undefined, { month: 'short' });
+}
+
+/**
+ * Daily mood series for the whole year. Labels are month names on the first day of
+ * each month and empty otherwise, so the graph shows every month on its x-axis.
+ */
+export function buildYearMoodSeries(
+  entries: MoodEntry[],
+  date: Date,
+): {
+  labels: string[];
+  series: (number | null)[];
+  points: { label: string; score: number; timestamp: number }[];
+} {
+  const labels: string[] = [];
+  const series: (number | null)[] = [];
+  const points: { label: string; score: number; timestamp: number }[] = [];
+
+  for (const day of daysOfYear(date.getFullYear())) {
+    const latest = latestEntryForDay(entries, startOfDay(day));
+    labels.push(day.getDate() === 1 ? monthShortLabel(day) : '');
+    series.push(latest ? latest.score : null);
+    if (latest) {
+      points.push({
+        label: day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        score: latest.score,
+        timestamp: latest.timestamp,
+      });
+    }
+  }
+
+  return { labels, series, points };
+}
+
+/** Daily scale-metric series for the whole year (month labels on the first of each month). */
+export function buildYearScaleMetricSeries(
+  entries: MoodEntry[],
+  date: Date,
+  scaleMetric: ScaleMetric,
+): { labels: string[]; series: (number | null)[] } {
+  const labels: string[] = [];
+  const series: (number | null)[] = [];
+
+  for (const day of daysOfYear(date.getFullYear())) {
+    const latest = latestEntryForDay(entries, startOfDay(day));
+    labels.push(day.getDate() === 1 ? monthShortLabel(day) : '');
+    series.push(
+      latest?.scaleMetrics.find((x) => x.scaleMetricId === scaleMetric.id)?.value ?? null,
+    );
+  }
+
+  return { labels, series };
+}
+
+export interface MonthlyMoodAverage {
+  month: string;
+  average: number | null;
+  count: number;
+}
+
+/** Average daily mood per month for the year containing `date`. */
+export function buildMonthlyAverageMood(entries: MoodEntry[], date: Date): MonthlyMoodAverage[] {
+  const year = date.getFullYear();
+  return Array.from({ length: 12 }, (_, month) => {
+    const monthDate = new Date(year, month, 1);
+    const monthEntries = filterEntriesByMonth(entries, monthDate);
+    const label = monthShortLabel(monthDate);
+    if (monthEntries.length === 0) return { month: label, average: null, count: 0 };
+    const total = monthEntries.reduce((sum, entry) => sum + entry.score, 0);
+    return { month: label, average: total / monthEntries.length, count: monthEntries.length };
+  });
+}
+
+export interface WeekdayMoodAverage {
+  day: string;
+  average: number | null;
+  count: number;
+}
+
+/** Average daily mood per weekday for the year containing `date`, ordered from weekStartDay. */
+export function buildWeekdayAverageMood(
+  entries: MoodEntry[],
+  date: Date,
+  weekStartDay: 0 | 1,
+): WeekdayMoodAverage[] {
+  const { start, end } = periodBounds(date, 'year');
+  const totals = new Array<number>(7).fill(0);
+  const counts = new Array<number>(7).fill(0);
+  for (const entry of entries) {
+    if (entry.timestamp < start || entry.timestamp >= end) continue;
+    const weekday = new Date(entry.timestamp).getDay();
+    totals[weekday] += entry.score;
+    counts[weekday]++;
+  }
+
+  const weekdayNames = Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 7 + i).toLocaleDateString(undefined, { weekday: 'short' }),
+  );
+
+  return Array.from({ length: 7 }, (_, i) => {
+    const weekday = (weekStartDay + i) % 7;
+    return {
+      day: weekdayNames[weekday],
+      average: counts[weekday] > 0 ? totals[weekday] / counts[weekday] : null,
+      count: counts[weekday],
+    };
+  });
+}
+
+/** Counts `timestamps` per local month of `year`, indexed 0 (Jan) – 11 (Dec). */
+export function monthlyCountsFromTimestamps(timestamps: number[], year: number): number[] {
+  const counts = new Array<number>(12).fill(0);
+  for (const timestamp of timestamps) {
+    const date = new Date(timestamp);
+    if (date.getFullYear() === year) counts[date.getMonth()]++;
+  }
+  return counts;
+}
+
+/** Completed check-in days per month of the year containing `date`. */
+export function monthlyCheckInCounts(
+  entries: MoodEntry[],
+  date: Date,
+  checkInId: string,
+): number[] {
+  const timestamps = entries
+    .filter((entry) => entry.checkIns.includes(checkInId))
+    .map((entry) => entry.timestamp);
+  return monthlyCountsFromTimestamps(timestamps, date.getFullYear());
+}
+
+/**
+ * Builds the GitHub-style year mood heatmap: weeks are columns, weekdays are rows,
+ * grouped under month labels. Days outside the year are omitted (cells stay empty).
+ */
+export function buildYearHeatmap(
+  entries: MoodEntry[],
+  date: Date,
+  weekStartDay: 0 | 1,
+): YearHeatmap {
+  const year = date.getFullYear();
+  const gridStart = startOfWeek(new Date(year, 0, 1), weekStartDay);
+  const lastWeekStart = startOfWeek(new Date(year, 11, 31), weekStartDay);
+  const weeks = Math.round((lastWeekStart.getTime() - gridStart.getTime()) / (DAY_MS * 7)) + 1;
+  const today = new Date();
+  const days: HeatmapCell[] = [];
+
+  for (let week = 0; week < weeks; week++) {
+    for (let weekday = 0; weekday < 7; weekday++) {
+      const current = new Date(gridStart);
+      current.setDate(current.getDate() + week * 7 + weekday);
+      if (current.getFullYear() !== year) continue;
+
+      const latest = latestEntryForDay(entries, startOfDay(current));
+      days.push({
+        date: current,
+        day: current.getDate(),
+        isToday: isSameDate(current, today),
+        moodScore: latest?.score,
+        week,
+        weekday,
+      });
+    }
+  }
+
+  const monthLabels: HeatmapMonthLabel[] = [];
+  for (let month = 0; month < 12; month++) {
+    const first = new Date(year, month, 1);
+    const startWeek = Math.round(
+      (startOfWeek(first, weekStartDay).getTime() - gridStart.getTime()) / (DAY_MS * 7),
+    );
+    const nextFirst = new Date(year, month + 1, 1);
+    const nextStartWeek =
+      month === 11
+        ? weeks
+        : Math.round(
+            (startOfWeek(nextFirst, weekStartDay).getTime() - gridStart.getTime()) / (DAY_MS * 7),
+          );
+    monthLabels.push({
+      label: monthShortLabel(first),
+      start: startWeek,
+      span: Math.max(nextStartWeek - startWeek, 1),
+    });
+  }
+
+  return { weeks, days, monthLabels, weekdays: weekdayLabels(weekStartDay) };
 }
 
 /** A completed check-in day rendered in the day strip. */

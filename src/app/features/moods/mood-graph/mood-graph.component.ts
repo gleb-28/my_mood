@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MoodEntry, MOOD_SCALE, MoodScore } from '@features/moods/data/mood.models';
-import { buildMoodSeries } from '@features/history/data/history.stats';
+import { buildMoodSeries, buildYearMoodSeries } from '@features/history/data/history.stats';
 import { HistoryRange } from '@features/history/data/history.models';
 import { lineChart } from 'chartist';
 
@@ -34,7 +34,9 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
   protected readonly MOOD_SCALE = MOOD_SCALE;
 
   protected moodData = computed(() =>
-    buildMoodSeries(this.entries(), this.currentMonth(), this.range()),
+    this.range() === 'year'
+      ? buildYearMoodSeries(this.entries(), this.currentMonth())
+      : buildMoodSeries(this.entries(), this.currentMonth(), this.range()),
   );
 
   protected seriesData = computed(() => this.moodData().series);
@@ -71,6 +73,7 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
 
     const labels = this.labels();
     const series = this.seriesData();
+    const isYear = this.range() === 'year';
 
     if (series.every((v) => v === null)) return;
 
@@ -93,6 +96,7 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
             y: 0,
           },
           labelInterpolationFnc: (value: string, index: number) => {
+            if (isYear) return value || null;
             const total = labels.length;
             if (total <= 10) return value;
             if (total <= 20) return index % 2 === 0 ? value : null;

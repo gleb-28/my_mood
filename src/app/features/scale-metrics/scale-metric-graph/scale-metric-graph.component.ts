@@ -11,7 +11,10 @@ import {
 import { lineChart } from 'chartist';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
 import { MoodEntry } from '@features/moods/data/mood.models';
-import { buildScaleMetricSeries } from '@features/history/data/history.stats';
+import {
+  buildScaleMetricSeries,
+  buildYearScaleMetricSeries,
+} from '@features/history/data/history.stats';
 import { HistoryRange } from '@features/history/data/history.models';
 
 @Component({
@@ -31,7 +34,14 @@ export class ScaleMetricGraphComponent implements AfterViewInit, OnDestroy {
   private chart: any = null;
 
   protected chartData = computed(() =>
-    buildScaleMetricSeries(this.entries(), this.currentMonth(), this.scaleMetric(), this.range()),
+    this.range() === 'year'
+      ? buildYearScaleMetricSeries(this.entries(), this.currentMonth(), this.scaleMetric())
+      : buildScaleMetricSeries(
+          this.entries(),
+          this.currentMonth(),
+          this.scaleMetric(),
+          this.range(),
+        ),
   );
 
   protected hasData = computed(() => this.chartData().series.some((value) => value !== null));
@@ -64,6 +74,7 @@ export class ScaleMetricGraphComponent implements AfterViewInit, OnDestroy {
     const labels = this.labels();
     const series = this.seriesData();
     const m = this.scaleMetric();
+    const isYear = this.range() === 'year';
 
     if (series.every((v) => v === null)) return;
 
@@ -86,6 +97,7 @@ export class ScaleMetricGraphComponent implements AfterViewInit, OnDestroy {
             y: 0,
           },
           labelInterpolationFnc: (value: string, index: number) => {
+            if (isYear) return value || null;
             const total = labels.length;
             if (total <= 10) return value;
             if (total <= 20) return index % 2 === 0 ? value : null;

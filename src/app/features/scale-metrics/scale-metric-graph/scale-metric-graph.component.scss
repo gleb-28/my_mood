@@ -30,4 +30,18 @@
     transform: translateX(-12px) translateY(5px);
     font-size: 12px !important;
   }
+
+  .year-range {
+    .ct-labels .ct-label.ct-horizontal {
+      font-size: 0.55rem !important;
+    }
+
+    .ct-series-a .ct-point {
+      stroke-width: 4px !important;
+    }
+
+    .ct-series-a .ct-point:hover {
+      stroke-width: 6px !important;
+    }
+  }
 }

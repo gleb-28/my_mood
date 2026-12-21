@@ -1,0 +1,11 @@
+<div class="monthly-activity" [style.--activity-color]="color()">
+  @for (month of months(); track month.label) {
+    <div class="activity-column" [title]="barTitle(month)">
+      <span class="activity-value" [class.zero]="month.count === 0">{{ month.count }}</span>
+      <div class="activity-track">
+        <div class="activity-bar" [style.height]="barHeight(month.count)"></div>
+      </div>
+      <span class="activity-label">{{ month.label }}</span>
+    </div>
+  }
+</div>

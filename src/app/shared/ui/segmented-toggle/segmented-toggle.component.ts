@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 export interface SegmentedToggleOption<T extends string | number = string> {
   id: T;
   label: string;
+  /** Optional material icon name — when present the button shows the icon only. */
+  icon?: string;
   /** Optional router link — when present the button navigates instead of emitting. */
   link?: string | readonly unknown[];
 }
@@ -31,6 +33,8 @@ export class SegmentedToggleComponent<T extends string | number = string> {
   readonly active = input.required<T>();
   /** Stretch to full width with equal-width buttons. */
   readonly stretch = input<boolean>(false);
+  /** Compact sizing for dense headers/toolbars. */
+  readonly size = input<'sm' | 'md'>('md');
   /**
    * Style of the active segment: `primary` (filled accent) or `secondary` (outlined,
    * e.g. to hint that pressing the active range jumps back to the current period).

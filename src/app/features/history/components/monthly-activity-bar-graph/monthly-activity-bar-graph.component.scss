@@ -1,0 +1,48 @@
+.monthly-activity {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 0.5rem 0 0.25rem 0;
+
+  .activity-column {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .activity-value {
+    height: 0.8rem;
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-secondary);
+
+    &.zero {
+      opacity: 0.35;
+    }
+  }
+
+  .activity-track {
+    width: 100%;
+    height: 48px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .activity-bar {
+    width: 100%;
+    max-width: 22px;
+    border-radius: 3px 3px 1px 1px;
+    background: var(--activity-color);
+    transition: height 0.3s ease;
+  }
+
+  .activity-label {
+    font-size: 0.55rem;
+    color: var(--text-secondary);
+  }
+}

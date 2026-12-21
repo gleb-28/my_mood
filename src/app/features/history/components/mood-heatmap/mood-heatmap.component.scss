@@ -1,0 +1,193 @@
+@use 'mixins' as mixins;
+
+:host {
+  --heatmap-cell: 11px;
+}
+
+.heatmap-card {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.heatmap {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.heatmap-weekdays {
+  display: grid;
+  grid-template-rows: 1.25rem repeat(7, var(--heatmap-cell));
+  gap: 2px;
+  flex-shrink: 0;
+
+  .weekday-label {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: var(--heatmap-cell);
+    font-size: 0.55rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    line-height: 1;
+  }
+}
+
+.heatmap-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-rows: 1.25rem repeat(7, var(--heatmap-cell));
+  gap: 2px;
+  width: max-content;
+}
+
+.month-label {
+  align-self: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.heatmap-cell {
+  width: var(--heatmap-cell);
+  height: var(--heatmap-cell);
+  border-radius: 2.5px;
+  background: var(--bg-primary);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+
+  &.empty {
+    background: var(--bg-primary);
+  }
+
+  &.today {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  &.future {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  &:not(.future) {
+    @include mixins.hover {
+      transform: scale(1.2);
+      z-index: 1;
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+}
+
+.heatmap-vertical {
+  max-width: 380px;
+  margin: 0 auto;
+}
+
+.vertical-grid {
+  display: grid;
+  grid-template-columns: 1.4rem repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+
+  .corner {
+    height: 1rem;
+  }
+
+  .month-label {
+    text-align: center;
+  }
+
+  .day-label {
+    font-size: 0.55rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1;
+  }
+}
+
+.vertical-cell {
+  height: 17px;
+  border-radius: 3px;
+  background: var(--bg-primary);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+
+  &.missing {
+    visibility: hidden;
+  }
+
+  &.today {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  &.future {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  &:not(.future):not(.missing) {
+    @include mixins.hover {
+      transform: scale(1.1);
+      z-index: 1;
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 0.75rem;
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+
+  .legend-label {
+    margin: 0 2px;
+  }
+
+  .legend-cell {
+    width: 10px;
+    height: 10px;
+    border-radius: 2.5px;
+
+    &.empty {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      box-sizing: border-box;
+    }
+  }
+}

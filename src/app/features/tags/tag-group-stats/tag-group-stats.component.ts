@@ -4,6 +4,7 @@ import { MoodEntry } from '@features/moods/data/mood.models';
 import { LocalStorageService } from '@core/services/local-storage.service';
 import { TagStatsCardComponent } from './tag-stats-card/tag-stats-card.component';
 import { buildTagStats } from '@features/history/data/history.stats';
+import { HistoryRange } from '@features/history/data/history.models';
 
 @Component({
   selector: 'app-tag-group-stats',
@@ -15,6 +16,8 @@ export class TagGroupStatsComponent {
   entries = input.required<MoodEntry[]>();
   groups = input.required<TagGroup[]>();
   tags = input.required<Tag[]>();
+  range = input<HistoryRange>('month');
+  currentMonth = input<Date>(new Date());
 
   private localStorage = inject(LocalStorageService);
 

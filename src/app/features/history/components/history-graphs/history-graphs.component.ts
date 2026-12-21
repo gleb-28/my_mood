@@ -4,6 +4,8 @@ import { HistoryRange } from '../../data/history.models';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
 import { MoodGraphComponent } from '@features/moods/mood-graph/mood-graph.component';
 import { ScaleMetricGraphComponent } from '@features/scale-metrics/scale-metric-graph/scale-metric-graph.component';
+import { MonthlyMoodBarGraphComponent } from '../monthly-mood-bar-graph/monthly-mood-bar-graph.component';
+import { WeekdayMoodBarGraphComponent } from '../weekday-mood-bar-graph/weekday-mood-bar-graph.component';
 import { AccordionComponent } from '@shared/ui/accordion/accordion.component';
 
 /**
@@ -13,7 +15,13 @@ import { AccordionComponent } from '@shared/ui/accordion/accordion.component';
 @Component({
   selector: 'app-history-graphs',
   standalone: true,
-  imports: [MoodGraphComponent, ScaleMetricGraphComponent, AccordionComponent],
+  imports: [
+    MoodGraphComponent,
+    ScaleMetricGraphComponent,
+    MonthlyMoodBarGraphComponent,
+    WeekdayMoodBarGraphComponent,
+    AccordionComponent,
+  ],
   templateUrl: './history-graphs.component.html',
   styleUrl: './history-graphs.component.scss',
 })

@@ -18,6 +18,8 @@
 - [] if u press on month u can see full month list to slide(but only for months with entries)
 - [] toggle stress and energy scale line on mood graph
 - [] drop unused migrations in idb for prev data model versions
+- [] bug: if u close window model pressing on outta model overlay it doesnt open model again
+- [] submit forms on enter
 
 ### P1 — critical
 
@@ -33,6 +35,7 @@
 
 ## Done
 
+- [x] history year view: mood heatmap, yearly mood/scale graphs with month labels, monthly average daily mood bar graph, monthly activity bars for check-ins and tags
 - [x] submit button for today log entry and view of today entry. also user log only one entry for each day
 - [x] see and log entry pressing on calendar day
 - [x] add graph to history page

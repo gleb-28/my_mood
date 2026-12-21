@@ -43,8 +43,10 @@ There is currently no test target configured for this project.
 
 - **log** — 5-point mood scale, custom sliders, check-in toggles, tag pills, note.
 - **history** — week / month / year switch; mood-dot calendar (month grid or single
-  week), per-score counts, mood chart, collapsible metric charts, per-check-in day
-  strips, tag statistics, entry list.
+  week) replaced by a year mood heatmap (weeks or months layout toggle) in year view,
+  per-score counts, mood and collapsible metric charts (monthly labels in year view),
+  average monthly mood bars, average daily mood by weekday bars, per-check-in day strips
+  / monthly activity bars, tag statistics, entry list.
 - **settings** — manage scale metrics / check-ins / tag groups & tags, week-start day,
   human-readable CSV export, JSON backup import / export, Daylio CSV import (adds missing
   days only), clear all data.

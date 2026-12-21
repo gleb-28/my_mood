@@ -10,7 +10,11 @@
 .tags-list {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
+
+  &.year {
+    gap: 1rem;
+  }
 }
 
 .tag-row {
@@ -83,4 +87,8 @@
 .dates-content {
   overflow: hidden;
   padding: 0.5rem;
+}
+
+.monthly-activity-wrapper {
+  padding-top: 0.25rem;
 }

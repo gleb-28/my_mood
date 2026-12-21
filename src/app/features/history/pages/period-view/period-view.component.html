@@ -36,7 +36,13 @@
   [range]="range()"
 />
 
-<app-history-tags [entries]="filteredEntries()" [groups]="tagGroups()" [tags]="tags()" />
+<app-history-tags
+  [entries]="filteredEntries()"
+  [groups]="tagGroups()"
+  [tags]="tags()"
+  [range]="range()"
+  [currentMonth]="currentMonth()"
+/>
 
 <div class="g-section-header">
   <span class="material-icons">list_alt</span>

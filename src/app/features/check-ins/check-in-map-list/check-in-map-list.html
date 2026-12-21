@@ -8,14 +8,14 @@
       }
       <span class="g-section-title label">{{ checkIn().label }}</span>
     </div>
-    <span class="stat"
-      >{{ completedDays().length }} {{ completedDays().length === 1 ? 'day' : 'days' }}</span
-    >
+    <span class="stat">{{ totalDays() }} {{ totalDays() === 1 ? 'day' : 'days' }}</span>
   </div>
 
   <div class="content">
-    <!-- Completed Days Strip -->
-    @if (completedDays().length > 0) {
+    @if (range() === 'year') {
+      <app-monthly-activity-bar-graph [counts]="monthlyCounts()" [color]="checkIn().color" />
+    } @else if (completedDays().length > 0) {
+      <!-- Completed Days Strip -->
       <div class="g-days-strip">
         @for (day of completedDays(); track day.label) {
           <div

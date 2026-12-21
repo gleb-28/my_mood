@@ -1,0 +1,67 @@
+<div class="g-section-header heatmap-header">
+  <div class="g-section-header heatmap-header__left">
+  <span class="material-icons">calendar_view_month</span>
+  <h2 class="g-section-title">Mood Heatmap</h2>
+  </div>
+  <app-segmented-toggle
+    class="heatmap-layout-toggle"
+    [options]="heatmapLayoutOptions"
+    [active]="heatmapLayout()"
+    size="sm"
+    (activeChange)="setHeatmapLayout($event)"
+  />
+</div>
+
+<app-mood-heatmap
+  [data]="heatmap()"
+  [layout]="heatmapLayout()"
+  [isFutureDate]="isFutureDate"
+  (dayClick)="onDayClick($event)"
+/>
+
+@if (filteredEntries().length > 0) {
+  <div class="g-section-header">
+    <span class="material-icons">assessment</span>
+    <h2 class="g-section-title">Mood Count</h2>
+  </div>
+
+  <app-mood-counts [entries]="filteredEntries()" />
+}
+
+<app-history-graphs
+  [allEntries]="allEntries()"
+  [entries]="filteredEntries()"
+  [currentMonth]="currentMonth()"
+  [range]="range()"
+  [scaleMetrics]="scaleMetrics()"
+  [expanded]="expandedGraphs()"
+  (toggleGraph)="toggleGraph($event)"
+/>
+
+<app-history-check-ins
+  [checkIns]="checkIns()"
+  [entries]="allEntries()"
+  [currentMonth]="currentMonth()"
+  [range]="range()"
+/>
+
+<app-history-tags
+  [entries]="filteredEntries()"
+  [groups]="tagGroups()"
+  [tags]="tags()"
+  [range]="range()"
+  [currentMonth]="currentMonth()"
+/>
+
+<div class="g-section-header">
+  <span class="material-icons">list_alt</span>
+  <h2 class="g-section-title">Log</h2>
+</div>
+
+<app-history-log
+  [entries]="visibleEntries()"
+  [hasMore]="hasMoreEntries()"
+  emptyText="No moods logged this year."
+  (remove)="deleteEntry($event)"
+  (loadMore)="loadMoreEntries()"
+/>

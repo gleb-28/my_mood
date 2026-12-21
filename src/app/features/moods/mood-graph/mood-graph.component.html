@@ -17,6 +17,6 @@
       <p>No data for this period</p>
     </div>
   } @else {
-    <div class="chart-wrapper" #chartContainer></div>
+    <div class="chart-wrapper" #chartContainer [class.year-range]="range() === 'year'"></div>
   }
 </div>

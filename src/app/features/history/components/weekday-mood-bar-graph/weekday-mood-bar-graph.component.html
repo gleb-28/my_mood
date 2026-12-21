@@ -1,0 +1,31 @@
+<div class="weekday-mood-graph">
+  <div class="graph-header">
+    <div class="section-header-inline">
+      <span class="material-icons">leaderboard</span>
+      <h3 class="g-section-title">Average Daily Mood</h3>
+    </div>
+  </div>
+
+  @if (totalCount() === 0) {
+    <div class="empty-graph">
+      <span class="material-icons">leaderboard</span>
+      <p>No data for this period</p>
+    </div>
+  } @else {
+    <div class="bars">
+      @for (day of days(); track $index) {
+        <div class="bar-column" [title]="dayTitle(day)">
+          <span class="bar-value">{{ formatAverage(day) }}</span>
+          <div class="bar-track">
+            <div
+              class="bar"
+              [style.height]="barHeight(day)"
+              [style.background]="barColor(day)"
+            ></div>
+          </div>
+          <span class="bar-label">{{ day.day }}</span>
+        </div>
+      }
+    </div>
+  }
+</div>

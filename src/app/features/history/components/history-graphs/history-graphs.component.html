@@ -1,5 +1,10 @@
 <app-mood-graph [entries]="allEntries()" [currentMonth]="currentMonth()" [range]="range()" />
 
+@if (range() === 'year') {
+  <app-monthly-mood-bar-graph [entries]="entries()" [currentMonth]="currentMonth()" />
+  <app-weekday-mood-bar-graph [entries]="entries()" [currentMonth]="currentMonth()" />
+}
+
 @if (scaleMetrics().length > 0) {
   <div class="custom-graphs-section">
     @for (scaleMetric of scaleMetrics(); track scaleMetric.id) {

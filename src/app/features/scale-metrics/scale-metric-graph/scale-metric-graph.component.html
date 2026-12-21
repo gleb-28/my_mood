@@ -1,5 +1,5 @@
 @if (hasData()) {
-  <div #chartContainer class="chart-container"></div>
+  <div #chartContainer class="chart-container" [class.year-range]="range() === 'year'"></div>
 } @else {
   <div class="no-data-placeholder">
     <span class="material-icons">show_chart</span>
