@@ -15,10 +15,11 @@
       <!-- View/Edit Mode -->
       <div class="entry-view">
         @if (isEditing()) {
-          <div class="g-edit-form">
+          <form class="g-edit-form" (ngSubmit)="saveEntry()">
             <div class="mood-scale">
               @for (score of scores; track score) {
                 <button
+                  type="button"
                   class="g-mood-btn"
                   [class.selected]="selectedScore() === score"
                   [style.--mood-color]="MOOD_SCALE[score].color"
@@ -95,6 +96,7 @@
             <div class="g-note-input-section">
               <textarea
                 appTextAreaAutoResize
+                name="note"
                 placeholder="add a short note (optional)..."
                 [ngModel]="note()"
                 (ngModelChange)="note.set($event)"
@@ -103,11 +105,13 @@
             </div>
 
             <div class="action-buttons">
-              <button class="g-btn g-btn-secondary" (click)="cancelEdit()">Cancel</button>
+              <button type="button" class="g-btn g-btn-secondary" (click)="cancelEdit()">
+                Cancel
+              </button>
               <button
+                type="submit"
                 class="g-btn g-btn-primary"
                 [disabled]="!selectedScore() || isSaving()"
-                (click)="saveEntry()"
               >
                 @if (isSaving()) {
                   <span class="material-icons spinning">autorenew</span>
@@ -115,7 +119,7 @@
                 <span>Update</span>
               </button>
             </div>
-          </div>
+          </form>
         } @else {
           <div class="entry-display">
             <span class="material-icons g-mood-icon" [style.color]="MOOD_SCALE[entry.score].color">
@@ -212,10 +216,11 @@
       </div>
     } @else {
       <!-- Create New Entry Mode -->
-      <div class="create-form g-edit-form">
+      <form class="create-form g-edit-form" (ngSubmit)="saveEntry()">
         <div class="mood-scale">
           @for (score of scores; track score) {
             <button
+              type="button"
               class="g-mood-btn"
               [class.selected]="selectedScore() === score"
               [style.--mood-color]="MOOD_SCALE[score].color"
@@ -294,6 +299,7 @@
         <div class="g-note-input-section">
           <textarea
             appTextAreaAutoResize
+            name="note"
             placeholder="add a short note (optional)..."
             [ngModel]="note()"
             (ngModelChange)="note.set($event)"
@@ -302,11 +308,11 @@
         </div>
 
         <div class="action-buttons">
-          <button class="g-btn g-btn-secondary" (click)="close()">Cancel</button>
+          <button type="button" class="g-btn g-btn-secondary" (click)="close()">Cancel</button>
           <button
+            type="submit"
             class="g-btn g-btn-primary"
             [disabled]="!selectedScore() || isSaving()"
-            (click)="saveEntry()"
           >
             @if (isSaving()) {
               <span class="material-icons spinning">autorenew</span>
@@ -314,7 +320,7 @@
             <span>Save</span>
           </button>
         </div>
-      </div>
+      </form>
     }
   </div>
 </app-modal>

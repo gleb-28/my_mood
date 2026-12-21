@@ -22,10 +22,11 @@
 
     <!-- Mood Selection Form (shown when no entry or editing) -->
     @if (!todayEntry() || isEditing()) {
-      <div class="mood-form">
+      <form class="mood-form" (ngSubmit)="submitMood()">
         <div class="mood-scale">
           @for (score of scores; track score) {
             <button
+              type="button"
               class="g-mood-btn"
               [class.selected]="selectedScore() === score"
               [style.--mood-color]="MOOD_SCALE[score].color"
@@ -105,6 +106,7 @@
         <div class="g-note-input-section">
           <textarea
             appTextAreaAutoResize
+            name="note"
             placeholder="add a short note (optional)..."
             [ngModel]="note()"
             (ngModelChange)="note.set($event)"
@@ -113,9 +115,9 @@
         </div>
 
         <button
+          type="submit"
           class="g-btn g-btn-primary"
           [disabled]="!selectedScore() || isSaving()"
-          (click)="submitMood()"
         >
           @if (isSaving()) {
             <span class="material-icons spinning">autorenew</span>
@@ -128,7 +130,7 @@
             <span>Save Mood</span>
           }
         </button>
-      </div>
+      </form>
     }
   </section>
 </div>
