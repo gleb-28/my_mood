@@ -63,6 +63,11 @@ export class ModalComponent implements OnDestroy {
 
     this.dialogRef = this.dialog.open(this.templateRef(), {
       hasBackdrop: true,
+      // CDK's built-in backdrop/ESC close would dispose the overlay and complete its
+      // event streams before our own subscribers run, so `closed` never reached the
+      // parent and reopening the modal with the same state did nothing. Handle both
+      // interactions ourselves via `dismiss()` instead.
+      disableClose: true,
       autoFocus: 'first-tap',
       restoreFocus: true,
       panelClass: 'app-modal-panel',

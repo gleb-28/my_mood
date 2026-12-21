@@ -18,7 +18,6 @@
 - [] if u press on month u can see full month list to slide(but only for months with entries)
 - [] toggle stress and energy scale line on mood graph
 - [] drop unused migrations in idb for prev data model versions
-- [] bug: if u close window model pressing on outta model overlay it doesnt open model again
 - [] submit forms on enter
 
 ### P1 — critical
@@ -73,3 +72,4 @@
 - ~~[] ability to hide nav history bar and remember the state in local storage~~
 - [x] add "to current month/week/year" btn in history page(implemeted with changable state of nav bar select )
 - [x] crypto.randomUUID() lazy polyfill for http hosting
+- [x] bug: if u close window model pressing on outta model overlay it doesnt open model again
