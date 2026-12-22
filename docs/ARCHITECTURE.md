@@ -104,7 +104,7 @@ src/app/
 │   │   ├── pipes/               # historyRange pipe
 │   │   └── data/                # history.models, history.state, history.stats
 │   └── settings/                # settings PAGE + app settings + backup
-│       └── data/                # app-settings (models/repo/state), backup (models/service)
+│       └── data/                # app-settings (models/repo/state), backup (models/service/repository)
 │
 └── shared/                     # reusable, feature-agnostic pieces
     ├── ui/                    # dumb presentational components (no state/services)
@@ -311,7 +311,10 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   days are added, existing days are kept; Daylio activities become tags in the
   `activities` group, scales become scale metrics — `Stress`/`Energy` map to the built-in
   presets, others create custom trackers; imported entries are flagged `imported`), and
-  **clear all** (entries + reset settings).
+  **clear all** (entries + reset settings). Backup restore and clear-all run in a single
+  cross-store IndexedDB transaction (`BackupRepository`), so failures leave existing data
+  untouched; Daylio import batches new tag/group and metric writes through
+  `TagsState.addMany()` / `ScaleMetricsState.addMany()`.
   Business logic lives in `features/settings/data/backup.service.ts` (`BackupService`) and
   `features/settings/data/daylio-import.ts`; the component only handles confirm dialogs and
   feedback.

@@ -12,6 +12,7 @@ import {
 } from '@features/scale-metrics/data/scale-metrics.models';
 import { AppSettingsState } from './app-settings.state';
 import { BACKUP_VERSION, BackupData } from './backup.models';
+import { BackupRepository } from './backup.repository';
 import { buildEntriesCsv } from './export-csv';
 import { DaylioScale, daylioRowsToEntries, parseDaylioCsv } from './daylio-import';
 
@@ -49,6 +50,7 @@ export class BackupService {
   private checkInsState = inject(CheckInsState);
   private tagsState = inject(TagsState);
   private appSettingsState = inject(AppSettingsState);
+  private backupRepo = inject(BackupRepository);
   private document = inject(DOCUMENT);
 
   /** Builds a snapshot of all persisted data. */
@@ -163,35 +165,47 @@ export class BackupService {
    * Replaces all persisted data with the contents of the backup.
    * Entries are always replaced; settings are replaced only when the backup
    * carries them (legacy v1 files leave existing settings untouched).
+   *
+   * The write runs in one IndexedDB transaction, so a failure leaves the
+   * previous data (and in-memory state) untouched.
    */
   async importBackup(backup: BackupData): Promise<ImportSummary> {
     const summary = this.summarize(backup);
+    const entries = backup.entries.map((entry) => ({
+      ...entry,
+      loggedAt: entry.loggedAt ?? entry.timestamp,
+    }));
 
-    await this.moodState.replaceEntries(backup.entries);
-
-    if (backup.scaleMetrics !== undefined) {
-      await this.scaleMetricsState.replaceAll(backup.scaleMetrics);
-    }
-    if (backup.checkIns !== undefined) {
-      await this.checkInsState.replaceAll(backup.checkIns);
-    }
-    if (backup.tagGroups !== undefined || backup.tags !== undefined) {
-      await this.tagsState.replaceAll(backup.tagGroups ?? [], backup.tags ?? []);
-    }
-    if (backup.appSettings !== undefined) {
-      await this.appSettingsState.replace(backup.appSettings);
-    }
+    await this.backupRepo.replaceAll({
+      entries,
+      scaleMetrics: backup.scaleMetrics,
+      checkIns: backup.checkIns,
+      tagGroups: backup.tagGroups,
+      tags: backup.tags,
+      appSettings: backup.appSettings
+        ? { ...backup.appSettings, id: 'singleton' as const }
+        : undefined,
+    });
+    await this.reloadStates();
 
     return summary;
   }
 
-  /** Deletes all mood entries and resets all settings to defaults. */
+  /** Deletes all mood entries and resets all settings to defaults atomically. */
   async clearAllData(): Promise<void> {
-    await this.moodState.clearEntries();
-    await this.scaleMetricsState.clear();
-    await this.checkInsState.clear();
-    await this.tagsState.clear();
-    await this.appSettingsState.reset();
+    await this.backupRepo.clearAll();
+    await this.reloadStates();
+  }
+
+  /** Re-hydrates every state signal from IndexedDB after a cross-store write. */
+  private async reloadStates(): Promise<void> {
+    await Promise.all([
+      this.moodState.load(),
+      this.scaleMetricsState.load(),
+      this.checkInsState.load(),
+      this.tagsState.load(),
+      this.appSettingsState.load(),
+    ]);
   }
 
   /**
@@ -215,62 +229,69 @@ export class BackupService {
     const missing = converted.filter((c) => !existingDays.has(c.entry.timestamp));
     const skippedDays = converted.length - missing.length;
 
-    let addedTags = 0;
-    let addedScaleMetrics = 0;
-
     // Activities → tags: reuse any existing tag with the same label
     // (case-insensitive, across all groups); create missing ones in the
-    // `activities` group.
+    // `activities` group. Plan all new labels first and write them in one batch.
     const tagsByLabel = new Map<string, string>();
     for (const tag of this.tagsState.tags()) {
       const key = tag.label.trim().toLowerCase();
       if (key && !tagsByLabel.has(key)) tagsByLabel.set(key, tag.id);
     }
 
-    let activitiesGroupId: string | undefined;
-    const ensureActivitiesGroup = async (): Promise<string | undefined> => {
-      if (activitiesGroupId) return activitiesGroupId;
-      let group = this.tagsState
+    const newTagLabels = new Map<string, string>();
+    for (const { activities } of missing) {
+      for (const activity of activities) {
+        const label = activity.trim().replace(/^#/, '');
+        const key = label.toLowerCase();
+        if (!key || tagsByLabel.has(key) || newTagLabels.has(key)) continue;
+        newTagLabels.set(key, label);
+      }
+    }
+
+    let addedTags = 0;
+    if (newTagLabels.size > 0) {
+      const activitiesGroup = this.tagsState
         .groups()
         .find((g) => g.label.trim().toLowerCase() === 'activities');
-      if (!group) {
-        group = await this.tagsState.addGroup(
-          'activities',
-          TAG_GROUP_COLORS[this.tagsState.groups().length % TAG_GROUP_COLORS.length],
-        );
+      const target = activitiesGroup
+        ? { id: activitiesGroup.id }
+        : {
+            label: 'activities',
+            color: TAG_GROUP_COLORS[this.tagsState.groups().length % TAG_GROUP_COLORS.length],
+          };
+      const { tags: createdTags } = await this.tagsState.addMany(
+        [...newTagLabels.values()],
+        target,
+      );
+      for (const tag of createdTags) {
+        tagsByLabel.set(tag.label.trim().toLowerCase(), tag.id);
       }
-      activitiesGroupId = group?.id;
-      return activitiesGroupId;
-    };
+      addedTags = createdTags.length;
+    }
 
     for (const { entry, activities } of missing) {
       for (const activity of activities) {
         const label = activity.trim().replace(/^#/, '');
         const key = label.toLowerCase();
         if (!key) continue;
-
-        let tagId = tagsByLabel.get(key);
-        if (!tagId) {
-          const groupId = await ensureActivitiesGroup();
-          if (!groupId) continue;
-          const tag = await this.tagsState.addTag(label, groupId);
-          if (!tag) continue;
-          tagId = tag.id;
-          tagsByLabel.set(key, tagId);
-          addedTags++;
-        }
-        if (!entry.tags.includes(tagId)) entry.tags.push(tagId);
+        const tagId = tagsByLabel.get(key);
+        if (tagId && !entry.tags.includes(tagId)) entry.tags.push(tagId);
       }
     }
 
     // Scales → scale metric values (built-in presets or custom metrics).
+    // Collect every missing preset/custom definition first, then write once.
     const metricsByName = new Map(
       this.scaleMetricsState
         .metrics()
         .map((m) => [m.label.trim().toLowerCase(), m] as [string, ScaleMetric]),
     );
 
-    const resolveMetricId = async (scale: DaylioScale): Promise<string> => {
+    let addedScaleMetrics = 0;
+    const metricsToAdd: ScaleMetric[] = [];
+    const scheduledMetricIds = new Set<string>();
+
+    const resolveMetricId = (scale: DaylioScale): string => {
       const name = scale.name.trim();
       const key = name.toLowerCase();
 
@@ -278,8 +299,12 @@ export class BackupService {
         (p) => p.label.trim().toLowerCase() === key,
       );
       if (preset) {
-        if (!this.scaleMetricsState.isPresetActive(preset.id)) {
-          await this.scaleMetricsState.togglePreset(preset.id);
+        if (
+          !this.scaleMetricsState.isPresetActive(preset.id) &&
+          !scheduledMetricIds.has(preset.id)
+        ) {
+          scheduledMetricIds.add(preset.id);
+          metricsToAdd.push(preset);
         }
         metricsByName.set(key, preset);
         return preset.id;
@@ -298,7 +323,8 @@ export class BackupService {
           isPreset: false,
           isEmoji: false,
         };
-        await this.scaleMetricsState.add(metric);
+        metricsToAdd.push(metric);
+        scheduledMetricIds.add(metric.id);
         metricsByName.set(key, metric);
         addedScaleMetrics++;
       }
@@ -307,8 +333,21 @@ export class BackupService {
 
     for (const { entry, scales } of missing) {
       for (const scale of scales) {
-        const scaleMetricId = await resolveMetricId(scale);
+        const scaleMetricId = resolveMetricId(scale);
         entry.scaleMetrics.push({ scaleMetricId, value: scale.value });
+      }
+    }
+
+    if (metricsToAdd.length > 0) {
+      const metricsAdded = await this.scaleMetricsState.addMany(metricsToAdd);
+      if (!metricsAdded) {
+        const available = new Set(this.scaleMetricsState.metrics().map((m) => m.id));
+        for (const { entry } of missing) {
+          entry.scaleMetrics = entry.scaleMetrics.filter((value) =>
+            available.has(value.scaleMetricId),
+          );
+        }
+        addedScaleMetrics = 0;
       }
     }
 

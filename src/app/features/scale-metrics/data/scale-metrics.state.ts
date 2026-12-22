@@ -103,6 +103,26 @@ export class ScaleMetricsState {
     }
   }
 
+  /**
+   * Adds several metrics in one transaction, emitting a single notification.
+   * Returns false (and leaves state unchanged) when the write fails.
+   */
+  async addMany(metrics: ScaleMetric[]): Promise<boolean> {
+    if (metrics.length === 0) return true;
+    try {
+      await this.repo.putMany(metrics);
+      this._metrics.update((current) => [...current, ...metrics]);
+      this.notify.success(
+        metrics.length === 1 ? 'added 1 scale tracker' : `added ${metrics.length} scale trackers`,
+      );
+      return true;
+    } catch (e) {
+      this._error.set('Failed to add metrics.');
+      this.notify.error('failed to add scale trackers');
+      return false;
+    }
+  }
+
   async update(id: string, data: Partial<ScaleMetric>) {
     const existing = this.getById(id);
     if (!existing) return;

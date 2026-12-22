@@ -41,6 +41,16 @@ export class TagRepository {
     await store.put(tag);
   }
 
+  /** Inserts several tags, optionally creating a group in the same transaction. */
+  async putMany(tags: Tag[], group?: TagGroup): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction(['tags', 'tagGroups'], 'readwrite');
+    if (group) await tx.objectStore('tagGroups').put(group);
+    const tagStore = tx.objectStore('tags');
+    for (const tag of tags) await tagStore.put(tag);
+    await tx.done;
+  }
+
   async deleteTag(id: string): Promise<void> {
     const store = await getStore('tags', 'readwrite');
     await store.delete(id);

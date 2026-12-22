@@ -15,6 +15,14 @@ export class ScaleMetricsRepository {
     await store.put(metric);
   }
 
+  /** Insert or update several metrics in a single transaction. */
+  async putMany(metrics: ScaleMetric[]): Promise<void> {
+    const store = await getStore('scaleMetrics', 'readwrite');
+    const tx = store.transaction;
+    for (const metric of metrics) await store.put(metric);
+    await tx.done;
+  }
+
   async delete(id: string): Promise<void> {
     const store = await getStore('scaleMetrics', 'readwrite');
     await store.delete(id);

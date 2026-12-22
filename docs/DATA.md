@@ -283,10 +283,13 @@ downloads `my_mood-backup-YYYY-MM-DD.json`.
   `entries[]`), `summarize(backup)` produces counts for the confirm dialog, and
   `importBackup(backup)` replaces the data. Entries are always replaced; each settings
   store is replaced **only if present** in the file. Original timestamps are preserved.
+  The replacement runs in one IndexedDB transaction via `BackupRepository` (all stores),
+  so a failure aborts the write and leaves the existing data untouched; state signals are
+  re-hydrated from IndexedDB after the transaction commits.
 - **Legacy v1 files** (entries only, no settings fields) are still accepted — they
   replace entries and leave current settings untouched.
-- **Clear all** — `BackupService.clearAllData()` wipes entries and resets every settings
-  store to defaults.
+- **Clear all** — `BackupService.clearAllData()` clears every store in one IndexedDB
+  transaction and resets settings to defaults in memory after reloading.
 
 ### Daylio CSV import (merge)
 
@@ -317,6 +320,11 @@ missing days**. An existing my_mood entry for a date is never touched (our data 
   default). Values are stored as `ScaleMetricValue` in `entry.scaleMetrics`.
 - **Entry shape** — imported entries have `imported: true`, `tags` from activities,
   `scaleMetrics` from scales, empty `checkIns`; `loggedAt` is the Daylio row time.
+- **Batched writes** — all missing activities are collected and created with one
+  `TagsState.addMany()` call (group + tags in a single transaction), and all missing
+  scale metrics with one `ScaleMetricsState.addMany()` call, before the missing entries
+  are saved via `MoodState.addMissingEntries()`. Each batch emits one notification instead
+  of one per new tag/metric.
 - Parsing/conversion helpers live in `features/settings/data/daylio-import.ts`
   (`parseDaylioCsv`, `daylioRowsToEntries`); the merge is
   `BackupService.importDaylioCsv(file)` → `MoodState.addMissingEntries()`.

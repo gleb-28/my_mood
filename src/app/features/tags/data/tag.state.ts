@@ -116,6 +116,52 @@ export class TagsState {
     }
   }
 
+  /**
+   * Bulk-creates tags in one transaction. Pass an existing group id or a new
+   * group definition; emits a single notification for the whole batch.
+   */
+  async addMany(
+    labels: string[],
+    group: { id: string } | { label: string; color: string },
+  ): Promise<{ group?: TagGroup; tags: Tag[] }> {
+    if (labels.length === 0) return { tags: [] };
+
+    let newGroup: TagGroup | undefined;
+    let groupId: string;
+    if ('id' in group) {
+      groupId = group.id;
+    } else {
+      newGroup = {
+        id: 'group-' + crypto.randomUUID(),
+        label: group.label,
+        order: this._groups().length,
+        color: group.color,
+      };
+      groupId = newGroup.id;
+    }
+
+    const tags: Tag[] = labels.map((label) => ({
+      id: 'tag-' + crypto.randomUUID(),
+      label,
+      groupId,
+    }));
+
+    try {
+      await this.repo.putMany(tags, newGroup);
+      if (newGroup) this._groups.update((current) => [...current, newGroup]);
+      this._tags.update((current) => [...current, ...tags]);
+      const count = tags.length === 1 ? '1 tag' : `${tags.length} tags`;
+      this.notify.success(
+        newGroup ? `added group ${newGroup.label} and ${count}` : `added ${count}`,
+      );
+      return { group: newGroup, tags };
+    } catch (e) {
+      this._error.set('Failed to add tags.');
+      this.notify.error('failed to add tags');
+      return { tags: [] };
+    }
+  }
+
   async updateTag(id: string, data: Partial<Tag>) {
     const existing = this._tags().find((t) => t.id === id);
     if (!existing) return;
