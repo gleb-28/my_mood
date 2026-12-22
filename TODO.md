@@ -23,7 +23,6 @@
 
 - [] remove Material from the initial bundle: replace root `MatSnackBar` in `NotificationService` with a small custom toast (`src/app/core/services/notification.service.ts:1-18`); currently drags ~107 KiB Material+CDK into the initial chunk
 - [] consolidate dialogs and drop `@angular/material`: replace `MatDialog`-based `ConfirmDialogComponent` (`src/app/shared/services/dialog.service.ts`, `src/app/shared/ui/confirm-dialog/`) with existing CDK `ModalComponent`; replace `MatSlider` in `RangePickerComponent` with native range input/custom slider; remove `@angular/material` dependency, theme generation and duplicate overlay stack
-- [] service worker: stop prefetching every lazy chunk — change `ngsw-config.json:7, 14-15` `installMode: "prefetch"` on `/*.js` / `/*.css` to lazy/prefetch only the shell; done when lazy route chunks download on navigation, not on install
 - [] fonts/assets: load Latin-only Lato subsets (`@fontsource/lato/latin-400.css`, `latin-700.css` in `angular.json:55-58`), remove unreferenced duplicate `public/fonts/material-icons.woff2` (128 KiB) and evaluate subsetting/replacing Material Icons (woff2 128 KiB + woff 165 KiB) — current media/fonts ~404 KiB
 - [] history pagination race: track and cancel the 150 ms `loadMoreEntries` timer on period change/destroy (`src/app/features/history/data/history.state.ts:221-231`) so a pending page does not inflate the next period
 - [] period picker cleanup: track/cancel effect timeout and 30×16 ms retry loop, replace global `.cdk-overlay-container .period-picker-list` query with template-scoped element reference and clean up on close/destroy (`src/app/features/history/components/period-picker/period-picker.component.ts:33-38, 50-71`)
@@ -49,6 +48,7 @@
 
 ## Done
 
+- [x] service worker: prefetch only the app shell (`index.html`, manifest, main/styles and index-referenced initial chunks via postbuild `scripts/patch-ngsw-shell.mjs`); lazy route chunks stay in the lazy `app-chunks` group and download on navigation
 - [x] import performance: Daylio import batches new tag/group and metric writes (single transaction + one notification per batch); JSON backup import and clear-all run in one cross-store transaction via `BackupRepository`
 - [x] history year view: mood heatmap, yearly mood/scale graphs with month labels, monthly average daily mood bar graph, monthly activity bars for check-ins and tags
 - [x] submit button for today log entry and view of today entry. also user log only one entry for each day
