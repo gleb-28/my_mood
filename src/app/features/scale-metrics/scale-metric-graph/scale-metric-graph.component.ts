@@ -4,7 +4,6 @@ import {
   input,
   ElementRef,
   viewChild,
-  AfterViewInit,
   OnDestroy,
   effect,
 } from '@angular/core';
@@ -23,7 +22,7 @@ import { HistoryRange } from '@features/history/data/history.models';
   templateUrl: './scale-metric-graph.component.html',
   styleUrl: './scale-metric-graph.component.scss',
 })
-export class ScaleMetricGraphComponent implements AfterViewInit, OnDestroy {
+export class ScaleMetricGraphComponent implements OnDestroy {
   entries = input.required<MoodEntry[]>();
   currentMonth = input.required<Date>();
   scaleMetric = input.required<ScaleMetric>();
@@ -31,7 +30,7 @@ export class ScaleMetricGraphComponent implements AfterViewInit, OnDestroy {
   range = input<HistoryRange>('month');
 
   chartContainer = viewChild<ElementRef<HTMLDivElement>>('chartContainer');
-  private chart: any = null;
+  private chart: ReturnType<typeof lineChart> | null = null;
 
   protected chartData = computed(() =>
     this.range() === 'year'
@@ -55,21 +54,19 @@ export class ScaleMetricGraphComponent implements AfterViewInit, OnDestroy {
     this.renderChart();
   });
 
-  ngAfterViewInit() {
-    this.renderChart();
+  ngOnDestroy() {
+    this.detachChart();
   }
 
-  ngOnDestroy() {
-    const container = this.chartContainer()?.nativeElement;
-    if (container) container.innerHTML = '';
+  private detachChart() {
+    this.chart?.detach();
     this.chart = null;
   }
 
   private renderChart() {
+    this.detachChart();
     const container = this.chartContainer()?.nativeElement;
     if (!container) return;
-
-    container.innerHTML = '';
 
     const labels = this.labels();
     const series = this.seriesData();

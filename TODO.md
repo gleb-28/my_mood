@@ -15,8 +15,6 @@
 
 ### P1 — critical
 
-- [] chartist cleanup: call `chart.detach()` before recreating and in `ngOnDestroy`, stop wiping the DOM with `innerHTML = ''`, and remove the duplicate initial render (`ngAfterViewInit` + rebuild effect) — `src/app/features/moods/mood-graph/mood-graph.component.ts:52-80`, `src/app/features/scale-metrics/scale-metric-graph/scale-metric-graph.component.ts:52-81`; done when old chart instances stop leaving responsive/resize listeners behind
-
 ### P2 — soon
 
 - [] history stats: build one `Map<dayStart, MoodEntry>` per entries array instead of rescanning all entries per day in `latestEntryForDay` and `checkInCompletedDays` (`src/app/features/history/data/history.stats.ts:125-128, 505-527`); reuse it across mood series, calendars, scale series, year graphs, heatmap and check-ins; done when year view does one pass over entries per shared map
@@ -94,3 +92,4 @@
 - [x] submit forms on enter
 - ~~[] toggle stress and energy scale line on mood graph~~
 - [x] drop unused migrations in idb for prev data model versions — removed legacy DB (`mood-tracker-db`), legacy localStorage copy, old schema upgrade branches and `normalizeLegacyEntry`; `getDB()` now opens/creates the current schema directly
+- [x] chartist cleanup: call `chart.detach()` before recreating and in `ngOnDestroy`, stop wiping the DOM with `innerHTML = ''`, and remove the duplicate initial render (`ngAfterViewInit` + rebuild effect) — `src/app/features/moods/mood-graph/mood-graph.component.ts:52-80`, `src/app/features/scale-metrics/scale-metric-graph/scale-metric-graph.component.ts:52-81`; done when old chart instances stop leaving responsive/resize listeners behind

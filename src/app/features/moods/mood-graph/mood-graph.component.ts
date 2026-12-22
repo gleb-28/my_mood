@@ -4,7 +4,6 @@ import {
   input,
   ElementRef,
   viewChild,
-  AfterViewInit,
   OnDestroy,
   effect,
 } from '@angular/core';
@@ -21,7 +20,7 @@ import { lineChart } from 'chartist';
   templateUrl: './mood-graph.component.html',
   styleUrl: './mood-graph.component.scss',
 })
-export class MoodGraphComponent implements AfterViewInit, OnDestroy {
+export class MoodGraphComponent implements OnDestroy {
   entries = input.required<MoodEntry[]>();
   currentMonth = input.required<Date>();
   /** Which period the anchor date represents; drives the chart's day labels. */
@@ -29,7 +28,7 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
 
   chartContainer = viewChild<ElementRef<HTMLDivElement>>('chartContainer');
 
-  private chart: any = null;
+  private chart: ReturnType<typeof lineChart> | null = null;
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
 
@@ -55,21 +54,19 @@ export class MoodGraphComponent implements AfterViewInit, OnDestroy {
     this.renderChart();
   });
 
-  ngAfterViewInit() {
-    this.renderChart();
+  ngOnDestroy() {
+    this.detachChart();
   }
 
-  ngOnDestroy() {
-    const container = this.chartContainer()?.nativeElement;
-    if (container) container.innerHTML = '';
+  private detachChart() {
+    this.chart?.detach();
     this.chart = null;
   }
 
   private renderChart() {
+    this.detachChart();
     const container = this.chartContainer()?.nativeElement;
     if (!container) return;
-
-    container.innerHTML = '';
 
     const labels = this.labels();
     const series = this.seriesData();
