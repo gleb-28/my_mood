@@ -37,9 +37,15 @@ human-readable CSV.
 - `main.ts` bootstraps the standalone `App` component with `appConfig`.
 - `app.config.ts` wires the router (`withViewTransitions()`), the service worker and
   global error listeners.
-- `App` (`app.ts`) injects every feature's state service and calls `load()` on each at
-  startup so the whole app hydrates from IndexedDB once.
-- `app.html` renders a single `<router-outlet>` plus a bottom navigation bar.
+- `App` (`app.ts`) injects `AppLoadingService` and `PwaUpdateService` and calls
+  `appLoading.initialize()` / `pwaUpdate.init()` at startup.
+- `AppLoadingService` (`core/services/app-loading.service.ts`) loads every feature state
+  from IndexedDB in parallel so the whole app hydrates once, and owns app-level loading
+  state: the initial full-page loader (shown for at least 300 ms) and the top route
+  progress bar (shown for at least 350 ms, muted while the initial loader is active).
+- `app.html` renders the route progress bar, the scrollable `<router-outlet>` content
+  area, the bottom navigation bar, the initial page-loader overlay (`app-page-loader`) and
+  the PWA update banner.
 
 ### Routes (`app.routes.ts`)
 
@@ -54,8 +60,8 @@ human-readable CSV.
 | `settings` | `SettingsComponent` | manage metrics, check-ins, tags, app settings, export/import |
 | `**`       | → redirect          | fallback to `log`                                            |
 
-All three pages are lazily loaded; the bottom nav (`shared/components/botom-nav`) links
-between them.
+All three pages are lazily loaded; the bottom nav (`shared/ui/bottom-nav`) links between
+them and resets the `.content-area` scroll position to the top on every tap.
 
 ---
 
@@ -69,6 +75,7 @@ src/app/
 │   ├── helpers/
 │   │   └── random-uuid.polyfill.ts  # lazy crypto.randomUUID() polyfill for plain HTTP
 │   └── services/
+│       ├── app-loading.service.ts     # startup hydration + page loader / route progress
 │       ├── local-storage.service.ts   # typed JSON wrapper around localStorage
 │       ├── notification.service.ts    # transient toasts (wraps MatSnackBar)
 │       └── pwa-update.service.ts      # service-worker update prompts
@@ -107,9 +114,12 @@ src/app/
     │   ├── card/              # MoodEntryCardComponent (size s | m)
     │   ├── range-picker/      # material slider bound to a ScaleMetric
     │   ├── confirm-dialog/    # Material dialog confirm
+    │   ├── segmented-toggle/  # segmented option toggle (range / week start)
+    │   ├── page-loader/       # initial full-page loading animation
+    │   ├── spinner/           # inline loading spinner
     │   ├── pwa-update-banner/ # update prompt banner
     │   └── bottom-nav/        # primary navigation
-    ├── directives/            # textarea-auto-resize
+    ├── directives/            # textarea-auto-resize, load-on-viewport
     ├── helpers/               # date.helpers.ts (all date math lives here)
     └── pipes/                 # logged-at pipe
 ```
@@ -191,8 +201,9 @@ Repository (idb CRUD)
 core/data/idb.ts  ──getDB()──▶  IndexedDB ("my_mood")
 ```
 
-1. **Startup** — `App` calls `load()` on every state service. Each state asks its
-   repository for records and writes them into a `signal`.
+1. **Startup** — `AppLoadingService.initialize()` calls `load()` on every state service in
+   parallel while the initial page loader is shown. Each state asks its repository for
+   records and writes them into a `signal`.
 2. **UI reads** — components read state signals directly (or `computed` values derived
    from them). The UI updates automatically when signals change.
 3. **Mutations** — a component calls an `async` method on the state (e.g.
@@ -244,7 +255,10 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   pressing it returns to the current period.
   `HistoryState.range` is derived from the router URL and `rangeLabel` gives the period
   title (`"December 2026"` / `"2026"` / `"Dec 14 – 20, 2026"`); `PeriodNavComponent` moves
-  by one period of the active range. `historyRange` pipe exposes the range noun to templates.
+  by one period of the active range. Tapping the period title opens `PeriodPickerComponent`
+  (CDK modal) listing every period of the active range that has entries plus the currently
+  viewed period (even if empty), with the active option centered and focused; selecting one
+  navigates to that period. `historyRange` pipe exposes the range noun to templates.
 - **Period view** (`pages/period-view`) composes the dumb blocks below; range-specific
   behaviour is centralized in `HistoryState` / `history.stats.ts` (calendar cells, entry
   filtering, graph series, check-in days) and passed down via a `range` input:
@@ -313,10 +327,11 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 | `AccordionComponent`          | `shared/ui/accordion`            | Collapsible section (`[open]`, `(toggle)`, header/body slots). Used by History graphs. |
 | `ToggleComponent`             | `shared/ui/toggle`               | iOS-style switch (`[checked]`, `(checkedChange)`). Used by settings preset toggles. |
 | `RangePickerComponent`        | `shared/ui/range-picker`         | Material slider bound to a `ScaleMetric` config + value.                                                                                                                                                        |
-| `BottomNavComponent`          | `shared/ui/bottom-nav`           | Primary navigation.                                                                                                                                                      |
+| `BottomNavComponent`          | `shared/ui/bottom-nav`           | Primary navigation; taps reset `.content-area` scroll position to the top.                                                                                                  |
 | `TextareaAutoResizeDirective` | `shared/directives`              | grows a `<textarea>` with its content.                                                                                                                                                                          |
 | `SegmentedToggleComponent` | `shared/ui/segmented-toggle` | Dumb segmented toggle (`options`, `active`, `activeChange`, `stretch`). Used by History week/month/year and Settings week-start. |
-| `PeriodNavComponent` | `features/history/components/period-nav` | Prev/next chevrons + period label. |
+| `PeriodNavComponent` | `features/history/components/period-nav` | Prev/next chevrons + clickable period label that opens the period picker. |
+| `PeriodPickerComponent` | `features/history/components/period-picker` | CDK modal listing periods with entries plus the active period; centers/focuses the selected item and emits the chosen date. |
 | `MoodCalendarComponent` | `features/history/components/mood-calendar` | Calendar grid for the active period (full month or single Monday–Sunday week) with mood dots. |
 | `MoodHeatmapComponent` | `features/history/components/mood-heatmap` | Year mood heatmap with a persisted weeks/months layout toggle, month labels, legend and clickable days. |
 | `MoodCountsComponent` | `features/history/components/mood-counts` | Mood count bars with percentages. |
@@ -332,6 +347,8 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 | `HistoryRangePipe` | `features/history/pipes` | `historyRange` pipe: renders the range noun (`week` / `month` / `year`) in templates. |
 | `LoadOnViewportDirective` | `shared/directives` | `[appLoadOnViewport]` emits `(loadOnViewport)` when the host scrolls into view; re-arms after each emit so it keeps paging. Used by History log lazy loading. |
 | `SpinnerComponent` | `shared/ui/spinner` | dumb loading spinner (`size` `sm`/`md`/`lg`), renders the global `.g-spinner` Material icon. |
+| `PageLoaderComponent` | `shared/ui/page-loader` | initial full-page loading animation shown by `App` while `AppLoadingService` hydrates data; min 300 ms. |
+| `AppLoadingService` | `core/services/app-loading.service.ts` | root loading state: triggers all state loads on startup, controls the full-page loader and the route progress bar (min 350 ms, muted during initial load), and cleans up timers on destroy. |
 | `LoggedAtPipe`                | `shared/pipes`                   | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                              |
 | Date helpers                  | `shared/helpers/date.helpers.ts` | `startOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`, `isFutureDate`, `formatRelativeDay`, `formatFullDate`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components. |
 | `LocalStorageService`         | `core/services`                  | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels).                                                                                                 |
