@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, DOCUMENT, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
@@ -6,8 +6,18 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   templateUrl: './bottom-nav.component.html',
-  styleUrl: './bottom-nav.component.scss'
+  styleUrl: './bottom-nav.component.scss',
 })
 export class BottomNavComponent {
+  private document = inject(DOCUMENT);
 
+  /** Jump back to the top of the scrollable page on every bottom-nav tap. */
+  protected scrollToTop(): void {
+    const container = this.document.querySelector<HTMLElement>('.content-area');
+    if (container) {
+      container.scrollTop = 0;
+    } else {
+      this.document.defaultView?.scrollTo(0, 0);
+    }
+  }
 }
