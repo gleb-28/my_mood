@@ -13,3 +13,69 @@
   -webkit-overflow-scrolling: touch; // Smooth scrolling on iOS
   padding-top: env(safe-area-inset-top, 0px); // Respect top notch
 }
+
+.page-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: var(--bg-primary);
+  animation: page-loading-fade-in 160ms ease both;
+}
+
+@keyframes page-loading-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Top route progress bar shown while lazily-loaded pages/chunks are fetched. */
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 2000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  overflow: hidden;
+
+  &.active {
+    opacity: 1;
+  }
+
+  &::before {
+    content: '';
+    display: block;
+    width: 40%;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 0 2px 2px 0;
+    animation: route-progress-slide 1.1s ease-in-out infinite;
+  }
+}
+
+@keyframes route-progress-slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(360%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-progress::before {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+
+  .page-loading-overlay {
+    animation: none;
+  }
+}
