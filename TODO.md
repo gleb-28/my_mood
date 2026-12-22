@@ -16,7 +16,6 @@
 ### P1 — critical
 
 - [] chartist cleanup: call `chart.detach()` before recreating and in `ngOnDestroy`, stop wiping the DOM with `innerHTML = ''`, and remove the duplicate initial render (`ngAfterViewInit` + rebuild effect) — `src/app/features/moods/mood-graph/mood-graph.component.ts:52-80`, `src/app/features/scale-metrics/scale-metric-graph/scale-metric-graph.component.ts:52-81`; done when old chart instances stop leaving responsive/resize listeners behind
-- [] drop unused migrations in idb for prev data model versions — remove legacy DB (`mood-tracker-db`), legacy localStorage copy, old schema upgrade branches and `normalizeLegacyEntry` from the startup path (`src/app/core/data/idb.ts:50-67, 77-131, 141-299, 322-340`); done when `getDB()` returns without awaiting legacy migrations
 
 ### P2 — soon
 
@@ -94,3 +93,4 @@
 - [x] press period title in month/week/year history view to open a scrollable list of only periods with entries and jump to one
 - [x] submit forms on enter
 - ~~[] toggle stress and energy scale line on mood graph~~
+- [x] drop unused migrations in idb for prev data model versions — removed legacy DB (`mood-tracker-db`), legacy localStorage copy, old schema upgrade branches and `normalizeLegacyEntry`; `getDB()` now opens/creates the current schema directly

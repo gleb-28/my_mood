@@ -167,8 +167,8 @@ Defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). Version **4**.
 
 Access is centralised through two helpers in `idb.ts`:
 
-- `getDB()` — returns a memoised `Promise<IDBPDatabase>`, opening the DB and running
-  legacy migrations on first call.
+- `getDB()` — returns a memoised `Promise<IDBPDatabase>`, opening the DB and creating the
+  current schema on first call.
 - `getStore(name, mode)` — typed object store for a given store and transaction mode.
   Repositories use this exclusively; components never touch idb directly.
 
@@ -215,38 +215,19 @@ Components never call `localStorage` directly — they go through the service.
 
 ---
 
-## 6. Migration & history
+## 6. Schema version & history
 
-### Database name
-
-The DB was renamed from `mood-tracker-db` to **`my_mood`**. On startup, `getDB()` runs a
-one-time copy from the old database (if present) into `my_mood`, converting legacy mood
-entries (`normalizeLegacyEntry`) from embedded metric/check-in objects to the current
-value-only shape, then deletes the old DB. Guarded by the localStorage flag
-`my_mood_legacy_db_migrated`.
-
-### Legacy localStorage (older versions stored settings here)
-
-Before the IndexedDB refactor, scale metrics, check-ins, tags, tag groups and app
-settings lived in `localStorage`. `migrateLegacyLocalStorage()` copies them into
-IndexedDB once (only if the target store is empty), adds the `'singleton'` id to app
-settings, then **purges every `mood_tracker*` key**. Guarded by
-`my_mood_legacy_ls_migrated`.
-
-| Legacy localStorage key            | → Store        |
-| ---------------------------------- | -------------- |
-| `mood_tracker_metric_definitions`  | `scaleMetrics` |
-| `mood_tracker_checkin_definitions` | `checkIns`     |
-| `mood_tracker_tags`                | `tags`         |
-| `mood_tracker_tag_groups`          | `tagGroups`    |
-| `mood_tracker_app_settings`        | `appSettings`  |
+The database is **`my_mood`**, schema version **4** (`core/data/idb.ts`). `getDB()` opens
+the connection and, on upgrade, idempotently creates any missing stores/indexes for the
+current schema. Legacy migrations (copying from the old `mood-tracker-db` database or from
+`mood_tracker*` localStorage keys, and normalizing embedded metric/check-in objects) have
+been removed.
 
 ### Schema versions (`upgrade` in `getDB()`)
 
 - **v1** — `moods` (+ `by-timestamp` index).
 - **v2** — `appSettings`, `tags`, `tagGroups`.
-- **v3** — drop `metricDefinitions` / `checkInDefinitions`; create `scaleMetrics`,
-  `checkInsSetting`.
+- **v3** — renamed settings stores to `scaleMetrics` / `checkInsSetting`.
 - **v4** — `checkInsSetting` → `checkIns`.
 
 ---

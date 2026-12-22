@@ -71,7 +71,7 @@ them and resets the `.content-area` scroll position to the top on every tap.
 src/app/
 ├── core/                       # cross-cutting infrastructure (no feature UI)
 │   ├── data/
-│   │   └── idb.ts              # THE single IndexedDB connection + schema + legacy migration
+│   │   └── idb.ts              # THE single IndexedDB connection + schema
 │   ├── helpers/
 │   │   └── random-uuid.polyfill.ts  # lazy crypto.randomUUID() polyfill for plain HTTP
 │   └── services/
