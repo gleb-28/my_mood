@@ -11,7 +11,12 @@ import {
 import { HistoryRange } from './data/history.models';
 import { DayEntryModalComponent } from '@features/moods/day-entry-modal/day-entry-modal.component';
 import { PeriodNavComponent } from './components/period-nav/period-nav.component';
-import { currentPeriodDate, historyPeriodLink } from './data/history-route.utils';
+import { PeriodPickerComponent } from './components/period-picker/period-picker.component';
+import {
+  currentPeriodDate,
+  formatPeriodParam,
+  historyPeriodLink,
+} from './data/history-route.utils';
 
 /**
  * History page shell: subpage toggle (week / month / year as router links), period
@@ -23,7 +28,13 @@ import { currentPeriodDate, historyPeriodLink } from './data/history-route.utils
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [RouterOutlet, DayEntryModalComponent, SegmentedToggleComponent, PeriodNavComponent],
+  imports: [
+    RouterOutlet,
+    DayEntryModalComponent,
+    SegmentedToggleComponent,
+    PeriodNavComponent,
+    PeriodPickerComponent,
+  ],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
@@ -37,6 +48,13 @@ export class HistoryComponent {
   protected isCurrentPeriod = this.history.isCurrentPeriod;
   protected rangeLabel = this.history.rangeLabel;
   protected selectedDay = this.history.selectedDay;
+  protected availablePeriods = this.history.availablePeriods;
+  protected selectedPeriodKey = computed(() =>
+    formatPeriodParam(this.range(), this.history.currentMonth()),
+  );
+
+  /** Whether the scrollable period picker is open. */
+  protected periodPickerOpen = signal(false);
 
   /** Smart-sticky visibility: hidden on scroll down, shown on scroll up. */
   protected navHidden = signal(false);
@@ -80,7 +98,10 @@ export class HistoryComponent {
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => this.resetScrollTracking());
+      .subscribe(() => {
+        this.periodPickerOpen.set(false);
+        this.resetScrollTracking();
+      });
 
     this.destroyRef.onDestroy(() => {
       this.document.removeEventListener('scroll', onScroll, true);
@@ -101,6 +122,12 @@ export class HistoryComponent {
 
   protected prevPeriod = () => this.history.prevPeriod();
   protected nextPeriod = () => this.history.nextPeriod();
+  protected openPeriodPicker = () => this.periodPickerOpen.set(true);
+  protected closePeriodPicker = () => this.periodPickerOpen.set(false);
+  protected selectPeriod = (date: Date) => {
+    this.periodPickerOpen.set(false);
+    this.history.goToPeriod(date);
+  };
   protected getEntryForDate = (date: Date) => this.history.getEntryForDate(date);
   protected closeDayModal = () => this.history.closeDayModal();
 

@@ -94,16 +94,42 @@ export function formatPeriodParam(range: HistoryRange, date: Date): string {
   }
 }
 
-/** Current date normalized to the start of the given range period. */
-export function currentPeriodDate(range: HistoryRange): Date {
-  const now = new Date();
+/** Normalizes any date to the start of the range period containing it. */
+export function normalizePeriodDate(range: HistoryRange, date: Date): Date {
   switch (range) {
     case 'month':
-      return new Date(now.getFullYear(), now.getMonth(), 1);
+      return new Date(date.getFullYear(), date.getMonth(), 1);
     case 'year':
-      return new Date(now.getFullYear(), 0, 1);
+      return new Date(date.getFullYear(), 0, 1);
     case 'week':
-      return startOfWeekMonday(now);
+      return startOfWeekMonday(date);
+  }
+}
+
+/** Current date normalized to the start of the given range period. */
+export function currentPeriodDate(range: HistoryRange): Date {
+  return normalizePeriodDate(range, new Date());
+}
+
+/** Human-readable period label, e.g. "December 2026" / "2026" / "Dec 14 – 20, 2026". */
+export function formatPeriodLabel(range: HistoryRange, date: Date): string {
+  switch (range) {
+    case 'week': {
+      const start = startOfWeekMonday(date);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 6);
+      const startText = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      const endText = end.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+      return `${startText} – ${endText}`;
+    }
+    case 'year':
+      return date.getFullYear().toString();
+    default:
+      return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   }
 }
 

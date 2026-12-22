@@ -18,12 +18,26 @@
         [stretch]="true"
       />
 
-      <app-period-nav [label]="rangeLabel()" (previous)="prevPeriod()" (next)="nextPeriod()" />
+      <app-period-nav
+        [label]="rangeLabel()"
+        (previous)="prevPeriod()"
+        (next)="nextPeriod()"
+        (labelClick)="openPeriodPicker()"
+      />
     </div>
   </div>
 
   <router-outlet />
 </div>
+
+<app-period-picker
+  [open]="periodPickerOpen()"
+  [range]="range()"
+  [options]="availablePeriods()"
+  [selectedKey]="selectedPeriodKey()"
+  (selected)="selectPeriod($event)"
+  (closed)="closePeriodPicker()"
+/>
 
 <!-- Modal -->
 @if (selectedDay(); as day) {

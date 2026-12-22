@@ -13,24 +13,21 @@
 
 ## Backlog
 
-- [] env file
-- [] restore prev rout when user switches pages(behavior setting)
-- [] if u press on month u can see full month list to slide(but only for months with entries)
-- [] toggle stress and energy scale line on mood graph
-- [] drop unused migrations in idb for prev data model versions
-- [] submit forms on enter
-
 ### P1 — critical
+
+- [] drop unused migrations in idb for prev data model versions
 
 ### P2 — soon
 
 - [] beatiful pdf data export
 - [] auth
+- [] env file
 
 ### P3 — nice-to-have
 
 - [] localization
 - [] graph colorful dots and line depended on mood color
+- [] restore prev rout when user switches pages(behavior setting)
 
 ## Done
 
@@ -73,3 +70,6 @@
 - [x] add "to current month/week/year" btn in history page(implemeted with changable state of nav bar select )
 - [x] crypto.randomUUID() lazy polyfill for http hosting
 - [x] bug: if u close window model pressing on outta model overlay it doesnt open model again
+- [x] press period title in month/week/year history view to open a scrollable list of only periods with entries and jump to one
+- [x] submit forms on enter
+- ~~[] toggle stress and energy scale line on mood graph~~

@@ -10,6 +10,7 @@ import {
   CalendarDay,
   EXPANDED_GRAPHS_STORAGE_KEY,
   HISTORY_RANGES,
+  HistoryPeriodOption,
   HistoryRange,
 } from './history.models';
 import { MoodEntry, MoodScore } from '@features/moods/data/mood.models';
@@ -23,8 +24,10 @@ import {
 import { formatFullDate, isFutureDate, isOnDay, startOfDay } from '@shared/helpers/date.helpers';
 import {
   currentPeriodDate,
+  formatPeriodLabel,
   formatPeriodParam,
   historyPeriodLink,
+  normalizePeriodDate,
   parsePeriodParam,
   startOfWeekMonday,
 } from './history-route.utils';
@@ -46,20 +49,6 @@ function parseHistoryRoute(url: string): HistoryRouteState {
   const periodParam = segments[2];
   const period = parsePeriodParam(range, periodParam);
   return { range, period };
-}
-
-/** Label like "Dec 14 – 20, 2026" for the week containing `date` (Mon–Sun). */
-function formatWeekRange(date: Date): string {
-  const start = startOfWeekMonday(date);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 6);
-  const startText = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const endText = end.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-  return `${startText} – ${endText}`;
 }
 
 /**
@@ -123,16 +112,36 @@ export class HistoryState {
   );
 
   /** Title for the period navigation bar, e.g. "December 2026" / "2026" / "Dec 14 – 20, 2026". */
-  readonly rangeLabel = computed<string>(() => {
-    const date = this.currentMonth();
-    switch (this.range()) {
-      case 'week':
-        return formatWeekRange(date);
-      case 'year':
-        return date.getFullYear().toString();
-      default:
-        return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  readonly rangeLabel = computed<string>(() =>
+    formatPeriodLabel(this.range(), this.currentMonth()),
+  );
+
+  /**
+   * Periods of the active range that contain at least one mood entry, newest first.
+   * Always includes the currently viewed period (even when it has no entries) so the
+   * picker can highlight it. Drives the picker opened by tapping the period title.
+   */
+  readonly availablePeriods = computed<HistoryPeriodOption[]>(() => {
+    const range = this.range();
+    const byKey = new Map<string, HistoryPeriodOption>();
+
+    const current = this.currentMonth();
+    const currentKey = formatPeriodParam(range, current);
+    byKey.set(currentKey, {
+      key: currentKey,
+      date: current,
+      label: formatPeriodLabel(range, current),
+    });
+
+    for (const entry of this.moodState.entries()) {
+      const date = normalizePeriodDate(range, new Date(entry.timestamp));
+      const key = formatPeriodParam(range, date);
+      if (!byKey.has(key)) {
+        byKey.set(key, { key, date, label: formatPeriodLabel(range, date) });
+      }
     }
+
+    return [...byKey.values()].sort((a, b) => b.date.getTime() - a.date.getTime());
   });
 
   readonly weekdays = computed(() =>
@@ -177,6 +186,11 @@ export class HistoryState {
   /** UrlTree for the current period of a History subpage. */
   rangeUrl(range: HistoryRange): UrlTree {
     return this.router.createUrlTree(historyPeriodLink(range, currentPeriodDate(range)));
+  }
+
+  /** Navigates directly to a period of the active range (e.g. picked from the list). */
+  goToPeriod(date: Date): void {
+    this.navigateToPeriod(this.range(), date);
   }
 
   /** Moves to the previous period of the active range. */

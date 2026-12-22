@@ -33,6 +33,15 @@ export interface YearHeatmap {
 /** Time span shown on the History page. */
 export type HistoryRange = 'week' | 'month' | 'year';
 
+/** One selectable period in the history period picker. */
+export interface HistoryPeriodOption {
+  /** Canonical route param, also used for deduplication and selection matching. */
+  key: string;
+  /** Normalized period anchor date (Monday / 1st of month / Jan 1). */
+  date: Date;
+  label: string;
+}
+
 export const HISTORY_RANGES: readonly { id: HistoryRange; label: string }[] = [
   { id: 'week', label: 'week' },
   { id: 'month', label: 'month' },

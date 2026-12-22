@@ -3,6 +3,7 @@ import { Component, input, output } from '@angular/core';
 /**
  * Dumb period navigation: previous chevron, centered label, next chevron.
  * The label is passed in by the parent (e.g. "December 2026", "2026").
+ * Pressing the label emits `labelClick` so the parent can open a period picker.
  */
 @Component({
   selector: 'app-period-nav',
@@ -15,4 +16,5 @@ export class PeriodNavComponent {
 
   readonly previous = output<void>();
   readonly next = output<void>();
+  readonly labelClick = output<void>();
 }

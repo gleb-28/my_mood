@@ -3,7 +3,14 @@
     <span class="material-icons">chevron_left</span>
   </button>
 
-  <h2 class="period-title">{{ label() }}</h2>
+  <button
+    class="period-title"
+    type="button"
+    (click)="labelClick.emit()"
+    [attr.aria-label]="'Choose period: ' + label()"
+  >
+    <span>{{ label() }}</span>
+  </button>
 
   <button class="nav-btn" type="button" (click)="next.emit()" aria-label="Next period">
     <span class="material-icons">chevron_right</span>

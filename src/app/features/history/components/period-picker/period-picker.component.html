@@ -1,0 +1,29 @@
+<app-modal [open]="open()" [title]="heading()" (closed)="close()">
+  @if (options().length > 0) {
+    <div
+      #periodList
+      class="period-picker-list"
+      role="listbox"
+      [attr.aria-label]="heading()"
+    >
+      @for (option of options(); track option.key) {
+        <button
+          type="button"
+          class="period-picker-item"
+          role="option"
+          [class.active]="option.key === selectedKey()"
+          [attr.aria-selected]="option.key === selectedKey()"
+          [attr.data-period-key]="option.key"
+          (click)="choose(option)"
+        >
+          <span class="period-picker-label">{{ option.label }}</span>
+          @if (option.key === selectedKey()) {
+            <span class="material-icons">check</span>
+          }
+        </button>
+      }
+    </div>
+  } @else {
+    <p class="g-empty-text">{{ emptyText() }}</p>
+  }
+</app-modal>
