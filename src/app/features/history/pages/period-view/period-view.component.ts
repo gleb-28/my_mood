@@ -1,5 +1,4 @@
 import { Component, computed, inject } from '@angular/core';
-import { MoodState } from '@features/moods/data/mood.state';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
@@ -39,7 +38,6 @@ const RANGE_META: Record<HistoryRange, { icon: string; emptyLog: string }> = {
   templateUrl: './period-view.component.html',
 })
 export class HistoryPeriodViewComponent {
-  private moodState = inject(MoodState);
   private scaleMetricsState = inject(ScaleMetricsState);
   private checkInsState = inject(CheckInsState);
   private tagsState = inject(TagsState);
@@ -54,7 +52,6 @@ export class HistoryPeriodViewComponent {
   protected visibleEntries = this.history.visibleEntries;
   protected hasMoreEntries = this.history.hasMoreEntries;
   protected expandedGraphs = this.history.expandedGraphs;
-  protected allEntries = this.moodState.entries;
   protected scaleMetrics = this.scaleMetricsState.metrics;
   protected checkIns = this.checkInsState.checkIns;
   protected tagGroups = this.tagsState.groups;

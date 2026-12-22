@@ -1,4 +1,4 @@
-<app-mood-graph [entries]="allEntries()" [currentMonth]="currentMonth()" [range]="range()" />
+<app-mood-graph [entries]="entries()" [currentMonth]="currentMonth()" [range]="range()" />
 
 @if (range() === 'year') {
   <app-monthly-mood-bar-graph [entries]="entries()" [currentMonth]="currentMonth()" />

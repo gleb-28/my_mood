@@ -4,7 +4,6 @@ import {
   SegmentedToggleComponent,
   SegmentedToggleOption,
 } from '@shared/ui/segmented-toggle/segmented-toggle.component';
-import { MoodState } from '@features/moods/data/mood.state';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
@@ -45,7 +44,6 @@ import { HistoryLogComponent } from '@features/history/components/history-log/hi
   styleUrl: './year-view.component.scss',
 })
 export class YearViewComponent {
-  private moodState = inject(MoodState);
   private scaleMetricsState = inject(ScaleMetricsState);
   private checkInsState = inject(CheckInsState);
   private tagsState = inject(TagsState);
@@ -59,7 +57,6 @@ export class YearViewComponent {
   protected visibleEntries = this.history.visibleEntries;
   protected hasMoreEntries = this.history.hasMoreEntries;
   protected expandedGraphs = this.history.expandedGraphs;
-  protected allEntries = this.moodState.entries;
   protected scaleMetrics = this.scaleMetricsState.metrics;
   protected checkIns = this.checkInsState.checkIns;
   protected tagGroups = this.tagsState.groups;

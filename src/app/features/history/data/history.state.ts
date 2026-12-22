@@ -155,7 +155,7 @@ export class HistoryState {
   readonly calendarDays = computed<CalendarDay[]>(() =>
     buildPeriodCalendarDays(
       this.currentMonth(),
-      this.moodState.entries(),
+      this.filteredEntries(),
       this.settingsState.weekStartDay(),
       this.range(),
     ),
@@ -166,9 +166,14 @@ export class HistoryState {
   /** Number of log entries currently revealed; reset to one page when the period changes. */
   readonly visibleLogCount = signal(LOG_PAGE_SIZE);
 
-  /** Entries rendered in the log list — `filteredEntries` sliced to the visible count. */
+  /** Period entries newest first, used by the log list. */
+  private readonly newestFirstEntries = computed<MoodEntry[]>(() =>
+    [...this.filteredEntries()].sort((a, b) => b.timestamp - a.timestamp),
+  );
+
+  /** Entries rendered in the log list — newest first, sliced to the visible count. */
   readonly visibleEntries = computed<MoodEntry[]>(() =>
-    this.filteredEntries().slice(0, this.visibleLogCount()),
+    this.newestFirstEntries().slice(0, this.visibleLogCount()),
   );
 
   readonly hasMoreEntries = computed(() => this.visibleLogCount() < this.filteredEntries().length);

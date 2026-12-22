@@ -26,9 +26,7 @@ import { AccordionComponent } from '@shared/ui/accordion/accordion.component';
   styleUrl: './history-graphs.component.scss',
 })
 export class HistoryGraphsComponent {
-  /** All entries — the mood graph builds its own month series and trims to the data range. */
-  readonly allEntries = input.required<MoodEntry[]>();
-  /** Entries of the displayed period, passed to the scale-metric graphs. */
+  /** Entries of the displayed period (week / month / year), shared by all graphs. */
   readonly entries = input.required<MoodEntry[]>();
   readonly currentMonth = input.required<Date>();
   readonly range = input<HistoryRange>('month');

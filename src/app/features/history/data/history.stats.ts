@@ -11,7 +11,6 @@ import {
 import {
   daysInMonth,
   endOfMonth,
-  isOnDay,
   isSameDate,
   startOfDay,
   startOfMonth,
@@ -62,10 +61,11 @@ function periodSeries(
   const labels: string[] = [];
   const series: (number | null)[] = [];
   const points: { label: string; score: number; timestamp: number }[] = [];
+  const byDay = buildDayEntryMap(entries);
 
   for (const day of periodDays(date, range)) {
     const label = chartDayLabel(day, range);
-    const latest = latestEntryForDay(entries, startOfDay(day));
+    const latest = byDay.get(startOfDay(day));
     labels.push(label);
     series.push(latest ? latest.score : null);
     if (latest) points.push({ label, score: latest.score, timestamp: latest.timestamp });
@@ -82,13 +82,11 @@ function periodSeries(
   };
 }
 
-/** Entries that fall within the local month of `month`, newest first. */
+/** Entries that fall within the local month of `month` (input order). */
 export function filterEntriesByMonth(entries: MoodEntry[], month: Date): MoodEntry[] {
   const start = startOfMonth(month);
   const end = endOfMonth(month);
-  return entries
-    .filter((entry) => entry.timestamp >= start && entry.timestamp < end)
-    .sort((a, b) => b.timestamp - a.timestamp);
+  return entries.filter((entry) => entry.timestamp >= start && entry.timestamp < end);
 }
 
 /** Start/end (exclusive) timestamps for the period containing `date`. */
@@ -109,22 +107,42 @@ export function periodBounds(date: Date, range: HistoryRange): { start: number; 
   return { start: startOfMonth(date), end: endOfMonth(date) };
 }
 
-/** Entries within the active period (week / month / year), newest first. */
+/** Entries within the active period (week / month / year) (input order). */
 export function filterEntriesByPeriod(
   entries: MoodEntry[],
   date: Date,
   range: HistoryRange,
 ): MoodEntry[] {
   const { start, end } = periodBounds(date, range);
-  return entries
-    .filter((entry) => entry.timestamp >= start && entry.timestamp < end)
-    .sort((a, b) => b.timestamp - a.timestamp);
+  return entries.filter((entry) => entry.timestamp >= start && entry.timestamp < end);
+}
+
+const dayEntryCache = new WeakMap<MoodEntry[], Map<number, MoodEntry>>();
+
+/**
+ * Map of local day-start timestamp -> latest entry logged that day.
+ * Cached per entries array so every history builder fed the same period
+ * entries shares a single pass over them.
+ */
+export function buildDayEntryMap(entries: MoodEntry[]): Map<number, MoodEntry> {
+  let byDay = dayEntryCache.get(entries);
+  if (!byDay) {
+    byDay = new Map();
+    for (const entry of entries) {
+      const dayStart = startOfDay(new Date(entry.timestamp));
+      const existing = byDay.get(dayStart);
+      if (!existing || entry.timestamp >= existing.timestamp) {
+        byDay.set(dayStart, entry);
+      }
+    }
+    dayEntryCache.set(entries, byDay);
+  }
+  return byDay;
 }
 
 /** Latest entry logged on the given local day (by day start), if any. */
 export function latestEntryForDay(entries: MoodEntry[], dayStart: number): MoodEntry | undefined {
-  const dayEntries = entries.filter((entry) => isOnDay(entry.timestamp, dayStart));
-  return dayEntries.length > 0 ? dayEntries[dayEntries.length - 1] : undefined;
+  return buildDayEntryMap(entries).get(dayStart);
 }
 
 /** Builds the calendar grid (leading empty cells + each day of the month). */
@@ -140,6 +158,7 @@ export function buildCalendarDays(
   const totalDays = daysInMonth(month);
   const offset = (firstDay.getDay() - weekStartDay + 7) % 7;
 
+  const byDay = buildDayEntryMap(entries);
   const days: CalendarDay[] = [];
   for (let i = 0; i < offset; i++) {
     days.push({ date: null, day: 0, isToday: false });
@@ -147,7 +166,7 @@ export function buildCalendarDays(
 
   for (let day = 1; day <= totalDays; day++) {
     const date = new Date(year, monthIndex, day);
-    const latest = latestEntryForDay(entries, startOfDay(date));
+    const latest = byDay.get(startOfDay(date));
     days.push({
       date,
       day,
@@ -170,11 +189,12 @@ export function buildWeekDays(
   const start = startOfWeekMonday(date);
   const today = new Date();
   const days: CalendarDay[] = [];
+  const byDay = buildDayEntryMap(entries);
 
   for (let i = 0; i < 7; i++) {
     const current = new Date(start);
     current.setDate(current.getDate() + i);
-    const latest = latestEntryForDay(entries, startOfDay(current));
+    const latest = byDay.get(startOfDay(current));
     days.push({
       date: current,
       day: current.getDate(),
@@ -246,9 +266,10 @@ export function buildScaleMetricSeries(
 ): { labels: string[]; series: (number | null)[] } {
   const labels: string[] = [];
   const series: (number | null)[] = [];
+  const byDay = buildDayEntryMap(entries);
 
   for (const day of periodDays(date, range)) {
-    const latest = latestEntryForDay(entries, startOfDay(day));
+    const latest = byDay.get(startOfDay(day));
     labels.push(chartDayLabel(day, range));
     const value =
       latest?.scaleMetrics.find((x) => x.scaleMetricId === scaleMetric.id)?.value ?? null;
@@ -324,9 +345,10 @@ export function buildYearMoodSeries(
   const labels: string[] = [];
   const series: (number | null)[] = [];
   const points: { label: string; score: number; timestamp: number }[] = [];
+  const byDay = buildDayEntryMap(entries);
 
   for (const day of daysOfYear(date.getFullYear())) {
-    const latest = latestEntryForDay(entries, startOfDay(day));
+    const latest = byDay.get(startOfDay(day));
     labels.push(day.getDate() === 1 ? monthShortLabel(day) : '');
     series.push(latest ? latest.score : null);
     if (latest) {
@@ -349,9 +371,10 @@ export function buildYearScaleMetricSeries(
 ): { labels: string[]; series: (number | null)[] } {
   const labels: string[] = [];
   const series: (number | null)[] = [];
+  const byDay = buildDayEntryMap(entries);
 
   for (const day of daysOfYear(date.getFullYear())) {
-    const latest = latestEntryForDay(entries, startOfDay(day));
+    const latest = byDay.get(startOfDay(day));
     labels.push(day.getDate() === 1 ? monthShortLabel(day) : '');
     series.push(
       latest?.scaleMetrics.find((x) => x.scaleMetricId === scaleMetric.id)?.value ?? null,
@@ -370,13 +393,22 @@ export interface MonthlyMoodAverage {
 /** Average daily mood per month for the year containing `date`. */
 export function buildMonthlyAverageMood(entries: MoodEntry[], date: Date): MonthlyMoodAverage[] {
   const year = date.getFullYear();
+  const { start, end } = periodBounds(date, 'year');
+  const totals = new Array<number>(12).fill(0);
+  const counts = new Array<number>(12).fill(0);
+
+  for (const entry of entries) {
+    if (entry.timestamp < start || entry.timestamp >= end) continue;
+    const month = new Date(entry.timestamp).getMonth();
+    totals[month] += entry.score;
+    counts[month]++;
+  }
+
   return Array.from({ length: 12 }, (_, month) => {
-    const monthDate = new Date(year, month, 1);
-    const monthEntries = filterEntriesByMonth(entries, monthDate);
-    const label = monthShortLabel(monthDate);
-    if (monthEntries.length === 0) return { month: label, average: null, count: 0 };
-    const total = monthEntries.reduce((sum, entry) => sum + entry.score, 0);
-    return { month: label, average: total / monthEntries.length, count: monthEntries.length };
+    const label = monthShortLabel(new Date(year, month, 1));
+    const count = counts[month];
+    if (count === 0) return { month: label, average: null, count: 0 };
+    return { month: label, average: totals[month] / count, count };
   });
 }
 
@@ -432,10 +464,14 @@ export function monthlyCheckInCounts(
   date: Date,
   checkInId: string,
 ): number[] {
-  const timestamps = entries
-    .filter((entry) => entry.checkIns.includes(checkInId))
-    .map((entry) => entry.timestamp);
-  return monthlyCountsFromTimestamps(timestamps, date.getFullYear());
+  const year = date.getFullYear();
+  const counts = new Array<number>(12).fill(0);
+  for (const entry of entries) {
+    if (!entry.checkIns.includes(checkInId)) continue;
+    const entryDate = new Date(entry.timestamp);
+    if (entryDate.getFullYear() === year) counts[entryDate.getMonth()]++;
+  }
+  return counts;
 }
 
 /**
@@ -453,6 +489,7 @@ export function buildYearHeatmap(
   const weeks = Math.round((lastWeekStart.getTime() - gridStart.getTime()) / (DAY_MS * 7)) + 1;
   const today = new Date();
   const days: HeatmapCell[] = [];
+  const byDay = buildDayEntryMap(entries);
 
   for (let week = 0; week < weeks; week++) {
     for (let weekday = 0; weekday < 7; weekday++) {
@@ -460,7 +497,7 @@ export function buildYearHeatmap(
       current.setDate(current.getDate() + week * 7 + weekday);
       if (current.getFullYear() !== year) continue;
 
-      const latest = latestEntryForDay(entries, startOfDay(current));
+      const latest = byDay.get(startOfDay(current));
       days.push({
         date: current,
         day: current.getDate(),
@@ -510,12 +547,10 @@ export function checkInCompletedDays(
 ): CompletedDay[] {
   const completed: CompletedDay[] = [];
   const today = new Date();
+  const byDay = buildDayEntryMap(entries);
 
   for (const current of periodDays(date, range)) {
-    const dayStart = startOfDay(current);
-    const done = entries.some(
-      (e) => isOnDay(e.timestamp, dayStart) && e.checkIns.includes(checkInId),
-    );
+    const done = byDay.get(startOfDay(current))?.checkIns.includes(checkInId) ?? false;
     if (done) {
       completed.push({
         label: periodDayLabel(current, range),
@@ -532,15 +567,33 @@ export function buildTagStats(
   groups: TagGroup[],
   tags: Tag[],
 ): { group: TagGroup; tags: TagWithStats[] }[] {
+  const knownTagIds = new Set(tags.map((tag) => tag.id));
+  const datesByTag = new Map<string, number[]>();
+
+  for (const entry of entries) {
+    for (const tagId of new Set(entry.tags)) {
+      if (!knownTagIds.has(tagId)) continue;
+      let dates = datesByTag.get(tagId);
+      if (!dates) {
+        dates = [];
+        datesByTag.set(tagId, dates);
+      }
+      dates.push(entry.timestamp);
+    }
+  }
+
+  const tagsByGroup = new Map<string, Tag[]>();
+  for (const tag of tags) {
+    const groupTags = tagsByGroup.get(tag.groupId);
+    if (groupTags) groupTags.push(tag);
+    else tagsByGroup.set(tag.groupId, [tag]);
+  }
+
   return groups.map((group) => {
-    const groupTags = tags.filter((t) => t.groupId === group.id);
-    const stats: TagWithStats[] = groupTags.map((tag) => {
-      const used = entries.filter((e) => e.tags.includes(tag.id));
-      return {
-        ...tag,
-        count: used.length,
-        dates: used.map((e) => e.timestamp).sort((a, b) => a - b),
-      };
+    const stats: TagWithStats[] = (tagsByGroup.get(group.id) ?? []).map((tag) => {
+      const dates = datesByTag.get(tag.id) ?? [];
+      dates.sort((a, b) => a - b);
+      return { ...tag, count: dates.length, dates };
     });
     stats.sort((a, b) => b.count - a.count);
     return { group, tags: stats };

@@ -29,7 +29,6 @@
 }
 
 <app-history-graphs
-  [allEntries]="allEntries()"
   [entries]="filteredEntries()"
   [currentMonth]="currentMonth()"
   [range]="range()"
@@ -40,7 +39,7 @@
 
 <app-history-check-ins
   [checkIns]="checkIns()"
-  [entries]="allEntries()"
+  [entries]="filteredEntries()"
   [currentMonth]="currentMonth()"
   [range]="range()"
 />
