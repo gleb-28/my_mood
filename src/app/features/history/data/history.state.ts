@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, UrlTree } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -57,7 +57,7 @@ function parseHistoryRoute(url: string): HistoryRouteState {
  * expanded-panel persistence.
  */
 @Injectable({ providedIn: 'root' })
-export class HistoryState {
+export class HistoryState implements OnDestroy {
   private moodState = inject(MoodState);
   private settingsState = inject(AppSettingsState);
   private localStorage = inject(LocalStorageService);
@@ -219,6 +219,10 @@ export class HistoryState {
   /** True while the next page is being appended (shows the spinner before new cards render). */
   readonly isLoadingMoreEntries = signal(false);
 
+  /** Pending "load more" timer, cancelled when the viewed period changes or the state is destroyed. */
+  private _loadMoreTimeout: ReturnType<typeof setTimeout> | null = null;
+  private _loadMoreResolve: (() => void) | null = null;
+
   /**
    * Reveals the next page of log entries. Resolves on the tick the page is appended,
    * so the spinner is painted while the (re)load takes a moment.
@@ -227,7 +231,10 @@ export class HistoryState {
     if (!this.hasMoreEntries() || this.isLoadingMoreEntries()) return Promise.resolve();
     this.isLoadingMoreEntries.set(true);
     return new Promise((resolve) => {
-      setTimeout(() => {
+      this._loadMoreResolve = resolve;
+      this._loadMoreTimeout = setTimeout(() => {
+        this._loadMoreTimeout = null;
+        this._loadMoreResolve = null;
         this.visibleLogCount.update((count) => count + LOG_PAGE_SIZE);
         this.isLoadingMoreEntries.set(false);
         resolve();
@@ -285,9 +292,24 @@ export class HistoryState {
     this.resetLogPagination();
   }
 
+  ngOnDestroy(): void {
+    this.cancelPendingLoadMore();
+  }
+
   private resetLogPagination(): void {
+    this.cancelPendingLoadMore();
     this.visibleLogCount.set(LOG_PAGE_SIZE);
     this.isLoadingMoreEntries.set(false);
+  }
+
+  private cancelPendingLoadMore(): void {
+    if (this._loadMoreTimeout !== null) {
+      clearTimeout(this._loadMoreTimeout);
+      this._loadMoreTimeout = null;
+    }
+    const resolve = this._loadMoreResolve;
+    this._loadMoreResolve = null;
+    resolve?.();
   }
 }
 
