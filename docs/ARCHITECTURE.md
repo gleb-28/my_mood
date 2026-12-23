@@ -344,7 +344,6 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 | `HistoryGraphsComponent` | `features/history/components/history-graphs` | Mood graph (+ year monthly & weekday mood bars) + collapsible scale-metric graphs. |
 | `HistoryLogComponent` | `features/history/components/history-log` | History entry list + lazy-load footer. |
 | `HistoryCheckInsComponent` / `HistoryTagsComponent` | `features/history/components/*` | Check-in maps / tag-group stats blocks (month strips or year monthly bars). |
-| `HistoryPlaceholderComponent` | `features/history/components/history-placeholder` | "coming soon" body (kept for future unimplemented subpages). |
 | `HistoryPeriodViewComponent` | `features/history/pages/period-view` | Lazy-loaded History subpage shared by week and month: composes calendar, counts, graphs, check-ins, tags, log. |
 | `YearViewComponent` | `features/history/pages/year-view` | Lazy-loaded History year subpage: composes heatmap, counts, yearly graphs, monthly activity bars, tags, log. |
 | `HistoryRangePipe` | `features/history/pipes` | `historyRange` pipe: renders the range noun (`week` / `month` / `year`) in templates. |
