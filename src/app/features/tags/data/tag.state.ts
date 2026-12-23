@@ -20,10 +20,16 @@ export class TagsState {
 
   // Get tags grouped by their group
   readonly groupedTags = computed(() => {
-    const groups = this._groups().sort((a, b) => a.order - b.order);
+    const groups = [...this._groups()].sort((a, b) => a.order - b.order);
+    const tagsByGroup = new Map<string, Tag[]>();
+    for (const tag of this._tags()) {
+      const groupTags = tagsByGroup.get(tag.groupId);
+      if (groupTags) groupTags.push(tag);
+      else tagsByGroup.set(tag.groupId, [tag]);
+    }
     return groups.map((group) => ({
       group,
-      tags: this._tags().filter((t) => t.groupId === group.id),
+      tags: tagsByGroup.get(group.id) ?? [],
     }));
   });
 
