@@ -19,8 +19,10 @@ FROM nginx:alpine
 # Remove default nginx config
 RUN rm /etc/nginx/conf.d/default.conf
 
-# Copy our custom nginx config
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Copy our custom nginx config as a template; the nginx entrypoint substitutes
+# BACKEND_PORT at container startup (default preserved by ENV below).
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+ENV BACKEND_PORT=8080
 
 # Copy the built Angular app from the build stage
 COPY --from=build /app/dist/my_mood/browser /usr/share/nginx/html

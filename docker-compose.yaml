@@ -1,19 +1,51 @@
 name: my_mood
+
+# Runtime configuration is read from the root .env file
+# (copy .env.example to .env). The defaults below are used when a variable
+# is unset, so the stack can also start without a .env file.
+
 services:
-  # --- FRONTEND (Angular PWA) ---
+  # --- BACKEND (Go + Gin + GORM/SQLite) ---
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: my_mood-backend
+    restart: unless-stopped
+    environment:
+      BACKEND_PORT: '${BACKEND_PORT:-8080}'
+      DB_PATH: '${DB_PATH:-/app/data/my_mood.db}'
+      GIN_MODE: '${GIN_MODE:-release}'
+    volumes:
+      - '${BACKEND_DATA_DIR:-./backend/data}:/app/data'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null "http://127.0.0.1:$${BACKEND_PORT:-8080}/api/health"']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - my_mood-net
+
+  # --- FRONTEND (Angular PWA + Nginx reverse proxy) ---
   frontend:
     build:
-      context: .
+      context: ./frontend
       dockerfile: Dockerfile
     container_name: my_mood-frontend
     restart: unless-stopped
     ports:
-      - '8877:80' # Map host port 8877 to container port 80
+      - '${FRONTEND_PORT:-8877}:80'
+    environment:
+      BACKEND_PORT: '${BACKEND_PORT:-8080}'
+    depends_on:
+      backend:
+        condition: service_healthy
     healthcheck:
-      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/']
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/api/health']
       interval: 30s
       timeout: 5s
-      retries: 3
+      retries: 5
       start_period: 10s
     networks:
       - my_mood-net

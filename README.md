@@ -4,7 +4,7 @@
 
 my_mood is a private space to reflect on your day. log one mood a day, with optional custom scale metrics, check-ins, grouped tags and a note. review your history through a calendar, counts charts and a heatmap without ever worrying about data privacy.
 
-**no accounts, no servers—your data stays 100% on your device.**
+**no accounts, no servers—your data stays 100% on your device.** (the optional self-hosted Go backend in `backend/` provides `/api/` scaffolding; the Angular PWA remains local-first in IndexedDB.)
 
 ### features
 
@@ -22,55 +22,52 @@ my_mood is a private space to reflect on your day. log one mood a day, with opti
 - 💾 **portable data:** full JSON backup export/import, human-readable CSV export and Daylio CSV import (merges missing days only).
 - 🔒 **100% private:** zero tracking; everything is stored locally in your browser (IndexedDB).
 
+## quick installation
+
+Requires Docker with the Compose plugin. From the repository root:
+
+```bash
+git clone https://github.com/gleb-28/my_mood.git
+cd my_mood
+cp .env.example .env
+docker compose up -d --build
+```
+
+Open <http://localhost:8877> and verify the API at
+<http://localhost:8877/api/health> (`{"status":"ok"}`). Docker Compose reads
+the root `.env` file (copy from `.env.example`); adjust `FRONTEND_PORT`,
+`BACKEND_PORT`, `GIN_MODE`, or `BACKEND_DATA_DIR` there as needed. SQLite data is persisted in
+`./backend/data/my_mood.db` by default; stop the stack with `docker compose down`.
+
+For local development without Docker see [frontend/README.md](frontend/README.md)
+and [backend/README.md](backend/README.md). See
+[deploy/README.md](deploy/README.md) for Compose details and VPS deployment.
+
 ## documentation
 
+Development, build, configuration and deployment instructions live with each
+part of the repository:
+
+- [frontend/README.md](frontend/README.md) — Angular PWA setup, scripts, dev `/api` proxy, Nginx and Docker image.
+- [backend/README.md](backend/README.md) — Go/Gin/GORM API setup, `.env` configuration, checks, graceful shutdown and Docker image.
+- [deploy/README.md](deploy/README.md) — Docker Compose full-stack run and VPS deployment via `deploy/deploy.sh`.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the app is structured, pages, data flow, styling.
 - [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, schema history, CSV/backup formats.
+
+## structure
+
+```text
+frontend/   # Angular 21 PWA (Node/npm project)
+backend/    # Go API (Gin + GORM + SQLite)
+deploy/     # Docker Compose/VPS deploy script, config and docs
+docs/       # architecture and data documentation
+docker-compose.yaml  # local/self-hosted full-stack compose file
+```
 
 ## tech
 
 Angular 21 · standalone components · signals · IndexedDB (`idb`) · chartist ·
-Angular CDK + service worker (PWA).
-
-## docker compose
-
-the repo includes a multi-stage `Dockerfile` (Node build → nginx) and `docker-compose.yaml`,
-which serves the production PWA on host port **8877**.
-
-```bash
-docker compose up -d --build   # build image and start container
-# open http://localhost:8877
-
-docker compose logs -f frontend # follow logs
-docker compose down             # stop and remove container
-```
-
-the compose service includes a health check on `http://127.0.0.1/` and restarts with
-`unless-stopped`. To deploy to a VPS, copy `deploy/deploy.env.example` to
-`deploy/deploy.env`, fill in `VPS_USER`, `VPS_HOST` and `VPS_PATH`, then run:
-
-```bash
-./deploy/deploy.sh
-```
-
-or
-
-```bash
-npm run deploy
-```
-
-this syncs the project over SSH and runs `docker compose up -d --build` on the server.
-
-## development
-
-```bash
-npm install
-npm start          # ng serve → http://localhost:4200
-npm run build      # production build → dist/
-npm run deploy     # ./deploy/deploy.sh
-```
-
-there is currently no test target configured for this project.
+Angular CDK + service worker (PWA) · Go + Gin + GORM + SQLite.
 
 ## feature highlights
 

@@ -13,7 +13,11 @@
 
 ## Backlog
 
-// no items yet
+- frontend data model updates
+- angular sync service
+- docker & deployment
+- readme update
+- release prep
 
 ### P1 — critical
 

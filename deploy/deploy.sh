@@ -58,6 +58,11 @@ rsync -avz --delete \
   --exclude '.env' \
   --exclude 'deploy/deploy.env' \
   --exclude 'node_modules' \
+  --exclude 'frontend/node_modules' \
+  --exclude 'frontend/dist' \
+  --exclude 'frontend/.angular' \
+  --exclude 'backend/data' \
+  --exclude 'backend/bin' \
   --exclude 'docs' \
   "$PROJECT_ROOT/" "$SSH_TARGET:$VPS_PATH/"
 
@@ -70,6 +75,11 @@ set -euo pipefail
 echo "🐳 Building & starting containers..."
 cd "$VPS_PATH"
 
+if [ ! -f .env ]; then
+  cp .env.example .env
+fi
+
+echo "🐳 Building & starting containers..."
 docker compose down || true
 docker compose build --no-cache
 docker compose up -d
