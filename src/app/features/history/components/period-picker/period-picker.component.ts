@@ -1,4 +1,13 @@
-import { Component, DOCUMENT, computed, effect, inject, input, output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  computed,
+  effect,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { ModalComponent } from '@shared/ui/modal/modal.component';
 import { HistoryPeriodOption, HistoryRange } from '@features/history/data/history.models';
 
@@ -13,7 +22,7 @@ import { HistoryPeriodOption, HistoryRange } from '@features/history/data/histor
   templateUrl: './period-picker.component.html',
   styleUrl: './period-picker.component.scss',
 })
-export class PeriodPickerComponent {
+export class PeriodPickerComponent implements OnDestroy {
   readonly open = input(false);
   readonly range = input.required<HistoryRange>();
   readonly options = input.required<readonly HistoryPeriodOption[]>();
@@ -23,22 +32,33 @@ export class PeriodPickerComponent {
   readonly selected = output<Date>();
   readonly closed = output<void>();
 
-  private readonly document = inject(DOCUMENT);
-
   protected readonly heading = computed(() => `jump to ${this.range()}`);
   protected readonly emptyText = computed(() => `no ${this.range()}s with entries yet.`);
 
+  /** The scrollable list in this component's template, queried once the modal mounts it. */
+  private readonly periodList = viewChild<ElementRef<HTMLElement>>('periodList');
+
+  private scrollTimer: ReturnType<typeof setTimeout> | null = null;
+  private scrollRun = 0;
+
   constructor() {
     // Center the active period in the scrollable list whenever the picker opens.
-    effect(() => {
+    effect((onCleanup) => {
       if (!this.open()) return;
       const key = this.selectedKey();
-      // Wait a frame so the CDK overlay content is mounted and laid out.
-      setTimeout(() => this.scrollToSelected(key));
+      const run = ++this.scrollRun;
+      this.clearScrollTimer();
+      this.scheduleScroll(run, key, 0);
+
+      onCleanup(() => {
+        if (this.scrollRun === run) this.scrollRun++;
+        this.clearScrollTimer();
+      });
     });
   }
 
   protected close(): void {
+    this.cancelPendingScroll();
     this.closed.emit();
   }
 
@@ -46,20 +66,28 @@ export class PeriodPickerComponent {
     this.selected.emit(option.date);
   }
 
-  /** Wait for the mounted overlay list, then center + focus the active option. */
-  private scrollToSelected(key: string, attempt = 0): void {
-    if (!this.open()) return;
+  ngOnDestroy(): void {
+    this.cancelPendingScroll();
+  }
 
-    // Query the mounted overlay content — the projected nodes are only attached
-    // (and measurable) once the CDK dialog has rendered.
-    const list = this.document.querySelector<HTMLElement>(
-      '.cdk-overlay-container .period-picker-list',
-    );
+  private scheduleScroll(run: number, key: string, attempt: number): void {
+    this.clearScrollTimer();
+    this.scrollTimer = setTimeout(() => {
+      this.scrollTimer = null;
+      this.scrollToSelected(run, key, attempt);
+    }, attempt === 0 ? 0 : 16);
+  }
+
+  /** Wait for the mounted overlay list, then center + focus the active option. */
+  private scrollToSelected(run: number, key: string, attempt: number): void {
+    if (run !== this.scrollRun || !this.open()) return;
+
+    const list = this.periodList()?.nativeElement;
     const item = list?.querySelector<HTMLElement>(`[data-period-key="${key}"]`);
 
     if (!list || !item || list.clientHeight === 0 || item.getClientRects().length === 0) {
       if (attempt < 30) {
-        setTimeout(() => this.scrollToSelected(key, attempt + 1), 16);
+        this.scheduleScroll(run, key, attempt + 1);
       }
       return;
     }
@@ -68,5 +96,17 @@ export class PeriodPickerComponent {
     const itemRect = item.getBoundingClientRect();
     list.scrollTop += itemRect.top - listRect.top - (list.clientHeight - itemRect.height) / 2;
     item.focus({ preventScroll: true });
+  }
+
+  private clearScrollTimer(): void {
+    if (this.scrollTimer !== null) {
+      clearTimeout(this.scrollTimer);
+      this.scrollTimer = null;
+    }
+  }
+
+  private cancelPendingScroll(): void {
+    this.scrollRun++;
+    this.clearScrollTimer();
   }
 }
