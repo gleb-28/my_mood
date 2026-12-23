@@ -22,7 +22,6 @@ export interface ImportSummary {
   checkIns: number;
   tags: number;
   tagGroups: number;
-  hasSettings: boolean;
 }
 
 /** Result of importing a Daylio CSV: what was added, what was skipped. */
@@ -108,63 +107,66 @@ export class BackupService {
   }
 
   /**
-   * Reads and validates a backup file. Throws on malformed input.
-   * Accepts both the current format and the legacy entries-only (v1) format.
+   * Reads and validates a current-format backup file. Throws on malformed or
+   * unsupported input.
    */
   async parseBackup(file: File): Promise<BackupData> {
     const text = await file.text();
-    const data = JSON.parse(text) as Partial<BackupData>;
+    const data = JSON.parse(text) as Partial<BackupData> | null;
 
-    if (!data || typeof data.version !== 'number' || !Array.isArray(data.entries)) {
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      Array.isArray(data) ||
+      data.version !== BACKUP_VERSION ||
+      typeof data.exportedAt !== 'number' ||
+      !Array.isArray(data.entries) ||
+      !Array.isArray(data.scaleMetrics) ||
+      !Array.isArray(data.checkIns) ||
+      !Array.isArray(data.tagGroups) ||
+      !Array.isArray(data.tags) ||
+      !data.appSettings ||
+      typeof data.appSettings !== 'object' ||
+      Array.isArray(data.appSettings)
+    ) {
       throw new Error('Invalid backup file');
     }
 
     return {
       version: data.version,
-      exportedAt: data.exportedAt ?? Date.now(),
+      exportedAt: data.exportedAt,
       entries: data.entries,
-      scaleMetrics: Array.isArray(data.scaleMetrics) ? data.scaleMetrics : undefined,
-      checkIns: Array.isArray(data.checkIns) ? data.checkIns : undefined,
-      tagGroups: Array.isArray(data.tagGroups) ? data.tagGroups : undefined,
-      tags: Array.isArray(data.tags) ? data.tags : undefined,
+      scaleMetrics: data.scaleMetrics,
+      checkIns: data.checkIns,
+      tagGroups: data.tagGroups,
+      tags: data.tags,
       appSettings: data.appSettings,
     };
   }
 
   /** Summary of what a parsed backup contains (for the confirm dialog). */
   summarize(backup: BackupData): ImportSummary {
-    const hasSettings =
-      backup.scaleMetrics !== undefined ||
-      backup.checkIns !== undefined ||
-      backup.tags !== undefined ||
-      backup.tagGroups !== undefined ||
-      backup.appSettings !== undefined;
-
     return {
       entries: backup.entries.length,
-      scaleMetrics: backup.scaleMetrics?.length ?? 0,
-      checkIns: backup.checkIns?.length ?? 0,
-      tags: backup.tags?.length ?? 0,
-      tagGroups: backup.tagGroups?.length ?? 0,
-      hasSettings,
+      scaleMetrics: backup.scaleMetrics.length,
+      checkIns: backup.checkIns.length,
+      tags: backup.tags.length,
+      tagGroups: backup.tagGroups.length,
     };
   }
 
   /** Human-readable summary of an import (for the confirm dialog). */
   describeImport(summary: ImportSummary): string {
-    const parts = [`${summary.entries} mood entries`];
-    if (summary.hasSettings) {
-      parts.push(`${summary.scaleMetrics} scale metrics`);
-      parts.push(`${summary.checkIns} check-ins`);
-      parts.push(`${summary.tags} tags in ${summary.tagGroups} groups`);
-    }
-    return parts.join(', ');
+    return [
+      `${summary.entries} mood entries`,
+      `${summary.scaleMetrics} scale metrics`,
+      `${summary.checkIns} check-ins`,
+      `${summary.tags} tags in ${summary.tagGroups} groups`,
+    ].join(', ');
   }
 
   /**
    * Replaces all persisted data with the contents of the backup.
-   * Entries are always replaced; settings are replaced only when the backup
-   * carries them (legacy v1 files leave existing settings untouched).
    *
    * The write runs in one IndexedDB transaction, so a failure leaves the
    * previous data (and in-memory state) untouched.
@@ -182,9 +184,7 @@ export class BackupService {
       checkIns: backup.checkIns,
       tagGroups: backup.tagGroups,
       tags: backup.tags,
-      appSettings: backup.appSettings
-        ? { ...backup.appSettings, id: 'singleton' as const }
-        : undefined,
+      appSettings: { ...backup.appSettings, id: 'singleton' as const },
     });
     await this.reloadStates();
 

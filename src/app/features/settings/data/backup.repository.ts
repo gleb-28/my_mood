@@ -11,7 +11,7 @@ export type BackupRestoreData = Omit<BackupData, 'version' | 'exportedAt'>;
  */
 @Injectable({ providedIn: 'root' })
 export class BackupRepository {
-  /** Replaces entries and every settings store present in `data` atomically. */
+  /** Replaces entries and every settings store in `data` atomically. */
   async replaceAll(data: BackupRestoreData): Promise<void> {
     const db = await getDB();
     const tx = db.transaction(
@@ -23,32 +23,24 @@ export class BackupRepository {
     await moodStore.clear();
     for (const entry of data.entries) await moodStore.put(entry);
 
-    if (data.scaleMetrics !== undefined) {
-      const store = tx.objectStore('scaleMetrics');
-      await store.clear();
-      for (const metric of data.scaleMetrics) await store.put(metric);
-    }
+    const scaleMetricsStore = tx.objectStore('scaleMetrics');
+    await scaleMetricsStore.clear();
+    for (const metric of data.scaleMetrics) await scaleMetricsStore.put(metric);
 
-    if (data.checkIns !== undefined) {
-      const store = tx.objectStore('checkIns');
-      await store.clear();
-      for (const checkIn of data.checkIns) await store.put(checkIn);
-    }
+    const checkInsStore = tx.objectStore('checkIns');
+    await checkInsStore.clear();
+    for (const checkIn of data.checkIns) await checkInsStore.put(checkIn);
 
-    if (data.tagGroups !== undefined || data.tags !== undefined) {
-      const groupStore = tx.objectStore('tagGroups');
-      const tagStore = tx.objectStore('tags');
-      await groupStore.clear();
-      await tagStore.clear();
-      for (const group of data.tagGroups ?? []) await groupStore.put(group);
-      for (const tag of data.tags ?? []) await tagStore.put(tag);
-    }
+    const groupStore = tx.objectStore('tagGroups');
+    const tagStore = tx.objectStore('tags');
+    await groupStore.clear();
+    await tagStore.clear();
+    for (const group of data.tagGroups) await groupStore.put(group);
+    for (const tag of data.tags) await tagStore.put(tag);
 
-    if (data.appSettings !== undefined) {
-      const store = tx.objectStore('appSettings');
-      await store.clear();
-      await store.put(data.appSettings);
-    }
+    const appSettingsStore = tx.objectStore('appSettings');
+    await appSettingsStore.clear();
+    await appSettingsStore.put(data.appSettings);
 
     await tx.done;
   }

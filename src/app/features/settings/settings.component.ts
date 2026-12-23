@@ -68,9 +68,9 @@ export class SettingsComponent {
 
       const confirmed = await this.dialogService.confirm({
         title: 'import data?',
-        message: `import ${this.backupService.describeImport(summary)}? ${summary.hasSettings ? 'this will replace all existing data.' : 'this will replace all existing mood entries.'}`,
+        message: `import ${this.backupService.describeImport(summary)}? this will replace all existing data.`,
         confirmText: 'import',
-        isDanger: summary.hasSettings,
+        isDanger: true,
       });
       if (!confirmed) return;
 

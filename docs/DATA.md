@@ -269,25 +269,23 @@ interface BackupData {
   version: number; // 2
   exportedAt: number; // Date.now()
   entries: MoodEntry[];
-  scaleMetrics?: ScaleMetric[];
-  checkIns?: CheckIn[];
-  tagGroups?: TagGroup[];
-  tags?: Tag[];
-  appSettings?: AppSettings;
+  scaleMetrics: ScaleMetric[];
+  checkIns: CheckIn[];
+  tagGroups: TagGroup[];
+  tags: Tag[];
+  appSettings: AppSettings;
 }
 ```
 
 - **Export** — `BackupService.exportToFile()` snapshots all five feature states and
 downloads `my_mood-backup-YYYY-MM-DD.json`.
-- **Import** — `parseBackup(file)` validates the shape (must have numeric `version` and
-  `entries[]`), `summarize(backup)` produces counts for the confirm dialog, and
-  `importBackup(backup)` replaces the data. Entries are always replaced; each settings
-  store is replaced **only if present** in the file. Original timestamps are preserved.
-  The replacement runs in one IndexedDB transaction via `BackupRepository` (all stores),
-  so a failure aborts the write and leaves the existing data untouched; state signals are
-  re-hydrated from IndexedDB after the transaction commits.
-- **Legacy v1 files** (entries only, no settings fields) are still accepted — they
-  replace entries and leave current settings untouched.
+- **Import** — `parseBackup(file)` validates the current-format shape (matching
+  `BACKUP_VERSION` with all required fields), `summarize(backup)` produces counts for
+  the confirm dialog, and `importBackup(backup)` replaces the data. All stores are
+  replaced, and original timestamps are preserved. The replacement runs in one
+  IndexedDB transaction via `BackupRepository` (all stores), so a failure aborts the
+  write and leaves the existing data untouched; state signals are re-hydrated from
+  IndexedDB after the transaction commits. Legacy entries-only (v1) files are rejected.
 - **Clear all** — `BackupService.clearAllData()` clears every store in one IndexedDB
   transaction and resets settings to defaults in memory after reloading.
 

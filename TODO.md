@@ -30,7 +30,6 @@
 - [] `ModalComponent`: store and unsubscribe `backdropClick`/`keydownEvents` subscriptions in `closeDialog()`/`ngOnDestroy()` instead of relying on stream completion (`src/app/shared/ui/modal/modal.component.ts:77-79`)
 - [] remove dead `HistoryPlaceholderComponent` (`src/app/features/history/components/history-placeholder/history-placeholder.component.ts`; keep `HistoryRangePipe` — actively used by `CheckInMapList`)
 - [] deduplicate mood entry form markup: extract shared form fields/component from the edit block (`src/app/features/moods/day-entry-modal/day-entry-modal.component.html:17-122`), create block (`:218-323`) and `src/app/features/moods/log/log.component.html:25-133`; `MoodEntryForm` already centralizes state
-- [] drop legacy v1 backup support from `parseBackup` when no longer needed (`src/app/features/settings/data/backup.service.ts:112`)
 - [] beatiful pdf data export
 - [] auth
 - [] env file
@@ -40,6 +39,7 @@
 
 ## Done
 
+- [x] drop legacy v1 backup support from `parseBackup` when no longer needed (`src/app/features/settings/data/backup.service.ts:112`)
 - [x] `TextareaAutoResizeDirective`: cancel untracked `setTimeout` on destroy or use `afterNextRender` (`src/app/shared/directives/textarea-auto-resize.directive.ts:11`)
 - [x] `AppLoadingService`: add `takeUntilDestroyed` to router event subscription for consistency (`src/app/core/services/app-loading.service.ts:48-59`)
 - [x] keep `HistoryComponent` scroll listener removal + timer cleanup pattern (`src/app/features/history/history.component.ts:89, 106-109`) intact when refactoring history
