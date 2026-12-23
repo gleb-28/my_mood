@@ -1,0 +1,91 @@
+@let entryForm = form();
+
+<div class="mood-scale">
+  @for (score of entryForm.scores; track score) {
+    <button
+      type="button"
+      class="g-mood-btn"
+      [class.selected]="entryForm.selectedScore() === score"
+      [style.--mood-color]="MOOD_SCALE[score].color"
+      (click)="selectMood(score)"
+      [attr.aria-label]="MOOD_SCALE[score].label"
+    >
+      <span class="material-icons g-mood-icon" [style.color]="MOOD_SCALE[score].color">
+        {{ MOOD_SCALE[score].icon }}
+      </span>
+    </button>
+  }
+</div>
+
+@if (entryForm.scaleMetricDefinitions().length > 0) {
+  <div class="g-custom-scale-metrics-section">
+    @for (def of entryForm.scaleMetricDefinitions(); track def.id) {
+      <app-range-picker
+        [config]="def"
+        [value]="entryForm.scaleMetricValues()[def.id]"
+        (valueChange)="onScaleMetricValueChange(def.id, $event)"
+      />
+    }
+  </div>
+}
+
+@if (entryForm.checkIns().length > 0) {
+  <div class="check-ins-section">
+    <div class="g-check-in-grid">
+      @for (def of entryForm.checkIns(); track def.id) {
+        <button
+          type="button"
+          class="g-check-in-pill"
+          [class.active]="entryForm.selectedCheckIns().includes(def.id)"
+          [style.--pill-color]="def.color"
+          (click)="onCheckInToggle(def.id, !entryForm.selectedCheckIns().includes(def.id))"
+        >
+          @if (def.isEmoji) {
+            <span class="g-emoji-icon">{{ def.icon }}</span>
+          } @else {
+            <span class="material-icons">{{ def.icon }}</span>
+          }
+          <span class="label">{{ def.label }}</span>
+        </button>
+      }
+    </div>
+  </div>
+}
+
+@if (entryForm.groupedTags().length > 0) {
+  <div class="g-tags-section">
+    @for (grouped of entryForm.groupedTags(); track grouped.group.id) {
+      @if (grouped.tags.length) {
+        <div class="g-tag-group">
+          <h3 class="g-group-title">
+            {{ grouped.group.label }}
+          </h3>
+          <div class="g-tag-grid">
+            @for (tag of grouped.tags; track tag.id) {
+              <button
+                type="button"
+                class="g-tag-pill"
+                [class.active]="entryForm.selectedTags().includes(tag.id)"
+                [style.--tag-color]="grouped.group.color"
+                (click)="onTagToggle(tag.id, !entryForm.selectedTags().includes(tag.id))"
+              >
+                <span class="label">#{{ tag.label }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+}
+
+<div class="g-note-input-section">
+  <textarea
+    appTextAreaAutoResize
+    name="note"
+    placeholder="add a short note (optional)..."
+    [ngModel]="entryForm.note()"
+    (ngModelChange)="onNoteChange($event)"
+    rows="2"
+  ></textarea>
+</div>

@@ -49,18 +49,8 @@
     padding: 0.75rem;
   }
 
-  .mood-scale {
-    display: flex;
-    justify-content: space-between;
-  }
-
-  .g-mood-btn {
-    width: 56px;
-    height: 56px;
-
-    .emoji {
-      font-size: 2rem;
-    }
+  app-mood-entry-fields {
+    --mood-btn-size: 56px;
   }
 
   .modal-actions-buttons {

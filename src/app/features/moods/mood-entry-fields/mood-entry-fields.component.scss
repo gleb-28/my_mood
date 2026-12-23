@@ -1,0 +1,16 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.mood-scale {
+  display: flex;
+  justify-content: space-between;
+}
+
+.g-mood-btn {
+  width: var(--mood-btn-size, 64px);
+  height: var(--mood-btn-size, 64px);
+}

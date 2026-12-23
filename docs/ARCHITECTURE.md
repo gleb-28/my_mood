@@ -85,6 +85,7 @@ src/app/
 │   │   ├── data/                # models, repository, state, MoodEntryForm
 │   │   ├── log/                 # "log today" page (LogComponent)
 │   │   ├── day-entry-modal/     # create/edit/delete a specific day's entry
+│   │   ├── mood-entry-fields/   # shared mood entry form fields (MoodEntryFieldsComponent)
 │   │   └── mood-graph/          # mood line chart (month / week series)
 │   ├── scale-metrics/           # scale-metric definitions (sliders)
 │   │   ├── data/                # models, repository, state, ScaleMetricForm
@@ -179,7 +180,9 @@ only: they bind to signals and call controller methods. Features never read each
 other's repositories — they depend on other _states_ only when they need to join data.
 
 Shared form controller `MoodEntryForm` (`features/moods/data/mood-entry-form.ts`) is
-used by both the Log page and the day-entry modal, removing duplicated selection logic.
+used by both the Log page and the day-entry modal, removing duplicated selection logic;
+`MoodEntryFieldsComponent` (`features/moods/mood-entry-fields/`) renders their shared
+mood-scale, scale-metric, check-in, tag and note fields.
 `HistoryState` (`features/history/data/history.state.ts`) owns the History page's
 period/calendar/counts state; pure series/calendar/tag-stat functions live in
 `history.stats.ts` and are reused by the graph components and tag stats.
