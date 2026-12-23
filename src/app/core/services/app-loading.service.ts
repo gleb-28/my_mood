@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   NavigationCancel,
   NavigationEnd,
@@ -45,18 +46,20 @@ export class AppLoadingService {
   private routeHideTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    this.router.events.subscribe((event) => {
-      if (this.initialPhaseActive) return;
-      if (event instanceof NavigationStart) {
-        this.startRouteLoading();
-      } else if (
-        event instanceof NavigationEnd ||
-        event instanceof NavigationCancel ||
-        event instanceof NavigationError
-      ) {
-        this.finishRouteLoading();
-      }
-    });
+    this.router.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (this.initialPhaseActive) return;
+        if (event instanceof NavigationStart) {
+          this.startRouteLoading();
+        } else if (
+          event instanceof NavigationEnd ||
+          event instanceof NavigationCancel ||
+          event instanceof NavigationError
+        ) {
+          this.finishRouteLoading();
+        }
+      });
 
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.initialHideTimer);

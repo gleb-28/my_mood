@@ -23,15 +23,11 @@
 
 - [] remove Material from the initial bundle: replace root `MatSnackBar` in `NotificationService` with a small custom toast (`src/app/core/services/notification.service.ts:1-18`); currently drags ~107 KiB Material+CDK into the initial chunk
 - [] consolidate dialogs and drop `@angular/material`: replace `MatDialog`-based `ConfirmDialogComponent` (`src/app/shared/services/dialog.service.ts`, `src/app/shared/ui/confirm-dialog/`) with existing CDK `ModalComponent`; replace `MatSlider` in `RangePickerComponent` with native range input/custom slider; remove `@angular/material` dependency, theme generation and duplicate overlay stack
-- [] reactive "today": `MoodState.todayEntry` uses non-reactive `new Date()` and stays stale across midnight (`src/app/features/moods/data/mood.state.ts:21-23`); expose a reactive today signal updated on focus/visibility or midnight timer
 
 ### P3 — nice-to-have
 
 - [] global stylesheet cleanup: remove Material theme (`src/styles/styles.scss:1-2, 19-26`), Chartist CSS (`:4`) and Material Icons font (`:5`) imports after dropping those deps; split/scope remaining global overrides in 941-line `styles/styles.scss`
 - [] `ModalComponent`: store and unsubscribe `backdropClick`/`keydownEvents` subscriptions in `closeDialog()`/`ngOnDestroy()` instead of relying on stream completion (`src/app/shared/ui/modal/modal.component.ts:77-79`)
-- [] `TextareaAutoResizeDirective`: cancel untracked `setTimeout` on destroy or use `afterNextRender` (`src/app/shared/directives/textarea-auto-resize.directive.ts:11`)
-- [] `AppLoadingService`: add `takeUntilDestroyed` to router event subscription for consistency (`src/app/core/services/app-loading.service.ts:48-59`)
-- [] keep `HistoryComponent` scroll listener removal + timer cleanup pattern (`src/app/features/history/history.component.ts:89, 106-109`) intact when refactoring history
 - [] remove dead `HistoryPlaceholderComponent` (`src/app/features/history/components/history-placeholder/history-placeholder.component.ts`; keep `HistoryRangePipe` — actively used by `CheckInMapList`)
 - [] deduplicate mood entry form markup: extract shared form fields/component from the edit block (`src/app/features/moods/day-entry-modal/day-entry-modal.component.html:17-122`), create block (`:218-323`) and `src/app/features/moods/log/log.component.html:25-133`; `MoodEntryForm` already centralizes state
 - [] drop legacy v1 backup support from `parseBackup` when no longer needed (`src/app/features/settings/data/backup.service.ts:112`)
@@ -44,6 +40,9 @@
 
 ## Done
 
+- [x] `TextareaAutoResizeDirective`: cancel untracked `setTimeout` on destroy or use `afterNextRender` (`src/app/shared/directives/textarea-auto-resize.directive.ts:11`)
+- [x] `AppLoadingService`: add `takeUntilDestroyed` to router event subscription for consistency (`src/app/core/services/app-loading.service.ts:48-59`)
+- [x] keep `HistoryComponent` scroll listener removal + timer cleanup pattern (`src/app/features/history/history.component.ts:89, 106-109`) intact when refactoring history
 - [x] `TagsState.groupedTags`: sort a copy instead of mutating `_groups()` in place and index tags by group to avoid O(groups × tags) (`src/app/features/tags/data/tag.state.ts:22-28`)
 - [x] period picker cleanup: track/cancel effect timeout and 30×16 ms retry loop, replace global `.cdk-overlay-container .period-picker-list` query with template-scoped element reference and clean up on close/destroy (`src/app/features/history/components/period-picker/period-picker.component.ts:33-38, 50-71`)
 - [x] history pagination race: track and cancel the 150 ms `loadMoreEntries` timer on period change/destroy (`src/app/features/history/data/history.state.ts:221-231`) so a pending page does not inflate the next period
