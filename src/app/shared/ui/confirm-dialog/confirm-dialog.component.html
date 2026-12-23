@@ -1,18 +1,17 @@
-<h2 mat-dialog-title>{{ data.title }}</h2>
-<mat-dialog-content>
-  <p>{{ data.message }}</p>
-</mat-dialog-content>
-
-<mat-dialog-actions class="action-buttons" align="end">
-  <button class="g-btn g-btn-secondary" mat-dialog-close>
-    {{ data.cancelText || 'cancel' }}
-  </button>
-  <button
-    class="g-btn"
-    [class.g-btn-primary]="!data.isDanger"
-    [class.g-btn-danger]="data.isDanger"
-    (click)="dialogRef.close(true)"
-  >
-    {{ data.confirmText || 'confirm' }}
-  </button>
-</mat-dialog-actions>
+<app-modal [open]="true" [title]="data().title" (closed)="answer(false)">
+  <p>{{ data().message }}</p>
+  <div class="g-modal-actions">
+    <button type="button" class="g-btn g-btn-secondary" (click)="answer(false)">
+      {{ data().cancelText || 'cancel' }}
+    </button>
+    <button
+      type="button"
+      class="g-btn"
+      [class.g-btn-primary]="!data().isDanger"
+      [class.g-btn-danger]="data().isDanger"
+      (click)="answer(true)"
+    >
+      {{ data().confirmText || 'confirm' }}
+    </button>
+  </div>
+</app-modal>

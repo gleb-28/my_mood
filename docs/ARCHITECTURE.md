@@ -25,7 +25,7 @@ human-readable CSV.
 | State       | Angular **signals** inside `providedIn: 'root'` state services               |
 | Persistence | **IndexedDB** via [`idb`](https://github.com/jakearchibald/idb)              |
 | Charts      | `chartist` (mood line + per-metric line graphs)                              |
-| UI assets   | Angular Material (slider, snackbar, confirm dialog), Material Icons, Lato font (self-hosted) |
+| UI assets   | Angular CDK Dialog, Material Icons, Lato font (self-hosted) |
 | Modals      | `@angular/cdk/dialog` wrapped by the dumb `<app-modal>` component                           |
 | PWA         | Angular Service Worker (`@angular/service-worker`)                           |
 | Styling     | SCSS with CSS custom properties (auto light/dark via `prefers-color-scheme`) |
@@ -77,7 +77,7 @@ src/app/
 │   └── services/
 │       ├── app-loading.service.ts     # startup hydration + page loader / route progress
 │       ├── local-storage.service.ts   # typed JSON wrapper around localStorage
-│       ├── notification.service.ts    # transient toasts (wraps MatSnackBar)
+│       ├── notification.service.ts    # transient toasts (lightweight DOM toasts)
 │       └── pwa-update.service.ts      # service-worker update prompts
 │
 ├── features/                   # one folder per feature; each owns its data layer AND its UI
@@ -113,8 +113,8 @@ src/app/
     │   ├── toggle/            # iOS-style switch (app-toggle)
     │   ├── modal/             # dumb modal wrapper around CDK Dialog (app-modal)
     │   ├── card/              # MoodEntryCardComponent (size s | m)
-    │   ├── range-picker/      # material slider bound to a ScaleMetric
-    │   ├── confirm-dialog/    # Material dialog confirm
+    │   ├── range-picker/      # native range slider bound to a ScaleMetric
+    │   ├── confirm-dialog/    # confirmation prompt built on CDK ModalComponent
     │   ├── segmented-toggle/  # segmented option toggle (range / week start)
     │   ├── page-loader/       # initial full-page loading animation
     │   ├── spinner/           # inline loading spinner
@@ -141,9 +141,9 @@ Cross-folder imports use these (e.g. `import { MoodState } from '@features/moods
 
 Every component under `shared/ui` is **presentation-only**: it receives all data through
 `input()`s and emits intent through `output()`s. None inject feature states,
-repositories, or services. The two plumbing exceptions are `ConfirmDialogComponent`
-(Angular Material's `MatDialogRef`/`MAT_DIALOG_DATA`) and `ModalComponent` (Angular CDK's
-`Dialog`).
+repositories, or services. The one plumbing exception is `ModalComponent`
+(Angular CDK's `Dialog`). `ConfirmDialogComponent` is mounted by `DialogService` and
+renders its prompt through `ModalComponent`.
 
 - `ModalComponent` (`shared/ui/modal`, `<app-modal>`) is the single modal shell for the app.
   It owns no state: `[open]` controls visibility, `(closed)` fires on backdrop click / ESC,
@@ -332,7 +332,7 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 | `MoodEntryCardComponent`      | `shared/ui/card`                 | Dumb card for a mood entry; `size` `'s'`/`'m'`; takes entry + resolved metrics/check-ins/tags. Used by Log and History. |
 | `AccordionComponent`          | `shared/ui/accordion`            | Collapsible section (`[open]`, `(toggle)`, header/body slots). Used by History graphs. |
 | `ToggleComponent`             | `shared/ui/toggle`               | iOS-style switch (`[checked]`, `(checkedChange)`). Used by settings preset toggles. |
-| `RangePickerComponent`        | `shared/ui/range-picker`         | Material slider bound to a `ScaleMetric` config + value.                                                                                                                                                        |
+| `RangePickerComponent`        | `shared/ui/range-picker`         | Native range slider bound to a `ScaleMetric` config + value.                                                                                                                                                    |
 | `BottomNavComponent`          | `shared/ui/bottom-nav`           | Primary navigation; taps reset `.content-area` scroll position to the top.                                                                                                  |
 | `TextareaAutoResizeDirective` | `shared/directives`              | grows a `<textarea>` with its content.                                                                                                                                                                          |
 | `SegmentedToggleComponent` | `shared/ui/segmented-toggle` | Dumb segmented toggle (`options`, `active`, `activeChange`, `stretch`). Used by History week/month/year and Settings week-start. |
@@ -357,7 +357,7 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 | `LoggedAtPipe`                | `shared/pipes`                   | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                              |
 | Date helpers                  | `shared/helpers/date.helpers.ts` | `startOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`, `isFutureDate`, `formatRelativeDay`, `formatFullDate`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components. |
 | `LocalStorageService`         | `core/services`                  | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels).                                                                                                 |
-| `NotificationService`         | `core/services`                  | transient toasts (`success/error/info`) wrapping Angular Material `MatSnackBar`; states call it on add/update/delete.                                                                                          |
+| `NotificationService`         | `core/services`                  | transient toasts (`success/error/info`) rendered as lightweight DOM toasts; states call it on add/update/delete.                                                                                                      |
 | `PwaUpdateService`            | `core/services`                  | checks the SW for updates every 2 min, prompts to reload on `VERSION_READY`.                                                                                                                                    |
 
 ---

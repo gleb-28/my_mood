@@ -1,12 +1,5 @@
-import { Component, inject } from '@angular/core';
-import {
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialogContent,
-  MatDialogActions,
-  MatDialogTitle,
-  MatDialogClose,
-} from '@angular/material/dialog';
+import { Component, input, output } from '@angular/core';
+import { ModalComponent } from '@shared/ui/modal/modal.component';
 
 export interface ConfirmDialogData {
   title: string;
@@ -16,13 +9,26 @@ export interface ConfirmDialogData {
   isDanger?: boolean;
 }
 
+/**
+ * Confirmation prompt rendered through the shared CDK-backed `ModalComponent`.
+ * `DialogService` mounts it imperatively and resolves on `answered`.
+ */
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [MatDialogContent, MatDialogActions, MatDialogTitle, MatDialogClose],
+  standalone: true,
+  imports: [ModalComponent],
   templateUrl: './confirm-dialog.component.html',
   styleUrl: './confirm-dialog.component.scss',
 })
 export class ConfirmDialogComponent {
-  readonly dialogRef = inject(MatDialogRef<ConfirmDialogComponent>);
-  readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
+  readonly data = input.required<ConfirmDialogData>();
+  readonly answered = output<boolean>();
+
+  private settled = false;
+
+  protected answer(confirmed: boolean): void {
+    if (this.settled) return;
+    this.settled = true;
+    this.answered.emit(confirmed);
+  }
 }

@@ -29,8 +29,8 @@ my_mood is a private space to reflect on your day. log one mood a day, with opti
 
 ## tech
 
-Angular 21 · standalone components · signals · IndexedDB (`idb`) · chartist · Angular
-Material + service worker (PWA).
+Angular 21 · standalone components · signals · IndexedDB (`idb`) · chartist ·
+Angular CDK + service worker (PWA).
 
 ## docker compose
 

@@ -13,15 +13,16 @@
     </span>
   </div>
 
-  <mat-slider
+  <input
+    type="range"
+    class="range-slider"
     [min]="config().min"
     [max]="config().max"
-    [step]="1"
-    discrete
-    showTickMarks
-    class="custom-colored-slider"
+    step="1"
+    [value]="value() ?? config().min"
     [style.--slider-color]="config().color"
-  >
-    <input matSliderThumb [value]="value() ?? config().min" (valueChange)="onValueChange($event)" />
-  </mat-slider>
+    [style.--slider-progress]="progress() + '%'"
+    [attr.aria-label]="config().label"
+    (input)="onValueChange($event)"
+  />
 </div>
