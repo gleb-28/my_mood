@@ -1,0 +1,86 @@
+/* Form primitives */
+.g-form-group {
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  label {
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+}
+
+.g-form-row {
+  display: flex;
+  gap: 1rem;
+
+  .g-form-group {
+    flex: 1;
+  }
+}
+
+input[type='text'],
+input[type='number'] {
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.g-icon-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 14px;
+
+  input {
+    flex: 1;
+    font-size: 14px;
+  }
+}
+
+.g-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.g-error-text {
+  color: #ef4444;
+  font-size: 0.8rem;
+  margin-top: -16px;
+}
+
+.g-color-swatches {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.g-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.2s;
+
+  &.selected {
+    border-color: var(--text-primary);
+    transform: scale(1.1);
+  }
+}
+
+.note {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}

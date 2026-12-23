@@ -26,6 +26,11 @@
 
   .create-form,
   .g-edit-form {
+    width: 100%;
+    max-width: 90dvw;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
     padding: 1rem;
   }
 

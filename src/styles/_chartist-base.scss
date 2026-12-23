@@ -1,0 +1,104 @@
+@use 'mixins' as mixins;
+
+// Minimal Chartist line-chart subset of `chartist/dist/index.css`, scoped by
+// the graph components under `:host ::ng-deep` instead of imported globally.
+@mixin line-chart {
+  .ct-label {
+    fill: var(--text-secondary);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  .ct-chart-line .ct-label,
+  foreignObject > .ct-label {
+    display: flex;
+  }
+
+  foreignObject > .ct-label {
+    width: 100%;
+    height: 100%;
+  }
+
+  .ct-label.ct-horizontal.ct-start {
+    align-items: flex-end;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .ct-label.ct-horizontal.ct-end {
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .ct-label.ct-vertical.ct-start {
+    align-items: flex-end;
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .ct-label.ct-vertical.ct-end {
+    align-items: flex-end;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .ct-grid {
+    stroke: var(--text-secondary);
+    stroke-width: 1px;
+    stroke-dasharray: 4px;
+    opacity: 0.4;
+  }
+
+  .ct-grid-background {
+    fill: none;
+  }
+
+  .ct-line {
+    fill: none;
+    stroke-width: 3px;
+    stroke-dasharray: none;
+  }
+
+  .ct-point {
+    stroke-width: 10px;
+    stroke-linecap: round;
+  }
+
+  .ct-area {
+    stroke: none;
+    fill-opacity: 0.1;
+  }
+
+  .ct-series-a {
+    --ct-color: var(--accent);
+  }
+
+  /* Smooth, colorful line */
+  .ct-series-a .ct-line {
+    stroke: var(--accent);
+    stroke-width: 3px;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Colorful area under the line */
+  .ct-series-a .ct-area {
+    fill: var(--accent);
+  }
+
+  /* Colorful, glowing dots */
+  .ct-series-a .ct-point {
+    stroke: var(--accent);
+    stroke-width: 10px;
+    stroke-linecap: round;
+    cursor: pointer;
+    transition: stroke-width 0.2s ease;
+
+    @include mixins.hover {
+      stroke-width: 12px;
+    }
+  }
+}

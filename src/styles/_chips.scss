@@ -1,0 +1,43 @@
+/* Custom Scale Metrics Chips */
+.g-entry-scale-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.g-scale-metric-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  max-width: 100%;
+
+  .material-icons {
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  .g-scale-metric-value {
+    line-height: 1.5;
+    word-break: break-word;
+  }
+}
+
+.g-entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.g-hashtag-chip {
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.9;
+  word-break: break-all;
+}

@@ -1,0 +1,89 @@
+// 3. Utility Classes
+.g-container {
+  width: 100%;
+  max-width: 600px; // Keep content narrow and readable on large phones/tablets
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.g-app-container {
+  width: 100%;
+  max-width: 800px; // Keep content narrow and readable on large phones/tablets
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.g-section-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.5px;
+}
+
+.g-section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  margin-top: 1.5rem;
+
+  &:first-child {
+    margin-top: 0;
+  }
+
+  .material-icons {
+    font-size: 1.25rem;
+    color: var(--accent);
+  }
+
+  h2,
+  h3 {
+    margin: 0;
+  }
+}
+
+.g-empty-text {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px; /* Preferred icon size */
+  display: inline-block;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  white-space: nowrap;
+  direction: ltr;
+
+  /* Support for all WebKit browsers. */
+  -webkit-font-smoothing: antialiased;
+  /* Support for Safari and Chrome. */
+  text-rendering: optimizeLegibility;
+
+  /* Support for Firefox. */
+  -moz-osx-font-smoothing: grayscale;
+
+  /* Support for IE. */
+  font-feature-settings: 'liga';
+}
+
+.g-mood-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.g-emoji-large.material-icons {
+  font-size: 3rem;
+}

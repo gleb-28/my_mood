@@ -1,0 +1,204 @@
+@use 'mixins' as mixins;
+
+.g-btn {
+  text-transform: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  min-width: 7rem;
+
+  .material-icons {
+    font-size: 20px;
+  }
+
+  @include mixins.hover {
+    &:not(:disabled) {
+      background: var(--accent-hover);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .spinning {
+    animation: g-spin 1s linear infinite;
+  }
+
+  &-primary {
+    background: var(--accent);
+    color: var(--btn-text);
+
+    @include mixins.hover {
+      &:not(:disabled) {
+        background: var(--accent-hover);
+      }
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+
+  &-secondary {
+    background: var(--bg-primary);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+
+    @include mixins.hover {
+      &:not(:disabled) {
+        background: var(--accent-hover);
+        color: var(--bg-primary);
+      }
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+
+  &-danger {
+    background: var(--mood-1);
+    color: var(--btn-text);
+
+    @include mixins.hover {
+      &:not(:disabled) {
+        background: var(--mood-1);
+        opacity: 0.8;
+      }
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+  }
+}
+
+.g-btn-add {
+  min-width: unset;
+  text-transform: inherit;
+  background: var(--accent);
+  color: var(--btn-text);
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  @include mixins.hover {
+    background: var(--accent-hover);
+  }
+}
+
+.g-btn-cancel {
+  min-width: unset;
+  text-transform: inherit;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-size: 14px;
+
+  @include mixins.hover {
+    background: var(--bg-secondary);
+  }
+}
+
+.g-btn-save {
+  min-width: unset;
+  text-transform: inherit;
+  background: var(--accent);
+  color: var(--btn-text);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s;
+  font-size: 14px;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @include mixins.hover {
+    background: var(--accent-hover);
+  }
+}
+
+.g-btn-edit {
+  min-width: unset;
+  text-transform: inherit;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+
+  @include mixins.hover {
+    background: var(--bg-tertiary);
+    color: var(--accent);
+  }
+}
+
+.g-btn-delete {
+  min-width: unset;
+  text-transform: inherit;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  @include mixins.hover {
+    background: var(--border-color);
+    color: var(--mood-1);
+  }
+
+  &:active {
+    transform: scale(0.9);
+  }
+}
+
+.g-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  @include mixins.hover {
+    background: var(--bg-secondary);
+  }
+}

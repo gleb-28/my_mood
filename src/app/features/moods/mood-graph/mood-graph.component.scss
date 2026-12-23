@@ -1,3 +1,5 @@
+@use 'chartist-base' as chartist;
+
 .graph-container {
   background: var(--bg-secondary);
   border-radius: 12px;
@@ -58,6 +60,8 @@
 }
 
 :host ::ng-deep {
+  @include chartist.line-chart;
+
   /* Y-axis specific styling for the Material Icons */
   .ct-label.ct-vertical.ct-start {
     font-family: 'Material Icons' !important;

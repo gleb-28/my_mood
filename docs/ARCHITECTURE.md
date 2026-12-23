@@ -364,7 +364,12 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 
 ## 7. Theming & styling
 
-- Global styles: `src/styles/styles.scss` (imported in `angular.json`).
+- Global styles: `src/styles/styles.scss` is the entry point; it composes focused
+  partials in `src/styles/` (`_variables`, `_fonts`, `_base`, `_utilities`, `_chips`,
+  `_buttons`, `_forms`, `_primitives`, `_toasts`, `_transitions`). Chartist's base
+  line-chart rules live in `_chartist-base.scss` and are mixed into the graph
+  components instead of being imported globally. Component-specific styling stays in
+  each component's `.scss`.
 - Theme tokens: `src/styles/_variables.scss` — CSS custom properties for mood colors
   (`--mood-1`…`--mood-5`), accent, backgrounds, text, borders. A
   `@media (prefers-color-scheme: dark)` block switches the palette automatically.
@@ -373,7 +378,7 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   button is lowercase by default. `.section-title` re-forces uppercase for section
   headers. Keep this in mind when adding text: write it naturally, the transform handles
   presentation.
-- Native **view transitions** (fade up/down) are defined at the bottom of `styles.scss`
+- Native **view transitions** (fade up/down) are defined in `src/styles/_transitions.scss`
   and enabled via `withViewTransitions()` in the router config.
 - Text selection is globally disabled except in inputs / `.selectable` elements.
 - **Modal styling**: CDK renders the overlay shell (backdrop, overlay container) directly

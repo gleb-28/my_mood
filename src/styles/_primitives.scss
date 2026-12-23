@@ -1,0 +1,102 @@
+/* =========================================
+   Shared UI Primitives (g- prefixed)
+   ========================================= */
+
+/* Section header inside cards/panels (e.g. manage-* sections) */
+.g-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.g-item-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.g-emoji-icon {
+  font-size: 1.5rem;
+}
+
+.g-item-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.g-compact-card {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .content {
+    padding: 0 1rem 1rem 1rem;
+  }
+}
+
+.g-days-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.g-day-dot {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--text);
+  border: 1px solid var(--day-dot-color);
+}
+
+.g-day-dot.today {
+  color: var(--bg-primary);
+  background: var(--day-dot-color);
+  font-weight: 700;
+}
+
+/*
+ * Loading spinner (global). Usage: <span class="material-icons g-spinner">autorenew</span>
+ * NOTE: keep display inline-block (the Material Icons ligature breaks inside flex/grid boxes).
+ */
+.g-spinner {
+  color: var(--accent);
+  animation: g-spin 0.9s linear infinite;
+}
+
+@keyframes g-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,3 +1,5 @@
+@use 'chartist-base' as chartist;
+
 .chart-container {
   height: 240px;
   width: 100%;
@@ -25,6 +27,8 @@
 }
 
 :host ::ng-deep {
+  @include chartist.line-chart;
+
   .ct-labels .ct-label.ct-vertical {
     /* Align them nicely with the grid */
     transform: translateX(-12px) translateY(5px);

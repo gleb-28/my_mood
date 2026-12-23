@@ -21,13 +21,10 @@
 
 ### P2 — soon
 
-- [] remove Material from the initial bundle: replace root `MatSnackBar` in `NotificationService` with a small custom toast (`src/app/core/services/notification.service.ts:1-18`); currently drags ~107 KiB Material+CDK into the initial chunk
-- [] consolidate dialogs and drop `@angular/material`: replace `MatDialog`-based `ConfirmDialogComponent` (`src/app/shared/services/dialog.service.ts`, `src/app/shared/ui/confirm-dialog/`) with existing CDK `ModalComponent`; replace `MatSlider` in `RangePickerComponent` with native range input/custom slider; remove `@angular/material` dependency, theme generation and duplicate overlay stack
+// no items yet
 
 ### P3 — nice-to-have
 
-- [] global stylesheet cleanup: remove Material theme (`src/styles/styles.scss:1-2, 19-26`), Chartist CSS (`:4`) and Material Icons font (`:5`) imports after dropping those deps; split/scope remaining global overrides in 941-line `styles/styles.scss`
-- [] `ModalComponent`: store and unsubscribe `backdropClick`/`keydownEvents` subscriptions in `closeDialog()`/`ngOnDestroy()` instead of relying on stream completion (`src/app/shared/ui/modal/modal.component.ts:77-79`)
 - [] beatiful pdf data export
 - [] auth
 - [] env file
@@ -37,6 +34,10 @@
 
 ## Done
 
+- [x] global stylesheet cleanup: remove Material theme (`src/styles/styles.scss:1-2, 19-26`), Chartist CSS (`:4`) and Material Icons font (`:5`) imports after dropping those deps; split/scope remaining global overrides in 941-line `styles/styles.scss`
+- [x] `ModalComponent`: store and unsubscribe `backdropClick`/`keydownEvents` subscriptions in `closeDialog()`/`ngOnDestroy()` instead of relying on stream completion (`src/app/shared/ui/modal/modal.component.ts:77-79`)
+- [x] remove Material from the initial bundle: replace root `MatSnackBar` in `NotificationService` with a small custom toast (`src/app/core/services/notification.service.ts:1-18`); currently drags ~107 KiB Material+CDK into the initial chunk
+- [x] consolidate dialogs and drop `@angular/material`: replace `MatDialog`-based `ConfirmDialogComponent` (`src/app/shared/services/dialog.service.ts`, `src/app/shared/ui/confirm-dialog/`) with existing CDK `ModalComponent`; replace `MatSlider` in `RangePickerComponent` with native range input/custom slider; remove `@angular/material` dependency, theme generation and duplicate overlay stack
 - [x] deduplicate mood entry form markup: extract shared form fields/component from the edit block (`src/app/features/moods/day-entry-modal/day-entry-modal.component.html:17-122`), create block (`:218-323`) and `src/app/features/moods/log/log.component.html:25-133`; `MoodEntryForm` already centralizes state
 - [x] remove dead `HistoryPlaceholderComponent` (`src/app/features/history/components/history-placeholder/history-placeholder.component.ts`; keep `HistoryRangePipe` — actively used by `CheckInMapList`)
 - [x] drop legacy v1 backup support from `parseBackup` when no longer needed (`src/app/features/settings/data/backup.service.ts:112`)
