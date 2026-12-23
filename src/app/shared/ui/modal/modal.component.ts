@@ -10,6 +10,7 @@ import {
   inject,
 } from '@angular/core';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
+import { Subscription } from 'rxjs';
 
 export type ModalSize = 'default' | 'wide';
 
@@ -45,6 +46,7 @@ export class ModalComponent implements OnDestroy {
 
   private readonly dialog = inject(Dialog);
   private dialogRef: DialogRef | null = null;
+  private dialogSubscriptions = new Subscription();
 
   private readonly templateRef = viewChild.required<TemplateRef<unknown>>('modalTemplate');
 
@@ -74,13 +76,17 @@ export class ModalComponent implements OnDestroy {
       backdropClass: 'app-modal-backdrop',
     });
 
-    this.dialogRef.backdropClick.subscribe(() => this.dismiss());
-    this.dialogRef.keydownEvents.subscribe((event) => {
-      if (event.key === 'Escape') this.dismiss();
-    });
+    this.dialogSubscriptions.add(this.dialogRef.backdropClick.subscribe(() => this.dismiss()));
+    this.dialogSubscriptions.add(
+      this.dialogRef.keydownEvents.subscribe((event) => {
+        if (event.key === 'Escape') this.dismiss();
+      }),
+    );
   }
 
   private closeDialog(): void {
+    this.dialogSubscriptions.unsubscribe();
+    this.dialogSubscriptions = new Subscription();
     this.dialogRef?.close();
     this.dialogRef = null;
   }
