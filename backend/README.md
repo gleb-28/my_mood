@@ -46,12 +46,16 @@ go mod tidy
 ## configure
 
 the repository root [`.env`](../.env.example) is the single environment file
-shared by local backend development, Docker Compose, and deployment. copy the
-example once from the repository root:
+shared by local backend development, Docker Compose, and deployment. create it
+once from the repository root:
 
 ```bash
-cp .env.example .env
+./scripts/create-env.sh
 ```
+
+the script copies `.env.example` to `.env` and generates a random 32-byte hex
+`API_KEY`; an existing `.env` is left untouched. (copying `.env.example`
+manually still works, but replace its `change-me` placeholder.)
 
 `config.Load()` searches upward from the backend working directory for the
 nearest `.env`, so running `go run ./cmd/api` from `backend/` loads the root

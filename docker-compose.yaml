@@ -1,8 +1,9 @@
 name: my_mood
 
 # Runtime configuration is read from the root .env file
-# (copy .env.example to .env). API_KEY is required; the other defaults below
-# are used when a variable is unset.
+# (create it with ./scripts/create-env.sh, which generates API_KEY; or copy
+# .env.example to .env and set a secret). API_KEY is required; the other
+# defaults below are used when a variable is unset.
 
 services:
   # --- BACKEND (Go + Gin + GORM/SQLite) ---

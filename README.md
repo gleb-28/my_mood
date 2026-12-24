@@ -30,15 +30,16 @@ requires Docker with the Compose plugin. from the repository root:
 ```bash
 git clone https://github.com/gleb-28/my_mood.git
 cd my_mood
-cp .env.example .env
+./scripts/create-env.sh
 docker compose up -d --build
 ```
 
-open <http://localhost:8877> and verify the API at
-<http://localhost:8877/api/health> (`{"status":"ok"}`). docker Compose reads
-the root `.env` file (copy from `.env.example`); set a strong `API_KEY` for the
-`/api/sync` endpoints and adjust `FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`,
-or `BACKEND_DATA_DIR` there as needed. SQLite data is persisted in
+`scripts/create-env.sh` copies `.env.example` to `.env` and generates a strong
+random `API_KEY` for `/api/sync` (an existing `.env` is left untouched). open
+<http://localhost:8877> and verify the API at
+<http://localhost:8877/api/health> (`{"status":"ok"}`). edit the root `.env` to
+adjust `FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`, `BACKEND_DATA_DIR`, or rotate
+`API_KEY` there as needed. SQLite data is persisted in
 `./backend/data/my_mood.db` by default; stop the stack with `docker compose down`.
 
 frontend-only mode (no backend; local-first PWA only):
@@ -58,14 +59,15 @@ deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.
 sync is off by default and works only with the full-stack deployment (it needs
 the Go backend; frontend-only mode stays local).
 
-1. set a strong secret `API_KEY` in the root `.env` (replace the `change-me`
-   placeholder from `.env.example`; for example generate one with
-   `openssl rand -hex 32`).
+1. `scripts/create-env.sh` already generated a random `API_KEY` in the root
+   `.env` (if you copied `.env.example` manually instead, replace the
+   `change-me` placeholder with a secret such as `openssl rand -hex 32`).
 2. start the full stack with `docker compose up -d --build` (the Nginx frontend
    proxies `/api/*` to the backend inside the same origin).
-3. open the app → **Settings** → **Sync**. enter the same `API_KEY`, keep
-   **Server URL** at `/api` unless your deployment exposes the backend under a
-   different proxy path, then toggle **Sync with server** on.
+3. open the app → **Settings** → **Sync**. enter the `API_KEY` from `.env`
+   (`grep '^API_KEY=' .env`), keep **Server URL** at `/api` unless your
+   deployment exposes the backend under a different proxy path, then toggle
+   **Sync with server** on.
 4. the initial cycle runs immediately: local records are pushed, server records
    are pulled and merged, and the status/last-synced label updates. use **Sync
    now** to trigger a cycle manually.
@@ -106,6 +108,7 @@ part of the repository:
 frontend/   # Angular 21 PWA (Node/npm project)
 backend/    # Go API (Gin + GORM + SQLite)
 deploy/     # Docker Compose/VPS deploy script, config and docs
+scripts/    # repository helper scripts (create-env.sh)
 docs/       # architecture and data documentation
 docker-compose.yaml  # local/self-hosted full-stack compose file
 ```

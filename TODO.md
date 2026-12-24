@@ -14,7 +14,6 @@
 ## Backlog
 
 - [] auth
-- generatig api keys on creating ,env
 - backend refactor
 - docker & deployment
 - readme update
@@ -37,6 +36,7 @@
 
 ## Done
 
+- [x] `scripts/create-env.sh` creates `.env` from `.env.example` with a generated random `API_KEY` (600 permissions, leaves existing `.env` untouched); `deploy.sh` uses it on the server, README/setup docs updated
 - [x] Settings sync UI: enable/disable toggle (requires API key), password API key + server base URL fields, live status/error + last-synced label, Sync now button, Toggle disabled support, privacy copy updated; docs updated
 - [x] Angular sync service: device-local `SyncConfig`/cursor persistence, pull → LWW merge → raw push (including tombstones), cursor advance only from pulled records, payload validation, abortable/coalesced sync, no-op when disabled, debounced pushes via `SyncTriggerService`, auto sync on enable/startup/online, docs updated
 - [x] frontend data model updates: added shared `SyncMeta` (`updatedAt`/`isDeleted`) to all six records, IndexedDB v5 metadata backfill migration (repaired in v6), tombstone-aware repositories (soft deletes, active-only reads, raw sync access), soft-delete clear/backup replace preserving metadata, and legacy backup normalization; documented in `docs/DATA.md`

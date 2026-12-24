@@ -30,14 +30,15 @@ Fill in `deploy/deploy.env`:
 ## Server runtime configuration
 
 Docker Compose reads the root `.env` file on the server (see
-[`.env.example`](../.env.example)). During deployment `deploy.sh` copies
-`.env.example` to `$VPS_PATH/.env` when no server `.env` exists; existing
+[`.env.example`](../.env.example)). During deployment, when no server `.env`
+exists, `deploy.sh` runs `scripts/create-env.sh` on the server: it copies
+`.env.example` to `$VPS_PATH/.env` and generates a random `API_KEY`. existing
 server `.env` files are preserved, and the local `.env` is not synced.
 
 To customize host port, API key, SQLite path, data directory, or Gin mode on
 the server, create or edit `$VPS_PATH/.env` before deploying. `API_KEY` is
-required and must be changed from the example placeholder for any existing
-server `.env`.
+required; if creating the file manually, replace the `change-me` placeholder
+with a strong secret (or run `./scripts/create-env.sh` on the server).
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -69,7 +70,8 @@ The script:
 3. Syncs the repository with `rsync --delete`, excluding `.git`, `.env`,
    `deploy/deploy.env`, `node_modules`, `frontend/dist`, `frontend/.angular`,
    `backend/data`, `backend/bin`, and `docs`. Remote `backend/data` is preserved.
-4. On the server, creates `$VPS_PATH/.env` from `.env.example` if missing.
+4. On the server, creates `$VPS_PATH/.env` via `scripts/create-env.sh` if
+   missing (copies `.env.example` and generates a random `API_KEY`).
 5. Runs `docker compose -f <compose file> down`, `build --no-cache`, and
    `up -d` using `docker-compose.yaml`, or `docker-compose.frontend.yaml` when
    `FRONTEND_ONLY=true`.
