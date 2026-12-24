@@ -83,6 +83,12 @@ server data and sync progress untouched. deletes are kept as tombstones and
 conflicts resolve by newest `updatedAt` (see `docs/DATA.md` for the exact merge
 and sync-progress rules).
 
+## feedback
+
+found a bug, have an idea, or just want to say hi? feel free to
+[open an issue on GitHub](https://github.com/gleb-28/my_mood/issues) — bug reports,
+feature requests and feedback are all welcome.
+
 ## documentation
 
 development, build, configuration and deployment instructions live with each
