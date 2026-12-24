@@ -81,7 +81,7 @@ echo "🐳 Building & starting containers..."
 cd "$VPS_PATH"
 
 if [ ! -f .env ]; then
-  bash scripts/create-env.sh
+  cp .env.example .env
 fi
 
 if [ "$FRONTEND_ONLY" = "true" ]; then

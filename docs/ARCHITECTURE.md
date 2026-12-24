@@ -438,9 +438,7 @@ before sending. see [`DATA.md`](./DATA.md) for the merge and cursor rules.
   `BACKEND_PORT=8080`. `backend/Dockerfile` builds a static binary
   (`CGO_ENABLED=0`, `-trimpath -ldflags="-s -w"`) on `golang:1.27-alpine` and runs it on
   `alpine:3.22` with `ca-certificates`, `tzdata`, `/app/data` and port `8080`.
-- **compose** — root `.env` configures both files; `scripts/create-env.sh`
-  creates it from `.env.example` and fills a random `API_KEY` (an existing `.env`
-  is preserved).
+- **compose** — root `.env` (copy from `.env.example`) configures both files.
   `docker-compose.yaml` runs the full stack: SQLite persisted via
   `BACKEND_DATA_DIR` (default `./backend/data`) mounted at `/app/data`; backend
   healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes
