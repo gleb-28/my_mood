@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { getDB, getStore } from '@core/data/idb';
-import { Tag, TagGroup } from './tag.models';
+import { stampActive, stampDeleted } from '@core/data/sync.models';
+import { clearSyncStore, replaceSyncStore } from '@core/data/sync.repository';
+import { Tag, TagGroup, TagGroupInput, TagInput } from './tag.models';
 
 @Injectable({ providedIn: 'root' })
 export class TagRepository {
@@ -8,24 +10,46 @@ export class TagRepository {
 
   async getGroups(): Promise<TagGroup[]> {
     const store = await getStore('tagGroups');
-    return store.index('by-order').getAll();
+    const groups = await store.index('by-order').getAll();
+    return groups.filter((group) => !group.isDeleted);
   }
 
-  async putGroup(group: TagGroup): Promise<void> {
+  /** Every group including soft-delete tombstones (for sync). */
+  async getGroupsIncludingDeleted(): Promise<TagGroup[]> {
+    const store = await getStore('tagGroups');
+    return store.getAll();
+  }
+
+  async putGroup(group: TagGroupInput | TagGroup): Promise<TagGroup> {
+    const store = await getStore('tagGroups', 'readwrite');
+    const saved: TagGroup = stampActive(group);
+    await store.put(saved);
+    return saved;
+  }
+
+  /** Writes a group with its existing metadata preserved (sync/restore). */
+  async putGroupRaw(group: TagGroup): Promise<void> {
     const store = await getStore('tagGroups', 'readwrite');
     await store.put(group);
   }
 
-  /** Deletes a group and every tag that belonged to it. */
+  /** Soft-deletes a group and every active tag that belonged to it. */
   async deleteGroup(id: string): Promise<void> {
     const db = await this.db();
     const tx = db.transaction(['tags', 'tagGroups'], 'readwrite');
-    const tagStore = tx.objectStore('tags');
-    const tagIds = await tagStore.index('by-group').getAllKeys(id);
-    for (const tagId of tagIds) {
-      await tagStore.delete(tagId);
+    const now = Date.now();
+
+    const groupStore = tx.objectStore('tagGroups');
+    const group = await groupStore.get(id);
+    if (group && !group.isDeleted) {
+      await groupStore.put(stampDeleted(group, now));
     }
-    await tx.objectStore('tagGroups').delete(id);
+
+    const tagStore = tx.objectStore('tags');
+    const tags = await tagStore.index('by-group').getAll(id);
+    for (const tag of tags) {
+      if (!tag.isDeleted) await tagStore.put(stampDeleted(tag, now));
+    }
     await tx.done;
   }
 
@@ -33,48 +57,72 @@ export class TagRepository {
 
   async getTags(): Promise<Tag[]> {
     const store = await getStore('tags');
+    const tags = await store.getAll();
+    return tags.filter((tag) => !tag.isDeleted);
+  }
+
+  /** Every tag including soft-delete tombstones (for sync). */
+  async getTagsIncludingDeleted(): Promise<Tag[]> {
+    const store = await getStore('tags');
     return store.getAll();
   }
 
-  async putTag(tag: Tag): Promise<void> {
+  async putTag(tag: TagInput | Tag): Promise<Tag> {
+    const store = await getStore('tags', 'readwrite');
+    const saved: Tag = stampActive(tag);
+    await store.put(saved);
+    return saved;
+  }
+
+  /** Writes a tag with its existing metadata preserved (sync/restore). */
+  async putTagRaw(tag: Tag): Promise<void> {
     const store = await getStore('tags', 'readwrite');
     await store.put(tag);
   }
 
   /** Inserts several tags, optionally creating a group in the same transaction. */
-  async putMany(tags: Tag[], group?: TagGroup): Promise<void> {
+  async putMany(
+    tags: (TagInput | Tag)[],
+    group?: TagGroupInput | TagGroup,
+  ): Promise<{ group?: TagGroup; tags: Tag[] }> {
     const db = await this.db();
     const tx = db.transaction(['tags', 'tagGroups'], 'readwrite');
-    if (group) await tx.objectStore('tagGroups').put(group);
+    const now = Date.now();
+    let savedGroup: TagGroup | undefined;
+    if (group) {
+      savedGroup = stampActive(group, now);
+      await tx.objectStore('tagGroups').put(savedGroup);
+    }
+    const savedTags: Tag[] = tags.map((tag) => stampActive(tag, now));
     const tagStore = tx.objectStore('tags');
-    for (const tag of tags) await tagStore.put(tag);
+    for (const tag of savedTags) await tagStore.put(tag);
     await tx.done;
+    return { group: savedGroup, tags: savedTags };
   }
 
+  /** Soft-delete a tag by id. */
   async deleteTag(id: string): Promise<void> {
     const store = await getStore('tags', 'readwrite');
-    await store.delete(id);
+    const existing = await store.get(id);
+    if (!existing || existing.isDeleted) return;
+    await store.put(stampDeleted(existing));
   }
 
-  /** Replaces all tag groups and tags with the given sets (single transaction). */
+  /** Replaces groups/tags (preserving metadata); removed active ones become tombstones. */
   async replaceAll(groups: TagGroup[], tags: Tag[]): Promise<void> {
     const db = await this.db();
     const tx = db.transaction(['tags', 'tagGroups'], 'readwrite');
-    const tagStore = tx.objectStore('tags');
-    const groupStore = tx.objectStore('tagGroups');
-    await tagStore.clear();
-    await groupStore.clear();
-    for (const group of groups) await groupStore.put(group);
-    for (const tag of tags) await tagStore.put(tag);
+    await replaceSyncStore(tx.objectStore('tagGroups'), groups);
+    await replaceSyncStore(tx.objectStore('tags'), tags);
     await tx.done;
   }
 
-  /** Deletes all tag groups and tags. */
+  /** Soft-deletes all active tag groups and tags. */
   async clear(): Promise<void> {
     const db = await this.db();
     const tx = db.transaction(['tags', 'tagGroups'], 'readwrite');
-    await tx.objectStore('tags').clear();
-    await tx.objectStore('tagGroups').clear();
+    await clearSyncStore(tx.objectStore('tags'));
+    await clearSyncStore(tx.objectStore('tagGroups'));
     await tx.done;
   }
 

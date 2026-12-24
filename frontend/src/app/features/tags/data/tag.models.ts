@@ -1,17 +1,23 @@
+import { SyncInput, SyncMeta } from '@core/data/sync.models';
+
 // -- TAG GROUPS --
 
-export interface TagGroup {
+export interface TagGroup extends SyncMeta {
   id: string;
   label: string;
   order: number;
   color: string;
 }
 
-export interface Tag {
+export type TagGroupInput = SyncInput<TagGroup>;
+
+export interface Tag extends SyncMeta {
   id: string;
   label: string;
   groupId: string; // Which group this tag belongs to
 }
+
+export type TagInput = SyncInput<Tag>;
 
 export interface TagWithStats extends Tag {
   count: number;

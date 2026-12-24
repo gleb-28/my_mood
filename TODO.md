@@ -13,7 +13,6 @@
 
 ## Backlog
 
-- frontend data model updates
 - angular sync service
 - docker & deployment
 - readme update
@@ -37,6 +36,7 @@
 
 ## Done
 
+- [x] frontend data model updates: added shared `SyncMeta` (`updatedAt`/`isDeleted`) to all six records, IndexedDB v5 metadata backfill migration, tombstone-aware repositories (soft deletes, active-only reads, raw sync access), soft-delete clear/backup replace preserving metadata, and legacy backup normalization; documented in `docs/DATA.md`
 - [x] env file
 - [x] global stylesheet cleanup: remove Material theme (`src/styles/styles.scss:1-2, 19-26`), Chartist CSS (`:4`) and Material Icons font (`:5`) imports after dropping those deps; split/scope remaining global overrides in 941-line `styles/styles.scss`
 - [x] `ModalComponent`: store and unsubscribe `backdropClick`/`keydownEvents` subscriptions in `closeDialog()`/`ngOnDestroy()` instead of relying on stream completion (`src/app/shared/ui/modal/modal.component.ts:77-79`)

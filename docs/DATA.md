@@ -40,14 +40,29 @@ lives in the settings stores and is joined in at read time. this means:
 
 ## records — typescript interfaces
 
-all interfaces live in each feature's `data/*.models.ts`.
+all interfaces live in each feature's `data/*.models.ts`. every persisted record
+extends the shared sync metadata in `core/data/sync.models.ts`:
+
+```ts
+interface SyncMeta {
+  updatedAt: number; // Unix ms of last local/remote modification (LWW clock)
+  isDeleted: boolean; // true = soft-delete tombstone, hidden from the UI
+}
+```
+
+normal app actions never physically remove rows from IndexedDB: deletes set
+`isDeleted: true` and stamp a new `updatedAt`, keeping a tombstone for sync. records
+that were never saved (e.g. `AppSettings` defaults, which use `updatedAt: 0`) are not
+stored. `SyncInput<T>` omits the metadata fields for new/edited payloads; repositories
+stamp and return the full record. `normalizeSyncMeta()` backfills missing metadata
+during migrations and legacy backup imports.
 
 ### mood — `features/moods/data/mood.models.ts`
 
 ```ts
 type MoodScore = 1 | 2 | 3 | 4 | 5;
 
-interface MoodEntry {
+interface MoodEntry extends SyncMeta {
   id: string; // UUID
   timestamp: number; // start-of-day (00:00) for the day this entry represents
   loggedAt: number; // exact moment it was saved/created
@@ -70,7 +85,7 @@ interface MoodEntry {
 ### scale metrics — `features/scale-metrics/data/scale-metrics.models.ts`
 
 ```ts
-interface ScaleMetric {
+interface ScaleMetric extends SyncMeta {
   // definition (settings)
   id: string;
   label: string;
@@ -89,13 +104,15 @@ interface ScaleMetricValue {
 }
 ```
 
-`SCALE_METRIC_PRESETS` defines the two built-ins (`preset-stress`,
-`preset-energy`). `SCALE_METRIC_COLORS` is the custom-metric color palette.
+`SCALE_METRIC_PRESETS` defines the two built-in preset definitions
+(`preset-stress`, `preset-energy`) without metadata; toggling a preset on stamps a
+fresh active record, so re-enabling it after a tombstone gets a newer timestamp.
+`SCALE_METRIC_COLORS` is the custom-metric color palette.
 
 ### check-ins — `features/check-ins/data/check-in.models.ts`
 
 ```ts
-interface CheckIn {
+interface CheckIn extends SyncMeta {
   // definition + what gets resolved for display
   id: string;
   label: string;
@@ -111,13 +128,13 @@ palette.
 ### tags — `features/tags/data/tag.models.ts`
 
 ```ts
-interface TagGroup {
+interface TagGroup extends SyncMeta {
   id: string;
   label: string;
   order: number;
   color: string;
 }
-interface Tag {
+interface Tag extends SyncMeta {
   id: string;
   label: string;
   groupId: string;
@@ -134,7 +151,7 @@ history.
 ### app settings — `features/settings/data/app-settings.models.ts`
 
 ```ts
-interface AppSettings {
+interface AppSettings extends SyncMeta {
   id: 'singleton';
   weekStartDay: 0 | 1;
 } // 0=sun, 1=mon
@@ -156,7 +173,7 @@ these are UI-only and never persisted to IndexedDB.
 
 ## indexeddb schema
 
-defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). version **4**.
+defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). version **5**.
 
 | store          | key path | indexes                         | value                                        |
 | -------------- | -------- | ------------------------------- | -------------------------------------------- |
@@ -170,9 +187,14 @@ defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). version **4**.
 access is centralised through two helpers in `idb.ts`:
 
 - `getDB()` — returns a memoised `Promise<IDBPDatabase>`, opening the DB and creating the
-  current schema on first call.
+  current schema on first call (and backfilling sync metadata on the v5 upgrade).
 - `getStore(name, mode)` — typed object store for a given store and transaction mode.
   repositories use this exclusively; components never touch idb directly.
+
+all stores keep full records including tombstones. normal reads filter out
+`isDeleted` records; `*IncludingDeleted` repository methods (and `putRaw`) expose raw
+records for sync/restore. writes stamp `updatedAt = Date.now()` and
+`isDeleted = false`; deletes write tombstones with a fresh `updatedAt`.
 
 ## repositories & state — what writes where
 
@@ -213,7 +235,7 @@ components never call `localStorage` directly — they go through the service.
 
 ## indexeddb schema version & history
 
-the database is **`my_mood`**, schema version **4** (`core/data/idb.ts`). `getDB()` opens
+the database is **`my_mood`**, schema version **5** (`core/data/idb.ts`). `getDB()` opens
 the connection and, on upgrade, idempotently creates any missing stores/indexes for the
 current schema. legacy migrations (copying from the old `mood-tracker-db` database or from
 `mood_tracker*` localStorage keys, and normalizing embedded metric/check-in objects) have
@@ -225,6 +247,8 @@ been removed.
 - **v2** — `appSettings`, `tags`, `tagGroups`.
 - **v3** — renamed settings stores to `scaleMetrics` / `checkInsSetting`.
 - **v4** — `checkInsSetting` → `checkIns`.
+- **v5** — backfills `updatedAt` and `isDeleted` on every existing record (moods use
+  `loggedAt`, falling back to `timestamp`; other stores use the migration time).
 
 ## backend sync storage (sqlite)
 
@@ -272,8 +296,8 @@ server record shapes mirror the frontend models plus `SyncMeta`: `MoodEntry`
 (adds `SyncMeta`, keeping `timestamp`, `loggedAt`, `score`, `note`,
 `scaleMetrics`, `checkIns`, `tags`, optional `imported`), `ScaleMetric`,
 `CheckIn`, `Tag`, `TagGroup`, and `AppSettings`. the frontend TypeScript models
-do not include `updatedAt`/`isDeleted` yet; a future client sync service will
-attach them.
+carry the same `updatedAt` and `isDeleted` fields; the Angular sync client itself
+is not wired in yet.
 
 both `/api/sync` endpoints use this grouped payload (`SyncPayload`):
 
@@ -351,17 +375,23 @@ interface BackupData {
 }
 ```
 
-- **export** — `BackupService.exportToFile()` snapshots all five feature states and
-  downloads `my_mood-backup-YYYY-MM-DD.json`.
+- **export** — `BackupService.exportToFile()` snapshots all five active feature states
+  (tombstones are excluded) and downloads `my_mood-backup-YYYY-MM-DD.json`; records
+  include their sync metadata.
 - **import** — `parseBackup(file)` validates the current-format shape (matching
   `BACKUP_VERSION` with all required fields), `summarize(backup)` produces counts for
   the confirm dialog, and `importBackup(backup)` replaces the data. all stores are
-  replaced, and original timestamps are preserved. the replacement runs in one
-  IndexedDB transaction via `BackupRepository` (all stores), so a failure aborts the
-  write and leaves the existing data untouched; state signals are re-hydrated from
-  IndexedDB after the transaction commits. legacy entries-only (v1) files are rejected.
-- **clear all** — `BackupService.clearAllData()` clears every store in one IndexedDB
-  transaction and resets settings to defaults in memory after reloading.
+  replaced, and original timestamps are preserved. older v2 backups without sync
+  metadata are accepted and normalized (moods use `loggedAt`, other stores use import
+  time). the replacement runs in one IndexedDB transaction via `BackupRepository` (all
+  stores), so a failure aborts the write and leaves the existing data untouched; state
+  signals are re-hydrated from IndexedDB after the transaction commits. active records
+  absent from the backup become tombstones rather than being physically cleared, and
+  pre-existing tombstones are kept, so removals can still sync. legacy entries-only
+  (v1) files are rejected.
+- **clear all** — `BackupService.clearAllData()` soft-deletes every active record in
+  all stores in one IndexedDB transaction (tombstones remain for sync) and resets
+  settings to defaults in memory after reloading.
 
 ### daylio csv import (merge)
 

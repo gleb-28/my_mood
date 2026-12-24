@@ -4,6 +4,7 @@ import { AppSettings } from '@features/settings/data/app-settings.models';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
 import { CheckIn } from '@features/check-ins/data/check-in.models';
 import { Tag, TagGroup } from '@features/tags/data/tag.models';
+import { normalizeSyncMeta } from './sync.models';
 
 /**
  * Complete database schema with all stores.
@@ -49,7 +50,16 @@ export interface MoodTrackerDBSchema extends DBSchema {
 }
 
 const DB_NAME = 'my_mood';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
+
+const SYNC_STORE_NAMES = [
+  'moods',
+  'appSettings',
+  'scaleMetrics',
+  'checkIns',
+  'tags',
+  'tagGroups',
+] as const;
 
 let dbPromise: Promise<IDBPDatabase<MoodTrackerDBSchema>> | null = null;
 
@@ -60,7 +70,7 @@ let dbPromise: Promise<IDBPDatabase<MoodTrackerDBSchema>> | null = null;
 export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
   if (!dbPromise) {
     dbPromise = openDB<MoodTrackerDBSchema>(DB_NAME, DB_VERSION, {
-      upgrade(db) {
+      upgrade(db, oldVersion, _newVersion, transaction) {
         const raw = db as unknown as IDBDatabase;
 
         if (!raw.objectStoreNames.contains('moods')) {
@@ -84,10 +94,45 @@ export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
           const groupStore = db.createObjectStore('tagGroups', { keyPath: 'id' });
           groupStore.createIndex('by-order', 'order');
         }
+
+        // v5: backfill sync metadata on all pre-existing records.
+        if (oldVersion > 0 && oldVersion < 5) {
+          backfillSyncMetadata(transaction as unknown as IDBTransaction);
+        }
       },
     });
   }
   return dbPromise;
+}
+
+/**
+ * v5 migration: adds `updatedAt` and `isDeleted` to every existing record.
+ * Mood entries use their original `loggedAt` (falling back to day timestamp),
+ * so pre-sync history keeps a meaningful modification time; other stores use
+ * the migration time.
+ */
+function backfillSyncMetadata(tx: IDBTransaction): void {
+  const now = Date.now();
+  for (const storeName of SYNC_STORE_NAMES) {
+    const store = tx.objectStore(storeName);
+    const request = store.openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+
+      const value = cursor.value as { loggedAt?: unknown; timestamp?: unknown };
+      const fallback =
+        storeName === 'moods'
+          ? typeof value.loggedAt === 'number'
+            ? value.loggedAt
+            : typeof value.timestamp === 'number'
+              ? value.timestamp
+              : now
+          : now;
+      cursor.update(normalizeSyncMeta(cursor.value as object, now, fallback));
+      cursor.continue();
+    };
+  }
 }
 
 /** Typed object store for a given store name and transaction mode. */

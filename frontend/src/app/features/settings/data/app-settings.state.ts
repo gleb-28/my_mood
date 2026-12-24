@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AppSettingsRepository } from './app-settings.repository';
-import { AppSettings, DEFAULT_APP_SETTINGS } from './app-settings.models';
+import { AppSettings, AppSettingsInput, DEFAULT_APP_SETTINGS } from './app-settings.models';
 
 @Injectable({ providedIn: 'root' })
 export class AppSettingsState {
@@ -27,25 +27,26 @@ export class AppSettingsState {
     const next: AppSettings = { ...this._settings(), weekStartDay: day };
     this._settings.set(next);
     try {
-      await this.repo.put(next);
+      const saved = await this.repo.put(next);
+      this._settings.set(saved);
     } catch (e) {
       this._error.set('Failed to save settings.');
     }
   }
 
   /** Replaces the singleton settings document (used by backup import). */
-  async replace(settings: AppSettings) {
-    const next: AppSettings = { ...settings, id: 'singleton' };
-    this._settings.set(next);
+  async replace(settings: AppSettingsInput | AppSettings) {
+    const next = { ...settings, id: 'singleton' as const };
     try {
-      await this.repo.put(next);
+      const saved = await this.repo.put(next);
+      this._settings.set(saved);
     } catch (e) {
       this._error.set('Failed to import settings.');
       throw e;
     }
   }
 
-  /** Resets settings back to defaults. */
+  /** Resets settings back to defaults (soft-deletes the stored document). */
   async reset() {
     this._settings.set(DEFAULT_APP_SETTINGS);
     try {

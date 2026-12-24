@@ -1,7 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MoodRepository } from './mood.repository';
-import { MoodScore, MoodEntry } from './mood.models';
+import { MoodScore, MoodEntry, MoodEntryInput } from './mood.models';
 import { ScaleMetricValue } from '@features/scale-metrics/data/scale-metrics.models';
+import { normalizeSyncMeta } from '@core/data/sync.models';
 import { isSameDay, startOfDay } from '@shared/helpers/date.helpers';
 import { NotificationService } from '@core/services/notification.service';
 
@@ -61,42 +62,39 @@ export class MoodState {
     const day = startOfDay(date);
     const existing = this._entries().find((e) => isSameDay(e.timestamp, date));
 
-    if (existing) {
-      // Update: preserve original timestamp (day key) and loggedAt (first save moment)
-      const entry: MoodEntry = {
-        ...existing,
-        score,
-        note: note.trim(),
-        scaleMetrics: [...scaleMetrics],
-        checkIns: [...checkIns],
-        tags: [...tags],
-      };
-      this._entries.update((current) => current.map((e) => (e.id === entry.id ? entry : e)));
-      try {
-        await this.repo.put(entry);
-        // this.notify.success('mood updated'); do not show notification
-      } catch (e) {
-        this._entries.update((current) => current.map((e) => (e.id === entry.id ? existing : e)));
+    try {
+      const entry = existing
+        ? {
+            // Update: preserve original day key, loggedAt and imported flag.
+            ...existing,
+            score,
+            note: note.trim(),
+            scaleMetrics: [...scaleMetrics],
+            checkIns: [...checkIns],
+            tags: [...tags],
+          }
+        : {
+            id: crypto.randomUUID(),
+            timestamp: day, // Day this mood belongs to
+            loggedAt: Date.now(), // Exact moment of save
+            score,
+            note: note.trim(),
+            scaleMetrics: [...scaleMetrics],
+            checkIns: [...checkIns],
+            tags: [...tags],
+          };
+
+      const saved = await this.repo.put(entry);
+      if (existing) {
+        this._entries.update((current) => current.map((e) => (e.id === saved.id ? saved : e)));
+      } else {
+        this._entries.update((current) => [...current, saved]);
+      }
+    } catch (e) {
+      if (existing) {
         this._error.set('Failed to update mood.');
         this.notify.error('failed to update mood');
-      }
-    } else {
-      const entry: MoodEntry = {
-        id: crypto.randomUUID(),
-        timestamp: day, // Day this mood belongs to
-        loggedAt: Date.now(), // Exact moment of save
-        score,
-        note: note.trim(),
-        scaleMetrics: [...scaleMetrics],
-        checkIns: [...checkIns],
-        tags: [...tags],
-      };
-      this._entries.update((current) => [...current, entry]);
-      try {
-        await this.repo.put(entry);
-        // this.notify.success('mood logged'); do not show notification
-      } catch (e) {
-        this._entries.update((current) => current.filter((e) => e.id !== entry.id));
+      } else {
         this._error.set('Failed to save mood.');
         this.notify.error('failed to log mood');
       }
@@ -104,9 +102,9 @@ export class MoodState {
   }
 
   async deleteMood(id: string) {
-    this._entries.update((current) => current.filter((e) => e.id !== id));
     try {
       await this.repo.delete(id);
+      this._entries.update((current) => current.filter((e) => e.id !== id));
       this.notify.success('mood deleted');
     } catch (e) {
       this._error.set('Failed to delete mood.');
@@ -119,27 +117,24 @@ export class MoodState {
       ...e,
       loggedAt: e.loggedAt ?? e.timestamp,
     }));
-    this._entries.update((current) => [...normalized, ...current]);
     try {
-      await this.repo.putMany(normalized);
+      const saved = await this.repo.putMany(normalized);
+      this._entries.update((current) => [...saved, ...current]);
     } catch (e) {
-      this._entries.update((current) =>
-        current.filter((entry) => !normalized.some((i) => i.id === entry.id)),
-      );
       this._error.set('Failed to import entries.');
     }
   }
 
   /** Replaces every entry with the given set (used by backup import). */
   async replaceEntries(entries: MoodEntry[]) {
-    const normalized = entries.map((e) => ({
-      ...e,
-      loggedAt: e.loggedAt ?? e.timestamp,
-    }));
+    const now = Date.now();
+    const normalized = entries.map((entry) => {
+      const record = { ...entry, loggedAt: entry.loggedAt ?? entry.timestamp };
+      return normalizeSyncMeta(record, now, record.loggedAt);
+    });
     try {
-      await this.repo.clear();
-      await this.repo.putMany(normalized);
-      this._entries.set(normalized);
+      await this.repo.replaceAll(normalized);
+      this._entries.set(normalized.filter((entry) => !entry.isDeleted));
     } catch (e) {
       this._error.set('Failed to import entries.');
       await this.load();
@@ -152,26 +147,26 @@ export class MoodState {
    * Existing entries are never touched (the user's own data wins).
    * Returns the entries that were actually added.
    */
-  async addMissingEntries(entries: MoodEntry[]): Promise<MoodEntry[]> {
+  async addMissingEntries(entries: MoodEntryInput[]): Promise<MoodEntry[]> {
     const existingDays = new Set(this._entries().map((e) => startOfDay(new Date(e.timestamp))));
     const toAdd = entries.filter((e) => !existingDays.has(e.timestamp));
     if (toAdd.length === 0) return [];
 
-    const normalized = toAdd.map((e) => ({ ...e, loggedAt: e.loggedAt ?? e.timestamp }));
-    this._entries.update((current) => [...current, ...normalized]);
+    const normalized = toAdd.map((e): MoodEntryInput => ({
+      ...e,
+      loggedAt: e.loggedAt ?? e.timestamp,
+    }));
     try {
-      await this.repo.putMany(normalized);
-      return normalized;
+      const saved = await this.repo.putMany(normalized);
+      this._entries.update((current) => [...saved, ...current]);
+      return saved;
     } catch (e) {
-      this._entries.update((current) =>
-        current.filter((entry) => !normalized.some((n) => n.id === entry.id)),
-      );
       this._error.set('Failed to import entries.');
       throw e;
     }
   }
 
-  /** Deletes every entry. */
+  /** Soft-deletes every entry. */
   async clearEntries() {
     try {
       await this.repo.clear();

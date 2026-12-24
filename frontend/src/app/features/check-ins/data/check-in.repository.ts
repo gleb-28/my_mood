@@ -1,36 +1,55 @@
 import { Injectable } from '@angular/core';
 import { getStore } from '@core/data/idb';
-import { CheckIn } from './check-in.models';
+import { stampActive, stampDeleted } from '@core/data/sync.models';
+import { clearSyncStore, replaceSyncStore } from '@core/data/sync.repository';
+import { CheckIn, CheckInInput } from './check-in.models';
 
 @Injectable({ providedIn: 'root' })
 export class CheckInsRepository {
+  /** All active check-ins. */
   async getAll(): Promise<CheckIn[]> {
+    const store = await getStore('checkIns');
+    const all = await store.getAll();
+    return all.filter((checkIn) => !checkIn.isDeleted);
+  }
+
+  /** Every record including soft-delete tombstones (for sync). */
+  async getAllIncludingDeleted(): Promise<CheckIn[]> {
     const store = await getStore('checkIns');
     return store.getAll();
   }
 
-  /** Insert or update a check-in. */
-  async put(checkIn: CheckIn): Promise<void> {
+  /** Insert or update a check-in, stamping fresh active sync metadata. */
+  async put(checkIn: CheckInInput | CheckIn): Promise<CheckIn> {
+    const store = await getStore('checkIns', 'readwrite');
+    const saved: CheckIn = stampActive(checkIn);
+    await store.put(saved);
+    return saved;
+  }
+
+  /** Writes a record with its existing metadata preserved (sync/restore). */
+  async putRaw(checkIn: CheckIn): Promise<void> {
     const store = await getStore('checkIns', 'readwrite');
     await store.put(checkIn);
   }
 
+  /** Soft-delete a check-in by id. */
   async delete(id: string): Promise<void> {
     const store = await getStore('checkIns', 'readwrite');
-    await store.delete(id);
+    const existing = await store.get(id);
+    if (!existing || existing.isDeleted) return;
+    await store.put(stampDeleted(existing));
   }
 
-  /** Replaces all stored check-ins with the given list. */
+  /** Replaces all check-ins (preserving metadata); removed active ones become tombstones. */
   async replaceAll(checkIns: CheckIn[]): Promise<void> {
     const store = await getStore('checkIns', 'readwrite');
-    const tx = store.transaction;
-    await store.clear();
-    for (const checkIn of checkIns) await store.put(checkIn);
-    await tx.done;
+    await replaceSyncStore(store, checkIns);
   }
 
+  /** Soft-deletes every active check-in. */
   async clear(): Promise<void> {
     const store = await getStore('checkIns', 'readwrite');
-    await store.clear();
+    await clearSyncStore(store);
   }
 }

@@ -1,6 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ScaleMetricsRepository } from './scale-metrics.repository';
-import { SCALE_METRIC_PRESETS, ScaleMetric, ScaleMetricValue } from './scale-metrics.models';
+import {
+  SCALE_METRIC_PRESETS,
+  ScaleMetric,
+  ScaleMetricInput,
+  ScaleMetricValue,
+} from './scale-metrics.models';
+import { normalizeSyncMeta } from '@core/data/sync.models';
 import { NotificationService } from '@core/services/notification.service';
 
 // A scale metric value enriched with its settings definition for display.
@@ -78,9 +84,9 @@ export class ScaleMetricsState {
     const preset = SCALE_METRIC_PRESETS.find((p) => p.id === presetId);
     if (preset) {
       try {
-        await this.repo.put(preset);
-        this._metrics.update((current) => [...current, preset]);
-        this.notify.success(`added ${preset.label} scale tracker`);
+        const saved = await this.repo.put(preset);
+        this._metrics.update((current) => [...current, saved]);
+        this.notify.success(`added ${saved.label} scale tracker`);
       } catch (e) {
         this._error.set('Failed to add metric.');
         this.notify.error('failed to add scale tracker');
@@ -92,11 +98,11 @@ export class ScaleMetricsState {
     return this.isActive(presetId);
   }
 
-  async add(metric: ScaleMetric) {
+  async add(metric: ScaleMetricInput) {
     try {
-      await this.repo.put(metric);
-      this._metrics.update((current) => [...current, metric]);
-      this.notify.success(`added ${metric.label}`);
+      const saved = await this.repo.put(metric);
+      this._metrics.update((current) => [...current, saved]);
+      this.notify.success(`added ${saved.label}`);
     } catch (e) {
       this._error.set('Failed to add metric.');
       this.notify.error('failed to add scale tracker');
@@ -107,13 +113,13 @@ export class ScaleMetricsState {
    * Adds several metrics in one transaction, emitting a single notification.
    * Returns false (and leaves state unchanged) when the write fails.
    */
-  async addMany(metrics: ScaleMetric[]): Promise<boolean> {
+  async addMany(metrics: ScaleMetricInput[]): Promise<boolean> {
     if (metrics.length === 0) return true;
     try {
-      await this.repo.putMany(metrics);
-      this._metrics.update((current) => [...current, ...metrics]);
+      const saved = await this.repo.putMany(metrics);
+      this._metrics.update((current) => [...current, ...saved]);
       this.notify.success(
-        metrics.length === 1 ? 'added 1 scale tracker' : `added ${metrics.length} scale trackers`,
+        saved.length === 1 ? 'added 1 scale tracker' : `added ${saved.length} scale trackers`,
       );
       return true;
     } catch (e) {
@@ -123,14 +129,14 @@ export class ScaleMetricsState {
     }
   }
 
-  async update(id: string, data: Partial<ScaleMetric>) {
+  async update(id: string, data: Partial<ScaleMetricInput>) {
     const existing = this.getById(id);
     if (!existing) return;
-    const updated: ScaleMetric = { ...existing, ...data };
+    const updated = { ...existing, ...data };
     try {
-      await this.repo.put(updated);
-      this._metrics.update((current) => current.map((m) => (m.id === id ? updated : m)));
-      this.notify.success(`updated ${updated.label}`);
+      const saved = await this.repo.put(updated);
+      this._metrics.update((current) => current.map((m) => (m.id === id ? saved : m)));
+      this.notify.success(`updated ${saved.label}`);
     } catch (e) {
       this._error.set('Failed to update metric.');
       this.notify.error('failed to update scale tracker');
@@ -151,9 +157,11 @@ export class ScaleMetricsState {
 
   /** Replaces every metric with the given set (used by backup import). */
   async replaceAll(metrics: ScaleMetric[]) {
+    const now = Date.now();
+    const normalized = metrics.map((metric) => normalizeSyncMeta(metric, now));
     try {
-      await this.repo.replaceAll(metrics);
-      this._metrics.set(metrics);
+      await this.repo.replaceAll(normalized);
+      this._metrics.set(normalized.filter((metric) => !metric.isDeleted));
     } catch (e) {
       this._error.set('Failed to import metrics.');
       await this.load();
@@ -161,7 +169,7 @@ export class ScaleMetricsState {
     }
   }
 
-  /** Deletes every metric. */
+  /** Soft-deletes every metric. */
   async clear() {
     try {
       await this.repo.clear();

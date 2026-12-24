@@ -1,4 +1,5 @@
 import { ScaleMetricValue } from '@features/scale-metrics/data/scale-metrics.models';
+import { SyncInput, SyncMeta } from '@core/data/sync.models';
 
 // -- MOOD SCALE --
 
@@ -26,7 +27,7 @@ export function moodColorForAverage(average: number): string {
 // -- MOOD ENTRY --
 
 // Entries store only values; labels/icons/colors live in user settings.
-export interface MoodEntry {
+export interface MoodEntry extends SyncMeta {
   id: string; // UUID
   timestamp: number; // The day this entry represents (start of day 00:00:00)
   loggedAt: number; // When the entry was actually saved/created
@@ -41,3 +42,6 @@ export interface MoodEntry {
    */
   imported?: boolean;
 }
+
+/** A new or edited mood entry before the repository stamps sync metadata. */
+export type MoodEntryInput = SyncInput<MoodEntry>;

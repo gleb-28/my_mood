@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CheckInsRepository } from './check-in.repository';
-import { CheckIn } from './check-in.models';
+import { CheckIn, CheckInInput } from './check-in.models';
+import { normalizeSyncMeta } from '@core/data/sync.models';
 import { NotificationService } from '@core/services/notification.service';
 
 @Injectable({ providedIn: 'root' })
@@ -41,25 +42,25 @@ export class CheckInsState {
     });
   }
 
-  async add(checkIn: CheckIn) {
+  async add(checkIn: CheckInInput) {
     try {
-      await this.repo.put(checkIn);
-      this._checkIns.update((current) => [...current, checkIn]);
-      this.notify.success(`added ${checkIn.label}`);
+      const saved = await this.repo.put(checkIn);
+      this._checkIns.update((current) => [...current, saved]);
+      this.notify.success(`added ${saved.label}`);
     } catch (e) {
       this._error.set('Failed to add check-in.');
       this.notify.error('failed to add check-in');
     }
   }
 
-  async update(id: string, data: Partial<CheckIn>) {
+  async update(id: string, data: Partial<CheckInInput>) {
     const existing = this.getById(id);
     if (!existing) return;
-    const updated: CheckIn = { ...existing, ...data };
+    const updated = { ...existing, ...data };
     try {
-      await this.repo.put(updated);
-      this._checkIns.update((current) => current.map((c) => (c.id === id ? updated : c)));
-      this.notify.success(`updated ${updated.label}`);
+      const saved = await this.repo.put(updated);
+      this._checkIns.update((current) => current.map((c) => (c.id === id ? saved : c)));
+      this.notify.success(`updated ${saved.label}`);
     } catch (e) {
       this._error.set('Failed to update check-in.');
       this.notify.error('failed to update check-in');
@@ -80,9 +81,11 @@ export class CheckInsState {
 
   /** Replaces every check-in with the given set (used by backup import). */
   async replaceAll(checkIns: CheckIn[]) {
+    const now = Date.now();
+    const normalized = checkIns.map((checkIn) => normalizeSyncMeta(checkIn, now));
     try {
-      await this.repo.replaceAll(checkIns);
-      this._checkIns.set(checkIns);
+      await this.repo.replaceAll(normalized);
+      this._checkIns.set(normalized.filter((checkIn) => !checkIn.isDeleted));
     } catch (e) {
       this._error.set('Failed to import check-ins.');
       await this.load();
@@ -90,7 +93,7 @@ export class CheckInsState {
     }
   }
 
-  /** Deletes every check-in. */
+  /** Soft-deletes every check-in. */
   async clear() {
     try {
       await this.repo.clear();

@@ -1,5 +1,7 @@
+import { SyncInput, SyncMeta } from '@core/data/sync.models';
+
 // A user-configured scale metric (what the user creates in Settings).
-export interface ScaleMetric {
+export interface ScaleMetric extends SyncMeta {
   id: string;
   label: string;
   min: number;
@@ -10,13 +12,16 @@ export interface ScaleMetric {
   isEmoji: boolean; // True if 'icon' field contains an emoji
 }
 
+/** A new or edited scale metric before the repository stamps sync metadata. */
+export type ScaleMetricInput = SyncInput<ScaleMetric>;
+
 // The value a scale metric holds inside a mood entry (no settings data).
 export interface ScaleMetricValue {
   scaleMetricId: string; // Links back to the ScaleMetric definition
   value: number; // The value the user selected
 }
 
-export const SCALE_METRIC_PRESETS: ScaleMetric[] = [
+export const SCALE_METRIC_PRESETS: readonly ScaleMetricInput[] = [
   {
     id: 'preset-stress',
     label: 'Stress',

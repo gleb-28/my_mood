@@ -1,4 +1,4 @@
-import { MoodEntry, MoodScore } from '@features/moods/data/mood.models';
+import { MoodEntryInput, MoodScore } from '@features/moods/data/mood.models';
 import { startOfDay } from '@shared/helpers/date.helpers';
 
 /** One scale value parsed from Daylio's `scales` cell. */
@@ -124,9 +124,7 @@ function parseScaleItem(raw: string): DaylioScale | undefined {
 
   // Rating: optional worded step, optional parentheses, `value/max`, optional
   // trailing word (e.g. `Pain: Mild 2/5`, `Energy: High (4/5)`, `Pain: 5/5 None`).
-  const rating = /^(?:.*?\s)?\(?\s*(-?\d+(?:[.,]\d+)?)\s*\/\s*(\d+)\s*\)?(?:\s+\D.*)?$/.exec(
-    rest,
-  );
+  const rating = /^(?:.*?\s)?\(?\s*(-?\d+(?:[.,]\d+)?)\s*\/\s*(\d+)\s*\)?(?:\s+\D.*)?$/.exec(rest);
   if (rating) {
     const value = Number(rating[1].replace(',', '.'));
     const max = Number(rating[2]);
@@ -279,7 +277,7 @@ export function parseDaylioCsv(text: string): DaylioRow[] {
  * the first row's score/time win, activities are merged, and notes are joined.
  */
 export interface DaylioEntry {
-  entry: MoodEntry;
+  entry: MoodEntryInput;
   /** Daylio activity labels for this day (mapped to tags by the importer). */
   activities: string[];
   /** Daylio scale values for this day (mapped to scale metrics by the importer). */
@@ -317,9 +315,7 @@ export function daylioRowsToEntries(rows: DaylioRow[], newId: () => string): Day
     const scales = [...scalesByName.values()];
 
     const notes = [
-      ...new Set(
-        sorted.map((r) => formatNote(r.noteTitle, r.note)).filter((n) => n.length > 0),
-      ),
+      ...new Set(sorted.map((r) => formatNote(r.noteTitle, r.note)).filter((n) => n.length > 0)),
     ];
 
     result.push({

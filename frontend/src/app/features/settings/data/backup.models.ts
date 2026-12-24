@@ -9,6 +9,10 @@ export const BACKUP_VERSION = 2;
 
 /**
  * Full backup document written by export and accepted by import.
+ *
+ * Version 2 files created before sync support may omit `updatedAt`/`isDeleted`
+ * on records; import normalizes them while preserving valid metadata from newer
+ * backups.
  */
 export interface BackupData {
   version: number;

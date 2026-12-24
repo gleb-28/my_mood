@@ -8,9 +8,10 @@ import { TAG_GROUP_COLORS } from '@features/tags/data/tag.models';
 import {
   SCALE_METRIC_COLORS,
   SCALE_METRIC_PRESETS,
-  ScaleMetric,
+  ScaleMetricInput,
 } from '@features/scale-metrics/data/scale-metrics.models';
 import { AppSettingsState } from './app-settings.state';
+import { normalizeSyncMeta } from '@core/data/sync.models';
 import { BACKUP_VERSION, BackupData } from './backup.models';
 import { BackupRepository } from './backup.repository';
 import { buildEntriesCsv } from './export-csv';
@@ -70,7 +71,11 @@ export class BackupService {
   exportToFile(): void {
     const backup = this.buildBackup();
     const json = JSON.stringify(backup, null, 2);
-    this.download(`my_mood-backup-${new Date().toISOString().split('T')[0]}.json`, json, 'application/json');
+    this.download(
+      `my_mood-backup-${new Date().toISOString().split('T')[0]}.json`,
+      json,
+      'application/json',
+    );
   }
 
   /**
@@ -173,25 +178,26 @@ export class BackupService {
    */
   async importBackup(backup: BackupData): Promise<ImportSummary> {
     const summary = this.summarize(backup);
-    const entries = backup.entries.map((entry) => ({
-      ...entry,
-      loggedAt: entry.loggedAt ?? entry.timestamp,
-    }));
+    const now = Date.now();
+    const entries = backup.entries.map((entry) => {
+      const record = { ...entry, loggedAt: entry.loggedAt ?? entry.timestamp };
+      return normalizeSyncMeta(record, now, record.loggedAt);
+    });
 
     await this.backupRepo.replaceAll({
       entries,
-      scaleMetrics: backup.scaleMetrics,
-      checkIns: backup.checkIns,
-      tagGroups: backup.tagGroups,
-      tags: backup.tags,
-      appSettings: { ...backup.appSettings, id: 'singleton' as const },
+      scaleMetrics: backup.scaleMetrics.map((metric) => normalizeSyncMeta(metric, now)),
+      checkIns: backup.checkIns.map((checkIn) => normalizeSyncMeta(checkIn, now)),
+      tagGroups: backup.tagGroups.map((group) => normalizeSyncMeta(group, now)),
+      tags: backup.tags.map((tag) => normalizeSyncMeta(tag, now)),
+      appSettings: normalizeSyncMeta({ ...backup.appSettings, id: 'singleton' as const }, now),
     });
     await this.reloadStates();
 
     return summary;
   }
 
-  /** Deletes all mood entries and resets all settings to defaults atomically. */
+  /** Soft-deletes all records and resets all settings to defaults atomically. */
   async clearAllData(): Promise<void> {
     await this.backupRepo.clearAll();
     await this.reloadStates();
@@ -284,20 +290,18 @@ export class BackupService {
     const metricsByName = new Map(
       this.scaleMetricsState
         .metrics()
-        .map((m) => [m.label.trim().toLowerCase(), m] as [string, ScaleMetric]),
+        .map((m) => [m.label.trim().toLowerCase(), m] as [string, ScaleMetricInput]),
     );
 
     let addedScaleMetrics = 0;
-    const metricsToAdd: ScaleMetric[] = [];
+    const metricsToAdd: ScaleMetricInput[] = [];
     const scheduledMetricIds = new Set<string>();
 
     const resolveMetricId = (scale: DaylioScale): string => {
       const name = scale.name.trim();
       const key = name.toLowerCase();
 
-      const preset = SCALE_METRIC_PRESETS.find(
-        (p) => p.label.trim().toLowerCase() === key,
-      );
+      const preset = SCALE_METRIC_PRESETS.find((p) => p.label.trim().toLowerCase() === key);
       if (preset) {
         if (
           !this.scaleMetricsState.isPresetActive(preset.id) &&

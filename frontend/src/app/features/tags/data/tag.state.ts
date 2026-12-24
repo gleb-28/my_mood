@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { TagRepository } from './tag.repository';
-import { Tag, TagGroup } from './tag.models';
+import { Tag, TagGroup, TagGroupInput, TagInput } from './tag.models';
+import { normalizeSyncMeta } from '@core/data/sync.models';
 import { NotificationService } from '@core/services/notification.service';
 
 @Injectable({ providedIn: 'root' })
@@ -61,17 +62,17 @@ export class TagsState {
   // -- Groups --
 
   async addGroup(label: string, color: string): Promise<TagGroup | undefined> {
-    const group: TagGroup = {
+    const group: TagGroupInput = {
       id: 'group-' + crypto.randomUUID(),
       label,
       order: this._groups().length,
       color,
     };
     try {
-      await this.repo.putGroup(group);
-      this._groups.update((current) => [...current, group]);
-      this.notify.success(`added group ${group.label}`);
-      return group;
+      const saved = await this.repo.putGroup(group);
+      this._groups.update((current) => [...current, saved]);
+      this.notify.success(`added group ${saved.label}`);
+      return saved;
     } catch (e) {
       this._error.set('Failed to add group.');
       this.notify.error('failed to add tag group');
@@ -79,14 +80,14 @@ export class TagsState {
     }
   }
 
-  async updateGroup(id: string, data: Partial<TagGroup>) {
+  async updateGroup(id: string, data: Partial<TagGroupInput>) {
     const existing = this._groups().find((g) => g.id === id);
     if (!existing) return;
-    const updated: TagGroup = { ...existing, ...data };
+    const updated = { ...existing, ...data };
     try {
-      await this.repo.putGroup(updated);
-      this._groups.update((current) => current.map((g) => (g.id === id ? updated : g)));
-      this.notify.success(`updated group ${updated.label}`);
+      const saved = await this.repo.putGroup(updated);
+      this._groups.update((current) => current.map((g) => (g.id === id ? saved : g)));
+      this.notify.success(`updated group ${saved.label}`);
     } catch (e) {
       this._error.set('Failed to update group.');
       this.notify.error('failed to update tag group');
@@ -109,12 +110,12 @@ export class TagsState {
   // -- Tags --
 
   async addTag(label: string, groupId: string): Promise<Tag | undefined> {
-    const tag: Tag = { id: 'tag-' + crypto.randomUUID(), label, groupId };
+    const tag: TagInput = { id: 'tag-' + crypto.randomUUID(), label, groupId };
     try {
-      await this.repo.putTag(tag);
-      this._tags.update((current) => [...current, tag]);
-      this.notify.success(`added #${tag.label}`);
-      return tag;
+      const saved = await this.repo.putTag(tag);
+      this._tags.update((current) => [...current, saved]);
+      this.notify.success(`added #${saved.label}`);
+      return saved;
     } catch (e) {
       this._error.set('Failed to add tag.');
       this.notify.error('failed to add tag');
@@ -132,7 +133,7 @@ export class TagsState {
   ): Promise<{ group?: TagGroup; tags: Tag[] }> {
     if (labels.length === 0) return { tags: [] };
 
-    let newGroup: TagGroup | undefined;
+    let newGroup: TagGroupInput | undefined;
     let groupId: string;
     if ('id' in group) {
       groupId = group.id;
@@ -146,21 +147,22 @@ export class TagsState {
       groupId = newGroup.id;
     }
 
-    const tags: Tag[] = labels.map((label) => ({
+    const tags: TagInput[] = labels.map((label) => ({
       id: 'tag-' + crypto.randomUUID(),
       label,
       groupId,
     }));
 
     try {
-      await this.repo.putMany(tags, newGroup);
-      if (newGroup) this._groups.update((current) => [...current, newGroup]);
-      this._tags.update((current) => [...current, ...tags]);
-      const count = tags.length === 1 ? '1 tag' : `${tags.length} tags`;
+      const saved = await this.repo.putMany(tags, newGroup);
+      const savedGroup = saved.group;
+      if (savedGroup) this._groups.update((current) => [...current, savedGroup]);
+      this._tags.update((current) => [...current, ...saved.tags]);
+      const count = saved.tags.length === 1 ? '1 tag' : `${saved.tags.length} tags`;
       this.notify.success(
-        newGroup ? `added group ${newGroup.label} and ${count}` : `added ${count}`,
+        savedGroup ? `added group ${savedGroup.label} and ${count}` : `added ${count}`,
       );
-      return { group: newGroup, tags };
+      return { group: savedGroup, tags: saved.tags };
     } catch (e) {
       this._error.set('Failed to add tags.');
       this.notify.error('failed to add tags');
@@ -168,14 +170,14 @@ export class TagsState {
     }
   }
 
-  async updateTag(id: string, data: Partial<Tag>) {
+  async updateTag(id: string, data: Partial<TagInput>) {
     const existing = this._tags().find((t) => t.id === id);
     if (!existing) return;
-    const updated: Tag = { ...existing, ...data };
+    const updated = { ...existing, ...data };
     try {
-      await this.repo.putTag(updated);
-      this._tags.update((current) => current.map((t) => (t.id === id ? updated : t)));
-      this.notify.success(`updated #${updated.label}`);
+      const saved = await this.repo.putTag(updated);
+      this._tags.update((current) => current.map((t) => (t.id === id ? saved : t)));
+      this.notify.success(`updated #${saved.label}`);
     } catch (e) {
       this._error.set('Failed to update tag.');
       this.notify.error('failed to update tag');
@@ -196,10 +198,13 @@ export class TagsState {
 
   /** Replaces all tag groups and tags (used by backup import). */
   async replaceAll(groups: TagGroup[], tags: Tag[]) {
+    const now = Date.now();
+    const normalizedGroups = groups.map((group) => normalizeSyncMeta(group, now));
+    const normalizedTags = tags.map((tag) => normalizeSyncMeta(tag, now));
     try {
-      await this.repo.replaceAll(groups, tags);
-      this._groups.set(groups);
-      this._tags.set(tags);
+      await this.repo.replaceAll(normalizedGroups, normalizedTags);
+      this._groups.set(normalizedGroups.filter((group) => !group.isDeleted));
+      this._tags.set(normalizedTags.filter((tag) => !tag.isDeleted));
     } catch (e) {
       this._error.set('Failed to import tags.');
       await this.load();
@@ -207,7 +212,7 @@ export class TagsState {
     }
   }
 
-  /** Deletes all tag groups and tags. */
+  /** Soft-deletes all tag groups and tags. */
   async clear() {
     try {
       await this.repo.clear();
