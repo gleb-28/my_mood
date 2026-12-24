@@ -30,9 +30,10 @@ Fill in `deploy/deploy.env`:
 ## Server runtime configuration
 
 Docker Compose reads the root `.env` file on the server (see
-[`.env.example`](../.env.example)). The deploy script requires a local root
-`.env`, then syncs it to `$VPS_PATH/.env` so the server uses the same
-`AUTH_TOKEN`, `API_KEY`, and other settings as your local checkout.
+[`.env.example`](../.env.example)). The deploy script checks that a local root
+`.env` exists, but the server `$VPS_PATH/.env` is preserved and never
+overwritten. Create it on the server separately (for example
+`cp .env.example .env` in `$VPS_PATH`) and set the tokens there.
 
 To customize host port, API tokens, SQLite path, data directory, or Gin mode on
 the server, create or edit `$VPS_PATH/.env` before deploying. `AUTH_TOKEN` (app
@@ -65,12 +66,16 @@ The script:
 1. Validates `deploy/deploy.env`, required project files, `ssh`/`rsync`, SSH
    access, and Docker Compose on the VPS.
 2. Creates `VPS_PATH` if needed.
-3. Syncs the repository with `rsync --delete`, excluding `.git`,
-   `deploy/deploy.env`, `node_modules`, `frontend/dist`, `frontend/.angular`,
-   `backend/data`, `backend/bin`, and `docs`. Remote `backend/data` is preserved.
-4. Requires a local root `.env` and copies it to `$VPS_PATH/.env` on the server.
-   For full-stack deploys it verifies that `AUTH_TOKEN` and `API_KEY` are set,
-   non-empty, and different.
+3. Requires the server `$VPS_PATH/.env` and preserves it untouched. Syncs
+   `docker-compose.yaml` / `docker-compose.frontend.yaml` from the repository
+   (so local compose changes are uploaded) and syncs the rest of the runtime
+   and build files with `rsync --delete`, excluding `.git`, `.github`,
+   `.vscode`, `.idea`, `.angular`, `.prettierrc`, dotfiles, Markdown, `docs`,
+   `deploy`, `Makefile`, `.env`, `node_modules`, `frontend/dist`,
+   `backend/data`, and `backend/bin`. Remote `backend/data` is preserved, and
+   stale editor/tool cache files are removed on the server.
+4. Requires a local root `.env`; on the server, verifies that `AUTH_TOKEN` and
+   `API_KEY` are set, non-empty, and different for full-stack deploys.
 5. Runs `docker compose -f <compose file> down`, `build --no-cache`, and
    `up -d --remove-orphans` using `docker-compose.yaml`, or
    `docker-compose.frontend.yaml` when `FRONTEND_ONLY=true`.

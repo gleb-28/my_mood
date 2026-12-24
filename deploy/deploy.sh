@@ -74,20 +74,35 @@ if ! ssh "$SSH_TARGET" "mkdir -p $(printf '%q' "$VPS_PATH")"; then
    install -d -o $VPS_USER -g $VPS_USER $(printf '%q' "$VPS_PATH")"
 fi
 
+# Require the server runtime .env; it is preserved and never overwritten.
+if ! ssh "$SSH_TARGET" "test -f $(printf '%q' "$VPS_PATH/.env")"; then
+    die "Server .env not found at $VPS_PATH/.env.
+   Create it on the VPS (copy .env.example to .env) and set strong, different AUTH_TOKEN and API_KEY values."
+fi
+
 # ===== Sync files =====
 # Excluded files are also protected from --delete.
 rsync -avz --delete \
   --exclude '.git' \
+  --exclude '.github/' \
   --exclude '.idea/' \
   --exclude '.vscode/' \
+  --exclude '.angular/' \
+  --exclude '.prettierrc' \
+  --exclude '.editorconfig' \
+  --exclude '.gitignore' \
+  --exclude '*.md' \
+  --exclude '.env' \
+  --exclude '.env.example' \
   --exclude 'deploy/deploy.env' \
   --exclude 'node_modules' \
   --exclude 'frontend/node_modules' \
   --exclude 'frontend/dist' \
-  --exclude 'frontend/.angular' \
   --exclude 'backend/data' \
   --exclude 'backend/bin' \
   --exclude 'docs' \
+  --exclude 'deploy' \
+  --exclude 'Makefile' \
   "$PROJECT_ROOT/" "$SSH_TARGET:$VPS_PATH/"
 
 echo "📦 Files synced."
@@ -103,6 +118,10 @@ fail() {
 
 cd "$VPS_PATH"
 
+# Remove editor/format/tool caches left by older deploys.
+rm -rf .vscode .idea .angular .prettierrc \
+  frontend/.vscode frontend/.idea frontend/.angular frontend/.prettierrc
+
 if [ "$FRONTEND_ONLY" = "true" ]; then
   COMPOSE_FILE="docker-compose.frontend.yaml"
 else
@@ -113,8 +132,8 @@ fi
 [ -f .env.example ] || fail ".env.example not found on server: $VPS_PATH/.env.example"
 
 # Check the server runtime env file before building.
-[ -f .env ] || fail "Server .env not found after sync: $VPS_PATH/.env"
-echo "✓ Synced local .env to $VPS_PATH/.env"
+[ -f .env ] || fail "Server .env not found: $VPS_PATH/.env"
+echo "✓ Using server .env: $VPS_PATH/.env"
 
 if [ "$FRONTEND_ONLY" != "true" ]; then
   env_value() {
