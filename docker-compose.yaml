@@ -1,8 +1,9 @@
 name: my_mood
 
 # Runtime configuration is read from the root .env file
-# (copy .env.example to .env). API_KEY is required; the other defaults below
-# are used when a variable is unset.
+# (copy .env.example to .env and set strong, different AUTH_TOKEN and API_KEY
+# values). AUTH_TOKEN protects app login; API_KEY protects /api/sync. The other
+# defaults below are used when a variable is unset.
 
 services:
   # --- BACKEND (Go + Gin + GORM/SQLite) ---
@@ -17,6 +18,7 @@ services:
       DB_PATH: '${DB_PATH:-./data/my_mood.db}'
       GIN_MODE: '${GIN_MODE:-release}'
       API_KEY: '${API_KEY:?API_KEY must be set in .env}'
+      AUTH_TOKEN: '${AUTH_TOKEN:?AUTH_TOKEN must be set in .env}'
     volumes:
       - '${BACKEND_DATA_DIR:-./backend/data}:/app/data'
     healthcheck:

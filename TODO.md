@@ -13,8 +13,6 @@
 
 ## Backlog
 
-- [] auth
-- generatig api keys on creating ,env
 - backend refactor
 - docker & deployment
 - readme update
@@ -37,6 +35,8 @@
 
 ## Done
 
+- [x] frontend auth gate: separate `.env` `AUTH_TOKEN` login (distinct from sync `API_KEY`) verified via `GET /api/auth/verify`, route guards, lazy authenticated shell and feature/history routes so no feature chunks load before login, device-local cached token for offline unlock after first sign-in, sign out in Settings, frontend-only build with no auth gate and a sync placeholder, service-worker `app-chunks` with lazy update mode, docs updated
+- [x] generatig api keys on creating .env(added instruction to README)
 - [x] Settings sync UI: enable/disable toggle (requires API key), password API key + server base URL fields, live status/error + last-synced label, Sync now button, Toggle disabled support, privacy copy updated; docs updated
 - [x] Angular sync service: device-local `SyncConfig`/cursor persistence, pull → LWW merge → raw push (including tombstones), cursor advance only from pulled records, payload validation, abortable/coalesced sync, no-op when disabled, debounced pushes via `SyncTriggerService`, auto sync on enable/startup/online, docs updated
 - [x] frontend data model updates: added shared `SyncMeta` (`updatedAt`/`isDeleted`) to all six records, IndexedDB v5 metadata backfill migration (repaired in v6), tombstone-aware repositories (soft deletes, active-only reads, raw sync access), soft-delete clear/backup replace preserving metadata, and legacy backup normalization; documented in `docs/DATA.md`
@@ -55,7 +55,7 @@
 - [x] period picker cleanup: track/cancel effect timeout and 30×16 ms retry loop, replace global `.cdk-overlay-container .period-picker-list` query with template-scoped element reference and clean up on close/destroy (`src/app/features/history/components/period-picker/period-picker.component.ts:33-38, 50-71`)
 - [x] history pagination race: track and cancel the 150 ms `loadMoreEntries` timer on period change/destroy (`src/app/features/history/data/history.state.ts:221-231`) so a pending page does not inflate the next period
 - [x] fonts/assets: removed duplicate `public/fonts/material-icons.woff2` and dropped Material Icons' legacy woff fallback (custom woff2-only `@font-face`); kept full Lato language coverage (latin + latin-ext) and the full Material Icons glyph set (custom trackers/check-ins accept arbitrary icon names) — built media/fonts reduced from ~404 KiB to ~224 KiB
-- [x] service worker: prefetch only the app shell (`index.html`, manifest, main/styles and index-referenced initial chunks via postbuild `scripts/patch-ngsw-shell.mjs`); lazy route chunks stay in the lazy `app-chunks` group and download on navigation
+- [x] service worker: prefetch only the app shell (`index.html`, manifest, main/styles and index-referenced initial chunks via postbuild `scripts/patch-ngsw-shell.mjs`); lazy route chunks stay in the lazy `app-chunks` group (`updateMode: lazy`) and download on navigation
 - [x] import performance: Daylio import batches new tag/group and metric writes (single transaction + one notification per batch); JSON backup import and clear-all run in one cross-store transaction via `BackupRepository`
 - [x] history year view: mood heatmap, yearly mood/scale graphs with month labels, monthly average daily mood bar graph, monthly activity bars for check-ins and tags
 - [x] submit button for today log entry and view of today entry. also user log only one entry for each day

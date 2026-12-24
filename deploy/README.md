@@ -34,14 +34,16 @@ Docker Compose reads the root `.env` file on the server (see
 `.env.example` to `$VPS_PATH/.env` when no server `.env` exists; existing
 server `.env` files are preserved, and the local `.env` is not synced.
 
-To customize host port, API key, SQLite path, data directory, or Gin mode on
-the server, create or edit `$VPS_PATH/.env` before deploying. `API_KEY` is
-required and must be changed from the example placeholder for any existing
-server `.env`.
+To customize host port, API tokens, SQLite path, data directory, or Gin mode on
+the server, create or edit `$VPS_PATH/.env` before deploying. `AUTH_TOKEN` (app
+login, `/api/auth/verify`) and `API_KEY` (`/api/sync`) are both required, must be
+different, and must be changed from the example placeholders for any existing
+server `.env` (for example generate each with `openssl rand -hex 32`).
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `API_KEY` | — | Required Bearer token protecting `/api/sync` |
+| `AUTH_TOKEN` | — | Required Bearer token for app login (`/api/auth/verify`); must differ from `API_KEY` |
+| `API_KEY` | — | Required Bearer token for `/api/sync`; must differ from `AUTH_TOKEN` |
 | `FRONTEND_PORT` | `8877` | Host port published by Nginx |
 | `BACKEND_PORT` | `8080` | Backend listen port inside the container and Nginx upstream port |
 | `DB_PATH` | `./data/my_mood.db` | SQLite file inside the container (WORKDIR `/app`) |
@@ -87,9 +89,11 @@ curl http://localhost:8877/healthz   # ok
 docker compose -f docker-compose.frontend.yaml down
 ```
 
-`docker-compose.frontend.yaml` needs no `API_KEY`; it uses `FRONTEND_PORT` from
-the root `.env` if present. The app works offline/local-first; `/api/*` requests
-return `502` until a backend is available.
+`docker-compose.frontend.yaml` needs no backend and no `.env` tokens; it builds
+the Angular app with the `frontend-only` configuration (auth disabled, sync
+controls replaced by an unavailable placeholder) and uses `FRONTEND_PORT` from
+the root `.env` if present. `/api/*` requests return `502` until a backend is
+available, while local data works normally.
 
 ## Verify and operate
 
@@ -102,15 +106,20 @@ docker compose ps
 docker compose logs -f backend frontend
 ```
 
-Open `http://<VPS_HOST>:8877` in a browser (or the configured `FRONTEND_PORT`).
-To redeploy, rerun `./deploy/deploy.sh`; existing SQLite data in
-`$VPS_PATH/backend/data/` is preserved. To stop the stack on the server, run
-`docker compose down` from `$VPS_PATH`.
+Open `http://<VPS_HOST>:8877` in a browser (or the configured `FRONTEND_PORT`)
+and sign in with the `AUTH_TOKEN` stored in `$VPS_PATH/.env`
+(`grep '^AUTH_TOKEN=' $VPS_PATH/.env`). To redeploy, rerun `./deploy/deploy.sh`;
+existing SQLite data in `$VPS_PATH/backend/data/` is preserved. To stop the stack
+on the server, run `docker compose down` from `$VPS_PATH`.
 
-To enable sync after deployment, open **Settings → Sync** in the app, enter the
-`API_KEY` stored in `$VPS_PATH/.env`, keep **Server URL** at `/api` (Nginx
-proxies it to the backend), and toggle **Sync with server** on. repeat on each
-device with the same key. to rotate the key, update `API_KEY` in
-`$VPS_PATH/.env`, restart the stack with `docker compose up -d`, and update the
-key on every device. the frontend-only deployment (`FRONTEND_ONLY=true`) has no
-backend and remains local-only.
+After signing in, optional sync can be configured from **Settings → Sync**:
+paste `API_KEY` from `$VPS_PATH/.env` into **Sync API key**, keep **Server URL**
+at `/api` (Nginx proxies it to the backend), and toggle **Sync with server** on.
+sync uses the separate `API_KEY`, not the login token. repeat sign-in and sync
+setup on each device with the same backend URL, `AUTH_TOKEN` login token, and
+`API_KEY` sync token. to rotate the login token, update `AUTH_TOKEN` in
+`$VPS_PATH/.env`, restart the stack with `docker compose up -d`, then sign out
+and sign in again with the new token on every device; rotate `API_KEY` and update
+**Settings → Sync** on each device the same way. a frontend-only deployment
+(`FRONTEND_ONLY=true`) builds with auth disabled and a sync placeholder, so it
+needs no backend or tokens.

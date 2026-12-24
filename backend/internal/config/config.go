@@ -12,10 +12,11 @@ import (
 
 // Config holds the runtime configuration for the API server.
 type Config struct {
-	Port    string
-	DBPath  string
-	GinMode string
-	APIKey  string
+	Port      string
+	DBPath    string
+	GinMode   string
+	APIKey    string
+	AuthToken string
 }
 
 // ListenAddr returns the address the HTTP server should listen on.
@@ -46,11 +47,20 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("API_KEY is required")
 	}
 
+	authToken := strings.TrimSpace(os.Getenv("AUTH_TOKEN"))
+	if authToken == "" {
+		return Config{}, fmt.Errorf("AUTH_TOKEN is required")
+	}
+	if authToken == apiKey {
+		return Config{}, fmt.Errorf("AUTH_TOKEN and API_KEY must be different")
+	}
+
 	cfg := Config{
-		Port:    strconv.Itoa(portNum),
-		DBPath:  strings.TrimSpace(os.Getenv("DB_PATH")),
-		GinMode: strings.TrimSpace(os.Getenv("GIN_MODE")),
-		APIKey:  apiKey,
+		Port:      strconv.Itoa(portNum),
+		DBPath:    strings.TrimSpace(os.Getenv("DB_PATH")),
+		GinMode:   strings.TrimSpace(os.Getenv("GIN_MODE")),
+		APIKey:    apiKey,
+		AuthToken: authToken,
 	}
 
 	if cfg.DBPath == "" {

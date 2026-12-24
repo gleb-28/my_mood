@@ -7,6 +7,7 @@ func TestLoadDefaults(t *testing.T) {
 	t.Setenv("DB_PATH", "")
 	t.Setenv("GIN_MODE", "")
 	t.Setenv("API_KEY", "test-api-key")
+	t.Setenv("AUTH_TOKEN", "test-auth-token")
 
 	cfg, err := Load()
 	if err != nil {
@@ -28,6 +29,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.APIKey != "test-api-key" {
 		t.Errorf("APIKey = %q, want %q", cfg.APIKey, "test-api-key")
 	}
+	if cfg.AuthToken != "test-auth-token" {
+		t.Errorf("AuthToken = %q, want %q", cfg.AuthToken, "test-auth-token")
+	}
 }
 
 func TestLoadFromEnv(t *testing.T) {
@@ -35,6 +39,7 @@ func TestLoadFromEnv(t *testing.T) {
 	t.Setenv("DB_PATH", "/tmp/custom.db")
 	t.Setenv("GIN_MODE", "release")
 	t.Setenv("API_KEY", "secret-key")
+	t.Setenv("AUTH_TOKEN", "secret-auth-token")
 
 	cfg, err := Load()
 	if err != nil {
@@ -56,18 +61,41 @@ func TestLoadFromEnv(t *testing.T) {
 	if cfg.APIKey != "secret-key" {
 		t.Errorf("APIKey = %q, want %q", cfg.APIKey, "secret-key")
 	}
+	if cfg.AuthToken != "secret-auth-token" {
+		t.Errorf("AuthToken = %q, want %q", cfg.AuthToken, "secret-auth-token")
+	}
 }
 
 func TestLoadRequiresAPIKey(t *testing.T) {
 	t.Setenv("API_KEY", "")
+	t.Setenv("AUTH_TOKEN", "test-auth-token")
 
 	if _, err := Load(); err == nil {
 		t.Fatal("Load() error = nil, want an error for missing API_KEY")
 	}
 }
 
+func TestLoadRequiresAuthToken(t *testing.T) {
+	t.Setenv("API_KEY", "test-api-key")
+	t.Setenv("AUTH_TOKEN", "")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want an error for missing AUTH_TOKEN")
+	}
+}
+
+func TestLoadRejectsSharedToken(t *testing.T) {
+	t.Setenv("API_KEY", "same-token")
+	t.Setenv("AUTH_TOKEN", "same-token")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want an error when AUTH_TOKEN equals API_KEY")
+	}
+}
+
 func TestLoadRejectsInvalidBackendPort(t *testing.T) {
 	t.Setenv("API_KEY", "test-api-key")
+	t.Setenv("AUTH_TOKEN", "test-auth-token")
 	for _, port := range []string{"not-a-port", "0", "65536", ":8080"} {
 		t.Setenv("BACKEND_PORT", port)
 
@@ -79,6 +107,7 @@ func TestLoadRejectsInvalidBackendPort(t *testing.T) {
 
 func TestLoadRejectsInvalidGinMode(t *testing.T) {
 	t.Setenv("API_KEY", "test-api-key")
+	t.Setenv("AUTH_TOKEN", "test-auth-token")
 	t.Setenv("GIN_MODE", "invalid")
 
 	if _, err := Load(); err == nil {

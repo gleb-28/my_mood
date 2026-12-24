@@ -77,6 +77,33 @@
   }
 }
 
+.sync-placeholder {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  border: 1px dashed var(--border-color);
+
+  > .material-icons {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+    font-size: 24px;
+  }
+
+  h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+
+  p {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+}
+
 .sync-hint {
   font-size: 0.78rem;
   color: var(--text-secondary);
@@ -160,6 +187,11 @@
       width: 100%;
     }
   }
+}
+
+.sign-out-item {
+  margin-top: 1rem;
+  margin-bottom: 0;
 }
 
 .about-content {

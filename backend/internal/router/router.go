@@ -10,13 +10,16 @@ import (
 )
 
 // New builds the Gin engine and registers HTTP routes.
-func New(db *gorm.DB, apiKey string) *gin.Engine {
+func New(db *gorm.DB, apiKey, authToken string) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
 
 	// Health check stays unversioned and unauthenticated so Nginx and Docker
 	// can always reach it.
 	r.GET("/api/health", handlers.Health)
+
+	auth := r.Group("/api/auth", middleware.RequireAPIKey(authToken))
+	auth.GET("/verify", handlers.VerifyAuth)
 
 	syncHandler := handlers.NewSyncHandler(repository.NewSyncRepository(db))
 	sync := r.Group("/api/sync", middleware.RequireAPIKey(apiKey))

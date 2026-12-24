@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { MoodState } from '@features/moods/data/mood.state';
 import { ManageScaleMetricsComponent } from '@features/scale-metrics/manage-scale-metrics/manage-scale-metrics.component';
 import { ManageCheckInsComponent } from '@features/check-ins/manage-check-ins/manage-check-ins.component';
@@ -6,6 +7,7 @@ import { AppSettingsState } from './data/app-settings.state';
 import { ManageTagsComponent } from '@features/tags/manage-tags/manage-tags.component';
 import { DialogService } from '@shared/services/dialog.service';
 import { NotificationService } from '@core/services/notification.service';
+import { AuthService } from '@core/services/auth.service';
 import { BackupService } from './data/backup.service';
 import { DEFAULT_SYNC_CONFIG, SyncService } from '@core/services/sync.service';
 import {
@@ -13,6 +15,7 @@ import {
   SegmentedToggleOption,
 } from '@shared/ui/segmented-toggle/segmented-toggle.component';
 import { ToggleComponent } from '@shared/ui/toggle/toggle.component';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-settings',
@@ -32,9 +35,13 @@ export class SettingsComponent {
   private backupService = inject(BackupService);
   protected settingsState = inject(AppSettingsState);
   protected sync = inject(SyncService);
+  private auth = inject(AuthService);
+  private router = inject(Router);
   private dialogService = inject(DialogService);
   private notify = inject(NotificationService);
 
+  protected readonly authEnabled = environment.authEnabled;
+  protected readonly syncEnabled = environment.syncEnabled;
   protected entryCount = this.moodState.entries().length;
 
   protected readonly weekStartOptions: readonly SegmentedToggleOption<0 | 1>[] = [
@@ -100,7 +107,7 @@ export class SettingsComponent {
   protected toggleSync(enabled: boolean): void {
     const apiKey = this.apiKeyDraft().trim();
     if (enabled && !apiKey) {
-      this.notify.error('enter an api key to enable sync');
+      this.notify.error('enter the sync api key to enable sync');
       return;
     }
 
@@ -109,6 +116,11 @@ export class SettingsComponent {
     this.apiBaseUrlDraft.set(apiBaseUrl);
     this.sync.updateConfig({ enabled, apiKey, apiBaseUrl });
     this.notify.info(enabled ? 'sync enabled' : 'sync disabled');
+  }
+
+  protected async logout(): Promise<void> {
+    this.auth.logout();
+    await this.router.navigate(['/login']);
   }
 
   protected async syncNow(): Promise<void> {

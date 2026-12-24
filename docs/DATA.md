@@ -3,9 +3,11 @@
 my_mood is **local-first**: all domain data lives in the browser's IndexedDB
 database named `my_mood`, and the app works without a server. the optional Go
 backend in [`../backend/`](../backend/README.md) can mirror the same records
-into SQLite through the token-protected `/api/sync` API. the Angular client
-stays local-first and syncs in the background when enabled with a device-local
-API key; sync remains off by default.
+into SQLite through the `/api/sync` API protected by its own `API_KEY`. the
+Angular client stays local-first, unlocks behind a single-token login verified by
+`/api/auth/verify` using a separate `AUTH_TOKEN` and cached on the device, and
+syncs in the background when enabled using the configured `API_KEY`; sync remains
+off by default.
 
 this document describes the logical data model, the physical IndexedDB schema,
 the backend sync storage, and the import/export formats.
@@ -224,34 +226,69 @@ feature page resolves and passes these arrays in as inputs.
 ## localstorage (device-local)
 
 IndexedDB holds all domain data. `localStorage` is used for UI-only state and
-device-local sync settings, through `LocalStorageService` (typed JSON,
+device-local auth/sync settings, through `LocalStorageService` (typed JSON,
 error-safe):
 
-| key                       | meaning                                                        |
-| ------------------------- | -------------------------------------------------------------- |
-| `my_mood_expanded_graphs` | which metric graphs are expanded on History                    |
-| `my_mood_expanded_tags`   | which tag rows are expanded on History                         |
-| `my_mood_sync_config`     | `{ enabled, apiKey, apiBaseUrl }` device-local sync config     |
-| `my_mood_sync_state`      | `{ cursor, lastSyncedAt }` pull cursor and last successful sync |
+| key                       | meaning                                                                 |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `my_mood_expanded_graphs` | which metric graphs are expanded on History                             |
+| `my_mood_expanded_tags`   | which tag rows are expanded on History                                  |
+| `my_mood_auth_token`      | verified login `AUTH_TOKEN` (raw string, device-local only)             |
+| `my_mood_sync_config`     | `{ enabled, apiKey, apiBaseUrl }` device-local sync config (`API_KEY`)  |
+| `my_mood_sync_state`      | `{ cursor, lastSyncedAt }` pull cursor and last successful sync         |
 
 components never call `localStorage` directly — they go through the service.
-sync config and cursor are per-device: they are never added to `AppSettings` or
-included in backup exports.
+the login token, sync config (including the sync `API_KEY`), and cursor are
+per-device: they are never added to `AppSettings` or included in backup exports.
+
+## frontend auth
+
+`core/services/auth.service.ts` (`AuthService`) owns the app's single-token login
+gate:
+
+- the login screen (`features/auth/login`) sends the entered token to
+  `GET /api/auth/verify` with `Authorization: Bearer <token>`, `cache: 'no-store'`,
+  and no token in the static bundle; its logo uses `favicon.ico`.
+- the backend compares it to the root `.env` `AUTH_TOKEN` (separate from the sync
+  `API_KEY`); valid tokens return `200 {"status":"ok"}`, missing/wrong tokens
+  return `401`.
+- on success the raw token is saved under device-local `my_mood_auth_token` and
+  exposed as a signal. `authGuard` protects `log`, `history`, and `settings`,
+  redirecting unauthenticated visits to `/login`; `guestGuard` keeps signed-in
+  users off `/login`.
+- the cached token unlocks the app on later visits without contacting the
+  server, so offline use works after one successful online sign-in. network
+  errors during login show `could not reach the server` and do not cache a token.
+- **Settings → About → Sign out** clears the token and returns to `/login`; local
+  IndexedDB data and sync config are kept. signing out also aborts an in-flight
+  sync cycle; signing back in resumes sync when it is enabled.
+- the authenticated shell (`app-shell.component.ts`) and all feature routes
+  (including lazy history routes) are lazy-loaded behind `authGuard`. before login
+  the client only loads the Angular/main/auth/login chunks, never log/history/
+  settings/sync chunks; the auth guard redirects instead of loading the shell.
+- the **frontend-only** build (`environment.frontend-only.ts`) compiles with
+  `authEnabled: false` and `syncEnabled: false`: there is no login gate or sign
+  out control, the app opens directly on `/log`, and no backend/token is needed.
 
 ## frontend sync client
 
 `core/services/sync.service.ts` (`SyncService`) mirrors the same-indexeddb data
-to `/api/sync` when enabled; every operation is a no-op while disabled or
-missing an API key. the Settings page (**Settings → Sync**) edits the
-device-local config (enable toggle requiring an API key, password API key,
-server base URL defaulting to `/api`) and shows status (`disabled | idle |
-syncing | error`), last-synced time, and a manual **Sync now** button; signals
-also expose `cursor` and `error`.
+to `/api/sync` when enabled and signed in; scheduled/background operations are
+no-ops while disabled or signed out. it reads the bearer token from sync config
+`apiKey` (the root `.env` `API_KEY`), separate from the login `AUTH_TOKEN` used
+by `AuthService`; an enabled cycle without an API key reports a status error
+instead of calling the API. the Settings page (**Settings → Sync**) edits the
+device-local config (enable toggle requiring an API key, password **Sync API
+key** field, server base URL defaulting to `/api`) and shows status (`disabled |
+idle | syncing | error`), last-synced time, and a manual **Sync now** button;
+signals also expose `cursor`, `error`, and `lastSyncedAt`. in the frontend-only
+build this section is replaced by an unavailable placeholder and `SyncService`
+is disabled.
 
 each sync cycle:
 
 1. **pull** — `GET /api/sync?since=<cursor>` with
-   `Authorization: Bearer <apiKey>`. the response shape is validated and
+   `Authorization: Bearer <sync API_KEY>`. the response shape is validated and
    normalized before any write.
 2. **merge** — all six stores are merged in one IndexedDB readwrite transaction.
    `SyncRepository.mergeRemote()` applies a remote record only when the local
@@ -263,13 +300,16 @@ each sync cycle:
    cannot be skipped. if pulled records changed local data, all feature states
    are reloaded from IndexedDB.
 4. **push** — snapshots every local record across all six stores (including
-   tombstones) and sends it to `POST /api/sync`; skipped when there are no
-   records to send.
+   tombstones) and sends it to `POST /api/sync` with the same sync `API_KEY`;
+   skipped when there are no records to send.
 
 `SyncService` runs automatically:
 
-- on app startup after initial IndexedDB hydration (`AppLoadingService.syncNow()`);
-- when sync is enabled, or when the API key / server URL changes (`updateConfig()`);
+- on app startup after initial IndexedDB hydration (`AppLoadingService.syncNow()`),
+  once the user is signed in;
+- when sync is enabled, or when the sync API key / server URL changes
+  (`updateConfig()`);
+- when a signed-in session becomes available (login) and sync is enabled;
 - when the browser fires `online` after reconnecting;
 - on a 1-second debounce after any local repository mutation — mood create/edit/delete,
   bulk/Daylio imports, metric/check-in changes, tag/group changes, app settings saves,
@@ -283,12 +323,13 @@ cycle. writes made while sync is disabled are retained locally and pushed on the
 enable/startup cycle. `syncNow()` coalesces concurrent calls: if a local write schedules
 a cycle while one is already running (`activeSync`), `syncAgain` makes the loop run
 another pull/merge/push pass immediately after it finishes. `syncNow()`/`scheduleSync()`
-short-circuit when sync is disabled or the API key is empty (an enabled sync with an
-empty key reports a status error instead of calling the API).
+short-circuit when sync is disabled, signed out, or no sync API key is present; an
+enabled cycle without an API key reports a status error instead of calling the API.
 
 changing `apiBaseUrl` resets the cursor and `lastSyncedAt` so the new server is pulled
-from `since=0`. disabling sync aborts any in-flight request and leaves local data,
-tombstones, server data, and cursor untouched. before building a push snapshot,
+from `since=0`. disabling sync or signing out aborts any in-flight request and leaves
+local data, tombstones, server data, cursor, and sync config untouched; signing back in
+resumes sync when it is enabled. before building a push snapshot,
 `SyncRepository.snapshot()` defensively normalizes and persists metadata for any record
 missing `updatedAt`/`isDeleted` (moods fall back to `loggedAt`/`timestamp`, other stores
 to the current time), so legacy or interrupted-migration rows cannot fail backend
@@ -381,6 +422,10 @@ interface SyncPayload {
 }
 ```
 
+- **`GET /api/auth/verify`** — requires `Authorization: Bearer <AUTH_TOKEN>` and
+  returns `200 {"status":"ok"}`; used by the frontend login gate. missing or wrong
+  tokens return `401` with `WWW-Authenticate: Bearer`. `AUTH_TOKEN` must be set and
+  must differ from `API_KEY`.
 - **`POST /api/sync`** — requires `Authorization: Bearer <API_KEY>`. request body
   is limited to 10 MiB and must be one strict JSON object. every record needs a
   non-empty `id` and `updatedAt > 0`; validation failures return `400`. records
@@ -389,7 +434,7 @@ interface SyncPayload {
   `incoming.updatedAt >= stored.updated_at`. `isDeleted: true` writes a
   tombstone instead of physically deleting the row. returns
   `200 {"status":"ok"}`.
-- **`GET /api/sync?since=<ms>`** — requires the same Bearer token. returns every
+- **`GET /api/sync?since=<ms>`** — requires `Authorization: Bearer <API_KEY>`. returns every
   record with `updatedAt > since` (default `0`) grouped in the payload shape,
   ordered by `updatedAt` ascending within each group. tombstones are included so
   clients can delete local copies. invalid or negative `since` returns `400`.

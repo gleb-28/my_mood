@@ -1,0 +1,51 @@
+<div class="login-view">
+  <div class="login-card">
+    <div class="login-mark" aria-hidden="true">
+      <img class="login-mark-icon" src="favicon.ico" alt="" />
+    </div>
+
+    <header class="login-header">
+      <h1>my mood</h1>
+      <p>enter your auth token to unlock this device</p>
+    </header>
+
+    <form class="login-form" (submit)="submit($event)">
+      <div class="g-form-group">
+        <label for="auth-token">auth token</label>
+        <input
+          id="auth-token"
+          name="token"
+          type="password"
+          autocomplete="current-password"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="AUTH_TOKEN from your .env"
+          [value]="tokenDraft()"
+          (input)="onTokenInput($event)"
+          autofocus
+        />
+      </div>
+
+      @if (auth.error()) {
+        <p class="login-error" role="alert">{{ auth.error() }}</p>
+      }
+
+      <button
+        class="g-btn g-btn-primary login-submit"
+        type="submit"
+        [disabled]="auth.verifying() || tokenDraft().trim().length === 0"
+      >
+        <span class="material-icons" [class.spinning]="auth.verifying()">
+          {{ auth.verifying() ? 'sync' : 'lock_open' }}
+        </span>
+        {{ auth.verifying() ? 'checking...' : 'unlock' }}
+      </button>
+    </form>
+
+    <p class="login-hint">
+      use the <code>AUTH_TOKEN</code> configured in your server's <code>.env</code> (separate from
+      the sync <code>API_KEY</code>). the token is stored only on this device and lets you keep
+      using the app offline after the first successful unlock.
+    </p>
+  </div>
+</div>

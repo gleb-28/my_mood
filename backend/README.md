@@ -2,10 +2,13 @@
 
 self-hosted Go API using Gin, GORM and pure-Go SQLite
 ([`github.com/glebarez/sqlite`](https://github.com/glebarez/sqlite), no CGO).
-it provides `/api/health` and a token-protected `/api/sync` API for last-write-wins
-record sync. the Angular frontend is served by Nginx, which reverse-proxies
-`/api/` requests here; the client remains local-first in IndexedDB and only
-calls the sync API when sync is enabled with a device-local API key.
+it provides `/api/health`, a token-protected `/api/auth/verify` endpoint for the
+frontend login gate (using `AUTH_TOKEN`), and a separately token-protected
+`/api/sync` API for last-write-wins record sync (using `API_KEY`). the Angular
+frontend is served by Nginx, which reverse-proxies `/api/` requests here; the
+client remains local-first in IndexedDB, caches the verified login token on the
+device for offline use, and only calls the sync API with the configured sync
+`API_KEY` when sync is enabled.
 
 ## requirements
 
@@ -25,7 +28,7 @@ backend/
   cmd/api/              # application entry point + graceful shutdown
   internal/config/      # env/.env configuration
   internal/database/    # SQLite/GORM setup, pragmas and migrations
-  internal/handlers/    # HTTP handlers (health, sync)
+  internal/handlers/    # HTTP handlers (health, auth, sync)
   internal/middleware/  # Bearer token auth middleware
   internal/models/      # sync payload and record structs
   internal/repository/  # LWW sync persistence and queries
@@ -46,11 +49,13 @@ go mod tidy
 ## configure
 
 the repository root [`.env`](../.env.example) is the single environment file
-shared by local backend development, Docker Compose, and deployment. copy the
-example once from the repository root:
+shared by local backend development, Docker Compose, and deployment. create it
+from the repository root and generate two strong, different tokens:
 
 ```bash
 cp .env.example .env
+openssl rand -hex 32   # paste into .env as AUTH_TOKEN=... (app login)
+openssl rand -hex 32   # paste into .env as API_KEY=... (sync; must differ)
 ```
 
 `config.Load()` searches upward from the backend working directory for the
@@ -64,7 +69,8 @@ environment variables:
 | `BACKEND_PORT` | `8080`              | HTTP listen port (1–65535)            |
 | `DB_PATH`      | `./data/my_mood.db` | SQLite file; parent dir auto-created  |
 | `GIN_MODE`     | `debug`             | `debug`, `release`, or `test`         |
-| `API_KEY`      | — (required)        | Bearer token required by `/api/sync`  |
+| `AUTH_TOKEN`   | — (required)        | Bearer token for app login (`/api/auth/verify`); must differ from `API_KEY` |
+| `API_KEY`      | — (required)        | Bearer token for `/api/sync`; must differ from `AUTH_TOKEN` |
 
 ## run
 
@@ -83,11 +89,16 @@ curl http://localhost:8080/api/health
 # {"status":"ok"}
 ```
 
-## sync api
+## auth & sync api
 
-`GET /api/health` is open and unauthenticated. both sync endpoints require
-`Authorization: Bearer <API_KEY>` (constant-time compare; missing or wrong
-tokens return `401` with `WWW-Authenticate: Bearer`):
+`GET /api/health` is open and unauthenticated. the login verification endpoint
+requires `Authorization: Bearer <AUTH_TOKEN>`, while both sync endpoints require
+`Authorization: Bearer <API_KEY>` (constant-time compare; missing or wrong tokens
+return `401` with `WWW-Authenticate: Bearer`):
+
+- `GET /api/auth/verify` returns `200 {"status":"ok"}` for the valid
+  `AUTH_TOKEN`. the frontend login screen calls it before caching the login token
+  locally for offline use.
 
 - `POST /api/sync` accepts a grouped JSON payload with arrays `moods`,
   `scaleMetrics`, `checkIns`, `tags`, `tagGroups`, `appSettings`. the body is
@@ -106,10 +117,12 @@ tokens return `401` with `WWW-Authenticate: Bearer`):
   are included so clients can delete local copies.
 
 to connect the Angular client, start the full stack (or the dev backend + frontend
-proxy), open **Settings → Sync**, enter the same `API_KEY`, keep **Server URL** at
-`/api`, and enable the toggle. the key/config are stored per device in the
-browser's `localStorage`, never on the server; see the root
-[`README.md`](../README.md#enable-sync-optional) for the full setup flow and
+proxy), sign in on the login screen with `AUTH_TOKEN`, open **Settings → Sync**,
+paste `API_KEY` into **Sync API key**, keep **Server URL** at `/api`, and enable
+the toggle. sync sends the separate `API_KEY`, not the login token; the login
+token, sync config (`enabled`, `apiKey`, `apiBaseUrl`), and sync progress are
+stored per device in the browser's `localStorage`, never on the server; see the
+root [`README.md`](../README.md#enable-sync-optional) for the full setup flow and
 [`../docs/DATA.md`](../docs/DATA.md#frontend-sync-client) for the client cycle.
 
 server storage is one table per entity (`moods`, `scale_metrics`, `check_ins`,
@@ -120,8 +133,12 @@ migrations create tables/indexes idempotently. see
 [`../docs/DATA.md`](../docs/DATA.md) for the full record and payload schema.
 
 ```bash
-API_KEY=change-me
+AUTH_TOKEN=change-me-auth
+API_KEY=change-me-sync
 BASE=http://localhost:8080
+
+curl -H "Authorization: Bearer $AUTH_TOKEN" "$BASE/api/auth/verify"
+# {"status":"ok"}
 
 curl -X POST "$BASE/api/sync" \
   -H "Authorization: Bearer $API_KEY" \
@@ -152,7 +169,8 @@ from the repository root:
 ```bash
 docker build -t my_mood-backend ./backend
 docker run --rm -p 8080:8080 \
-  -e API_KEY=change-me \
+  -e AUTH_TOKEN=change-me-auth \
+  -e API_KEY=change-me-sync \
   -v "$(pwd)/backend/data:/app/data" my_mood-backend
 curl http://localhost:8080/api/health
 ```

@@ -14,7 +14,10 @@ import (
 	"github.com/gleb-28/my_mood/backend/internal/models"
 )
 
-const testAPIKey = "test-api-key"
+const (
+	testAPIKey    = "test-api-key"
+	testAuthToken = "test-auth-token"
+)
 
 func newTestRouter(t *testing.T) *gin.Engine {
 	t.Helper()
@@ -36,7 +39,7 @@ func newTestRouter(t *testing.T) *gin.Engine {
 		t.Fatalf("database.Migrate() error = %v", err)
 	}
 
-	return New(db, testAPIKey)
+	return New(db, testAPIKey, testAuthToken)
 }
 
 func TestHealth(t *testing.T) {
@@ -59,17 +62,60 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+func TestAuthVerify(t *testing.T) {
+	r := newTestRouter(t)
+
+	for _, tc := range []struct {
+		name       string
+		authHeader string
+		wantStatus int
+	}{
+		{name: "missing token", authHeader: "", wantStatus: http.StatusUnauthorized},
+		{name: "wrong token", authHeader: "Bearer wrong", wantStatus: http.StatusUnauthorized},
+		{name: "sync api key rejected", authHeader: "Bearer " + testAPIKey, wantStatus: http.StatusUnauthorized},
+		{name: "valid token", authHeader: "Bearer " + testAuthToken, wantStatus: http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/api/auth/verify", nil)
+			if tc.authHeader != "" {
+				req.Header.Set("Authorization", tc.authHeader)
+			}
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+
+			if rec.Code != tc.wantStatus {
+				t.Fatalf("status = %d, want %d; body=%s", rec.Code, tc.wantStatus, rec.Body.String())
+			}
+			if tc.wantStatus == http.StatusOK {
+				var body map[string]string
+				if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+					t.Fatalf("decode response: %v", err)
+				}
+				if body["status"] != "ok" {
+					t.Errorf("status field = %q, want %q", body["status"], "ok")
+				}
+			}
+		})
+	}
+}
+
 func TestSyncRequiresAuth(t *testing.T) {
 	r := newTestRouter(t)
 
 	for _, tc := range []struct {
 		method string
 		path   string
+		header string
 	}{
 		{method: http.MethodGet, path: "/api/sync"},
 		{method: http.MethodPost, path: "/api/sync"},
+		{method: http.MethodGet, path: "/api/sync", header: "Bearer " + testAuthToken},
+		{method: http.MethodPost, path: "/api/sync", header: "Bearer " + testAuthToken},
 	} {
 		req := httptest.NewRequest(tc.method, tc.path, nil)
+		if tc.header != "" {
+			req.Header.Set("Authorization", tc.header)
+		}
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, req)
 

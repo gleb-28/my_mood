@@ -1,0 +1,14 @@
+<div class="route-progress" [class.active]="appLoading.routeLoading()" aria-hidden="true"></div>
+
+<div class="app-layout">
+  <main class="content-area">
+    <router-outlet></router-outlet>
+  </main>
+  <app-bottom-nav class="g-app-container"></app-bottom-nav>
+</div>
+
+@if (appLoading.showPageLoader()) {
+  <div class="page-loading-overlay">
+    <app-page-loader />
+  </div>
+}

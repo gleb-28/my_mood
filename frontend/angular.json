@@ -82,6 +82,28 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "frontend-only": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.frontend-only.ts"
+                }
+              ],
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all",
+              "serviceWorker": "ngsw-config.json"
             }
           },
           "defaultConfiguration": "production"
@@ -97,6 +119,9 @@
             },
             "development": {
               "buildTarget": "my_mood:build:development"
+            },
+            "frontend-only": {
+              "buildTarget": "my_mood:build:frontend-only"
             }
           },
           "defaultConfiguration": "development"

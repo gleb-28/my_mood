@@ -10,8 +10,11 @@ RUN npm ci
 # Copy the rest of the source code
 COPY . .
 
+# Build configuration: `production` (full stack) or `frontend-only`.
+ARG BUILD_CONFIGURATION=production
+
 # Build the production bundle
-RUN npm run build --prod
+RUN npm run build -- --configuration ${BUILD_CONFIGURATION}
 
 # --- Stage 2: Serve with Nginx ---
 FROM nginx:alpine

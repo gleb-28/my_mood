@@ -54,7 +54,7 @@ func run() error {
 	listenAddr := cfg.ListenAddr()
 	srv := &http.Server{
 		Addr:              listenAddr,
-		Handler:           router.New(db, cfg.APIKey),
+		Handler:           router.New(db, cfg.APIKey, cfg.AuthToken),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

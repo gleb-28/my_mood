@@ -4,7 +4,7 @@
 
 my_mood is a private space to reflect on your day. log one mood a day, with optional custom scale metrics, check-ins, grouped tags and a note. review your history through a calendar, counts charts and a heatmap without ever worrying about data privacy.
 
-**no accounts, no cloud — your data stays on your device by default.** the optional self-hosted Go backend in `backend/` can sync records between your devices through a token-protected `/api/sync` API backed by SQLite; the Angular PWA remains local-first in IndexedDB and sync is off by default.
+**no accounts, no cloud — your data stays on your device by default.** the optional self-hosted Go backend in `backend/` can sync records between your devices through a SQLite-backed API; the Angular PWA remains local-first in IndexedDB and sync is off by default.
 
 ### features
 
@@ -20,7 +20,8 @@ my_mood is a private space to reflect on your day. log one mood a day, with opti
 - 🌗 **dark & light mode:** automatically adapts to your system preferences.
 - 📱 **installable PWA:** offline-ready service worker, non-blocking update banner, initial full-page loader, route progress bar and smooth mobile-first page transitions.
 - 💾 **portable data:** full JSON backup export/import, human-readable CSV export and Daylio CSV import (merges missing days only).
-- 🔄 **optional self-hosted sync:** mirror all records to your own SQLite backend with last-write-wins merge, soft-delete tombstones, device-local API key and automatic background sync; off unless enabled.
+- 🔐 **private access:** lock the app behind a login on the full-stack deployment; the session stays on that device and keeps working offline after the first sign-in.
+- 🔄 **optional self-hosted sync:** mirror all records to your own SQLite backend with last-write-wins merge, soft-delete tombstones, and automatic background sync; off unless enabled and configured in Settings.
 - 🔒 **100% private:** zero tracking; everything is stored locally in your browser (IndexedDB) unless you enable sync to your own server.
 
 ## quick installation
@@ -31,23 +32,30 @@ requires Docker with the Compose plugin. from the repository root:
 git clone https://github.com/gleb-28/my_mood.git
 cd my_mood
 cp .env.example .env
-openssl rand -hex 32   # generate a sync API key, paste it into .env as API_KEY
+openssl rand -hex 32   # generate AUTH_TOKEN, paste into .env as AUTH_TOKEN
+openssl rand -hex 32   # generate API_KEY, paste into .env as API_KEY (must differ)
 docker compose up -d --build
 ```
 
 open <http://localhost:8877> and verify the API at
-<http://localhost:8877/api/health> (`{"status":"ok"}`). docker Compose reads
-the root `.env` file (copy from `.env.example`); paste the generated value
-into `API_KEY` for the `/api/sync` endpoints and adjust `FRONTEND_PORT`,
-`BACKEND_PORT`, `GIN_MODE`, or `BACKEND_DATA_DIR` there as needed. SQLite data is persisted in
-`./backend/data/my_mood.db` by default; stop the stack with `docker compose down`.
+<http://localhost:8877/api/health> (`{"status":"ok"}`). the app opens on a login
+screen: read your generated `AUTH_TOKEN` with `grep '^AUTH_TOKEN=' .env` and
+enter it to unlock. docker Compose reads the root `.env` file (copy from
+`.env.example`); `AUTH_TOKEN` is for app login (`/api/auth/verify`) and `API_KEY`
+is for `/api/sync` — both are required and must be different. adjust
+`FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`, or `BACKEND_DATA_DIR` there as
+needed. SQLite data is persisted in `./backend/data/my_mood.db` by default; stop
+the stack with `docker compose down`.
 
-frontend-only mode (no backend; local-first PWA only):
+frontend-only mode (no backend; serves the local-first PWA files only):
 
 ```bash
 docker compose -f docker-compose.frontend.yaml up -d --build
 # open http://localhost:8877
 ```
+
+this build disables auth and replaces the sync controls with an unavailable
+placeholder, so no `.env` tokens or backend are needed; `/api/*` returns `502`.
 
 for local development without Docker see [frontend/README.md](frontend/README.md)
 and [backend/README.md](backend/README.md). see
@@ -56,38 +64,50 @@ deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.
 
 ### enable sync (optional)
 
-sync is off by default and works only with the full-stack deployment (it needs
-the Go backend; frontend-only mode stays local).
+sync is off by default, requires the full-stack deployment, and uses its own
+`API_KEY` (different from the `AUTH_TOKEN` used to sign in). **backend syncing is
+recommended for self-hosting** so records are persisted in SQLite and stay
+available across devices.
 
-1. generate a strong API key (run once):
+1. generate a strong sync token (run once):
 
    ```bash
    openssl rand -hex 32
    ```
 
-2. paste the generated key into the root `.env` as `API_KEY=...` (replacing
-   the `change-me` placeholder from `.env.example`).
+2. paste it into the root `.env` as `API_KEY=...`, keeping `AUTH_TOKEN` set to
+   a different value (see `.env.example`; the backend rejects equal tokens or a
+   missing token).
 3. start the full stack with `docker compose up -d --build` (the Nginx frontend
    proxies `/api/*` to the backend inside the same origin).
-4. open the app → **Settings** → **Sync**. enter the same `API_KEY`, keep
-   **Server URL** at `/api` unless your deployment exposes the backend under a
-   different proxy path, then toggle **Sync with server** on.
-5. the initial cycle runs immediately: local records are pushed, server records
+4. open the app and sign in on the login screen with `AUTH_TOKEN` from `.env`
+   (`grep '^AUTH_TOKEN=' .env`). the token is verified by the backend and cached
+   on that device under `my_mood_auth_token`.
+5. open **Settings** → **Sync**, paste `API_KEY` from `.env`
+   (`grep '^API_KEY=' .env`) into **Sync API key**, keep **Server URL** at `/api`
+   unless your deployment exposes the backend under a different proxy path, then
+   toggle **Sync with server** on. sync sends its own `API_KEY`, not the login
+   token.
+6. the initial cycle runs immediately: local records are pushed, server records
    are pulled and merged, and the status/last-synced label updates. use **Sync
    now** to trigger a cycle manually.
-6. repeat steps 4–5 on each device with the same backend URL and `API_KEY`.
+7. repeat steps 4–6 on each device with the same backend URL, `AUTH_TOKEN` to
+   sign in, and `API_KEY` for sync.
 
-the API key, server URL, sync progress (the timestamp sync last pulled from the
-server) and last-synced time are stored only in that device's `localStorage`
-(`my_mood_sync_config` / `my_mood_sync_state`), never in synced settings or
-backup files. sync also runs automatically on app startup,
-when sync is enabled or its credentials change, when the browser comes back
-online, and 1 second after local data changes. it is not a periodic background
-job, so changes made while the app is closed sync on the next startup or manual
-cycle. turning sync off aborts any in-flight request and leaves local data,
-server data and sync progress untouched. deletes are kept as tombstones and
-conflicts resolve by newest `updatedAt` (see `docs/DATA.md` for the exact merge
-and sync-progress rules).
+the login token (`my_mood_auth_token`), server URL / sync settings including the
+sync `API_KEY` (`my_mood_sync_config`), sync progress (the timestamp sync last
+pulled from the server) and last-synced time (`my_mood_sync_state`) are stored
+only in that device's `localStorage`, never in synced settings or backup files.
+after the first online unlock the cached login token lets the app open offline.
+sync runs automatically on app startup after hydration while signed in, when you
+sign in with sync enabled, when sync is enabled or its server URL changes, when
+the browser comes back online, and 1 second after local data changes. it is not a
+periodic background job, so changes made while the app is closed sync on the next
+startup or manual cycle. turning sync off or signing out aborts any in-flight
+request and leaves local data, server data, sync config, and sync progress
+untouched; signing back in resumes sync when it is enabled. deletes are kept as
+tombstones and conflicts resolve by newest `updatedAt` (see `docs/DATA.md` for the
+exact merge and sync-progress rules).
 
 ## feedback
 
@@ -136,9 +156,9 @@ Angular CDK + service worker (PWA) · Go + Gin + GORM + SQLite.
   bars; entry log paginated 10 at a time with lazy loading.
 - **settings** — manage scale metrics (presets and custom ranges/icons/colors),
   check-ins, tag groups & tags; week-start day; optional device-local sync controls
-  (enable toggle, API key, server URL, status/last-synced, Sync now); human-readable
-  CSV export; full JSON backup export / import; Daylio CSV import (adds missing days
-  only); clear all data.
+  (enable toggle, server URL, status/last-synced, Sync now — a placeholder in the
+  frontend-only build); human-readable CSV export; full JSON backup export / import;
+  Daylio CSV import (adds missing days only); clear all data.
 - **app shell** — bottom navigation (resets scroll to top on every tap), initial
   full-page loader, top route progress bar, in-app toast notifications, PWA update banner,
   automatic light/dark theming and lowercase mobile-first design.

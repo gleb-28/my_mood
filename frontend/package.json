@@ -4,7 +4,9 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:frontend-only": "ng serve --configuration frontend-only",
     "build": "ng build",
+    "build:frontend-only": "ng build --configuration frontend-only && node scripts/patch-ngsw-shell.mjs",
     "postbuild": "node scripts/patch-ngsw-shell.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

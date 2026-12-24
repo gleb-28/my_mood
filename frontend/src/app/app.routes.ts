@@ -1,73 +1,43 @@
 import { Routes } from '@angular/router';
-import { historyPeriodRedirectGuard } from '@features/history/data/history-redirect.guard';
+import { authGuard, guestGuard } from '@core/guards/auth.guard';
 
 export const routes: Routes = [
   {
-    path: '',
-    redirectTo: 'log',
-    pathMatch: 'full',
-  },
-  {
-    path: 'log',
-    // Lazy load the component
-    loadComponent: () => import('@features/moods/log/log.component').then((m) => m.LogComponent),
-  },
-  {
-    path: 'history',
-    // History shell (range toggle + period nav); the subpages are lazy-loaded children.
+    path: 'login',
+    canActivate: [guestGuard],
     loadComponent: () =>
-      import('@features/history/history.component').then((m) => m.HistoryComponent),
+      import('@features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    // Authenticated shell is lazy too: none of the app chunks load before login.
+    loadComponent: () => import('./app-shell.component').then((m) => m.AppShellComponent),
     children: [
       {
-        path: 'week',
-        canActivate: [historyPeriodRedirectGuard('week')],
-        children: [],
-      },
-      {
-        path: 'week/:period',
-        loadComponent: () =>
-          import('@features/history/pages/period-view/period-view.component').then(
-            (m) => m.HistoryPeriodViewComponent,
-          ),
-      },
-      {
-        path: 'month',
-        canActivate: [historyPeriodRedirectGuard('month')],
-        children: [],
-      },
-      {
-        path: 'month/:period',
-        loadComponent: () =>
-          import('@features/history/pages/period-view/period-view.component').then(
-            (m) => m.HistoryPeriodViewComponent,
-          ),
-      },
-      {
-        path: 'year',
-        canActivate: [historyPeriodRedirectGuard('year')],
-        children: [],
-      },
-      {
-        path: 'year/:period',
-        loadComponent: () =>
-          import('@features/history/pages/year-view/year-view.component').then(
-            (m) => m.YearViewComponent,
-          ),
-      },
-      {
         path: '',
-        redirectTo: 'month',
+        redirectTo: 'log',
         pathMatch: 'full',
       },
+      {
+        path: 'log',
+        loadComponent: () =>
+          import('@features/moods/log/log.component').then((m) => m.LogComponent),
+      },
+      {
+        path: 'history',
+        loadChildren: () =>
+          import('@features/history/history.routes').then((m) => m.HISTORY_ROUTES),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('@features/settings/settings.component').then((m) => m.SettingsComponent),
+      },
+      {
+        path: '**',
+        redirectTo: 'log',
+      },
     ],
-  },
-  {
-    path: 'settings',
-    loadComponent: () =>
-      import('@features/settings/settings.component').then((m) => m.SettingsComponent),
-  },
-  {
-    path: '**',
-    redirectTo: 'log',
   },
 ];

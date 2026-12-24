@@ -1,9 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { AuthService } from '@core/services/auth.service';
 import { LocalStorageService } from '@core/services/local-storage.service';
 import { SyncTriggerService } from '@core/services/sync-trigger.service';
 import { SyncRepository } from '@core/data/sync.repository';
 import { SyncMeta } from '@core/data/sync.models';
+import { environment } from '../../../environments/environment';
 import { SyncPayload, parseSyncPayload } from '@core/data/sync.payload';
 import { MoodState } from '@features/moods/data/mood.state';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
@@ -105,6 +107,7 @@ function hasAnyRecords(payload: SyncPayload): boolean {
 @Injectable({ providedIn: 'root' })
 export class SyncService {
   private storage = inject(LocalStorageService);
+  private auth = inject(AuthService);
   private syncRepository = inject(SyncRepository);
   private syncTrigger = inject(SyncTriggerService);
   private document = inject(DOCUMENT);
@@ -137,8 +140,11 @@ export class SyncService {
   private destroyed = false;
   private syncTimer: ReturnType<typeof setTimeout> | undefined;
   private lastSeenChange = 0;
+  private lastAuthState = this.auth.isAuthenticated();
 
   constructor() {
+    if (!environment.syncEnabled) return;
+
     const config = this.loadConfig();
     const state = this.loadCursorState();
     this._config.set(config);
@@ -152,6 +158,24 @@ export class SyncService {
       if (version === this.lastSeenChange) return;
       this.lastSeenChange = version;
       this.scheduleSync();
+    });
+
+    // Signing out aborts any active cycle; signing back in resumes sync when enabled.
+    effect(() => {
+      const authenticated = this.auth.isAuthenticated();
+      if (authenticated === this.lastAuthState) return;
+      this.lastAuthState = authenticated;
+      this.invalidateActiveSync();
+      this.clearSyncTimer();
+      this._error.set(null);
+      if (!authenticated) {
+        if (this._config().enabled) this._status.set('idle');
+        return;
+      }
+      if (this._config().enabled) {
+        this._status.set('idle');
+        void this.syncNow();
+      }
     });
 
     const window = this.document.defaultView;
@@ -175,7 +199,7 @@ export class SyncService {
    * Changing the server URL resets the cursor so the new server is pulled in full.
    */
   updateConfig(patch: Partial<SyncConfig>): void {
-    if (this.destroyed) return;
+    if (!environment.syncEnabled || this.destroyed) return;
     const previous = this._config();
     const next = normalizeConfig({ ...previous, ...patch });
     if (isSameConfig(previous, next)) return;
@@ -212,7 +236,9 @@ export class SyncService {
 
   /** Immediately runs a pull-merge-push cycle (coalesced if one is active). */
   syncNow(): Promise<boolean> {
-    if (this.destroyed) return Promise.resolve(false);
+    if (!environment.syncEnabled || this.destroyed || !this.auth.isAuthenticated()) {
+      return Promise.resolve(false);
+    }
     const config = this._config();
     if (!config.enabled) return Promise.resolve(false);
     if (!config.apiKey) {
@@ -236,7 +262,7 @@ export class SyncService {
 
   /** Schedules a debounced sync after local data changes. No-op when disabled. */
   scheduleSync(delayMs = LOCAL_CHANGE_SYNC_DELAY_MS): void {
-    if (!this.canSync()) return;
+    if (!environment.syncEnabled || !this.canSync()) return;
     this.clearSyncTimer();
     this.syncTimer = setTimeout(() => {
       this.syncTimer = undefined;
@@ -246,7 +272,13 @@ export class SyncService {
 
   private canSync(): boolean {
     const config = this._config();
-    return !this.destroyed && config.enabled && config.apiKey.trim() !== '';
+    return (
+      environment.syncEnabled &&
+      !this.destroyed &&
+      this.auth.isAuthenticated() &&
+      config.enabled &&
+      config.apiKey.trim() !== ''
+    );
   }
 
   private async runSyncLoop(): Promise<boolean> {

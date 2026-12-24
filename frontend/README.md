@@ -1,12 +1,13 @@
 # my_mood frontend
 
 angular 21 progressive web app (PWA) for `my_mood`: a mobile-first, local-first
-mood tracker. all user data lives in the browser (IndexedDB), so the app works
-offline and without any backend. it is built to static files and served by
-Nginx, which reverse-proxies `/api/` requests to the optional Go backend in
-[`../backend/`](../backend/README.md). an optional `SyncService` can mirror
-records to `/api/sync` when enabled with a device-local API key; sync is off by
-default and configured from the Settings page.
+mood tracker. all user data lives in the browser (IndexedDB), so the app works offline after
+the first sign-in. it is built to static files and served by Nginx, which
+reverse-proxies `/api/` requests to the Go backend in
+[`../backend/`](../backend/README.md). the app login screen verifies the root
+`.env` `AUTH_TOKEN` through `/api/auth/verify` and caches it on the device; the
+optional `SyncService` uses a separate `API_KEY` configured in Settings to
+mirror records to `/api/sync` when enabled (sync is off by default).
 
 ## requirements
 
@@ -30,27 +31,58 @@ the dev server uses [`proxy.conf.json`](proxy.conf.json) to forward `/api`
 requests to `http://localhost:8080`. start the backend first if you need API
 endpoints while developing; see [`../backend/README.md`](../backend/README.md).
 
+## auth
+
+the app is locked behind a single token login gate:
+
+- the login screen (`features/auth/login`) sends the entered token to
+  `GET /api/auth/verify` with `Authorization: Bearer <token>`. the backend
+  compares it to the root `.env` `AUTH_TOKEN` (separate from sync `API_KEY`);
+  missing/wrong tokens return `401`.
+- on success the token is saved in device-local `localStorage` under
+  `my_mood_auth_token` (never bundled, synced, or backed up). route guards protect
+  all app pages and redirect unauthenticated visits to `/login`.
+- the authenticated shell (`app-shell.component.ts`) and every feature route are
+  lazy-loaded behind `authGuard`; the history routes are lazy-loaded too. before
+  login the client only loads the Angular/main/auth/login chunks, never the log,
+  history, settings, or sync chunks.
+- the cached token unlocks the app on later visits without contacting the backend,
+  so offline use works after the first successful sign-in. sign out from
+  **Settings → About** to clear the token; local data and sync settings stay.
+- to rotate the login token, update `AUTH_TOKEN` in the root `.env`, restart the
+  stack, then sign out and sign in again with the new token on each device.
+- the frontend-only build (`frontend-only` configuration) compiles with auth
+  disabled: there is no login gate, no sign-out control, and the app opens
+  directly on `/log`. it needs no backend or tokens.
+
 ## sync
 
 sync is optional and off by default. the PWA stays local-first and keeps all data
 in IndexedDB; when enabled it calls `GET /api/sync?since=<last-pulled-timestamp>`
-and `POST /api/sync` with `Authorization: Bearer <apiKey>` from the Settings page
-(**Settings → Sync**).
+and `POST /api/sync` with `Authorization: Bearer <sync API_KEY>` from the Settings
+page (**Settings → Sync**). the sync `API_KEY` is separate from the login
+`AUTH_TOKEN`; the backend rejects equal values.
 
-- **dev:** start the Go backend on `localhost:8080` (the dev server's
-  `proxy.conf.json` forwards `/api`), open <http://localhost:4200> → Settings →
-  Sync, enter the root `.env` `API_KEY`, keep **Server URL** `/api`, and enable the
-  toggle.
-- **production compose:** Nginx proxies same-origin `/api/` to the backend; use
-  the same `API_KEY` in Settings. frontend-only mode has no backend, so sync
-  cannot be used there (the app remains fully functional locally).
-- **storage:** the config (`enabled`, `apiKey`, `apiBaseUrl`) is saved per device
-  in `localStorage` under `my_mood_sync_config`; sync progress (the last-pulled
-  timestamp) and last-synced time live under `my_mood_sync_state`. neither is
-  synced or included in backups.
-- **when it runs:** after startup hydration, on enable/credential changes, on
-  browser `online`, 1 second after local data changes, and on **Sync now**; it is
-  not a periodic or closed-app background job. disabled sync is a no-op.
+- **dev:** copy `.env.example` to the root `.env` and set distinct `AUTH_TOKEN`
+  and `API_KEY` values (e.g. separate `openssl rand -hex 32` runs), start the Go
+  backend on `localhost:8080` (the dev server's `proxy.conf.json` forwards
+  `/api`), open <http://localhost:4200>, sign in with `AUTH_TOKEN`, then open
+  **Settings → Sync**, paste `API_KEY` into **Sync API key**, keep **Server URL**
+  `/api`, and enable the toggle.
+- **production compose:** Nginx proxies same-origin `/api/` to the backend; sign
+  in with `AUTH_TOKEN`, then configure **Sync API key** with `API_KEY` in Settings.
+- **frontend-only build:** sync settings are replaced by an unavailable
+  placeholder; sync is disabled at build time and no `.env` tokens are needed.
+- **storage:** the sync config (`enabled`, `apiKey`, `apiBaseUrl`) is saved per
+  device in `localStorage` under `my_mood_sync_config`; sync progress (the
+  last-pulled timestamp) and last-synced time live under `my_mood_sync_state`; the
+  login token lives under `my_mood_auth_token`. none of these are synced or
+  included in backups.
+- **when it runs:** after startup hydration once signed in, on sign-in, on enable,
+  API key or server URL changes, on browser `online`, 1 second after local data
+  changes, and on **Sync now**; it is not a periodic or closed-app background job.
+  disabled sync or a signed-out session is a no-op; signing out aborts an active
+  cycle and signing back in resumes sync when enabled.
 - **merge:** pull → last-write-wins merge → full raw snapshot push (including
   tombstones). see [`../docs/DATA.md`](../docs/DATA.md#frontend-sync-client) for
   sync progress, validation, tombstone, and error behavior and the root
@@ -61,7 +93,9 @@ and `POST /api/sync` with `Authorization: Bearer <apiKey>` from the Settings pag
 | command | purpose |
 | --- | --- |
 | `npm start` | angular dev server on `http://localhost:4200` with `/api` proxy |
-| `npm run build` | production build to `dist/my_mood/browser`; `postbuild` patches the service-worker shell config |
+| `npm run start:frontend-only` | dev server with the `frontend-only` configuration (auth disabled, sync placeholder) |
+| `npm run build` | full-stack production build to `dist/my_mood/browser`; `postbuild` patches the service-worker shell config |
+| `npm run build:frontend-only` | frontend-only build (auth disabled, sync placeholder) with the same service-worker patch |
 | `npm run watch` | development build in watch mode |
 | `npm run deploy` | runs [`../deploy/deploy.sh`](../deploy/deploy.sh) |
 
@@ -77,6 +111,7 @@ npx tsc --noEmit -p tsconfig.spec.json
 ```text
 frontend/
   src/                  # angular app source (standalone components, signals, scss)
+  src/environments/     # production vs frontend-only build flags (authEnabled, syncEnabled)
   public/               # PWA manifest and icons copied into the build
   scripts/              # postbuild service-worker shell patch script
   angular.json          # build/serve config, budgets, styles, PWA setup
@@ -92,7 +127,11 @@ frontend/
 - **`angular.json`** — production builds use `@angular/build:application` and
   enable the service worker (`ngsw-config.json`, skipped in development builds),
   include the `@fontsource/lato` styles and `src/styles/styles.scss`, and enforce
-  initial bundle/style budgets. serve uses `proxy.conf.json`.
+  initial bundle/style budgets. the `frontend-only` configuration replaces
+  `src/environments/environment.ts` with `environment.frontend-only.ts`
+  (`authEnabled: false`, `syncEnabled: false`). serve also exposes a
+  `frontend-only` configuration using that build target, and uses
+  `proxy.conf.json`.
 - **`proxy.conf.json`** — development-only proxy mapping `/api` to the local Go
   backend at `http://localhost:8080`.
 - **`nginx.conf`** — production server template:
@@ -109,7 +148,9 @@ frontend/
   eager/lazy chunk caching. the postbuild script moves entry chunks referenced
   by `index.html` (main, styles, modulepreloaded shared chunks) into the
   prefetched `app-shell` group so offline loading works after the first visit;
-  lazy route chunks stay in `app-chunks` and download on navigation.
+  lazy route chunks stay in the lazy `app-chunks` group with `updateMode: lazy`
+  and download only on navigation, so the client does not fetch app feature
+  chunks before login.
 
 ## docker
 
@@ -121,13 +162,14 @@ docker run --rm -p 8080:80 my_mood-frontend
 curl http://localhost:8080/healthz
 ```
 
-the multi-stage [`Dockerfile`](Dockerfile) runs `npm ci`, builds the production
-bundle to `/app/dist/my_mood/browser`, then copies it into `nginx:alpine` with
-`nginx.conf` as an nginx config template. `BACKEND_PORT` defaults to `8080` and
-can be overridden at runtime (`docker run -e BACKEND_PORT=...`) to match the
-backend upstream port. to run the frontend together with the backend and SQLite
-volume, use the root compose setup described in
-[`../deploy/README.md`](../deploy/README.md).
+the multi-stage [`Dockerfile`](Dockerfile) runs `npm ci`, builds the bundle
+selected by build arg `BUILD_CONFIGURATION` (`production` by default or
+`frontend-only`) to `/app/dist/my_mood/browser`, then copies it into
+`nginx:alpine` with `nginx.conf` as an nginx config template. `BACKEND_PORT`
+defaults to `8080` and can be overridden at runtime (`docker run -e
+BACKEND_PORT=...`) to match the backend upstream port. to run the frontend
+together with the backend and SQLite volume, use the root compose setup described
+in [`../deploy/README.md`](../deploy/README.md).
 
 to run only the frontend container without a backend:
 
@@ -139,8 +181,9 @@ curl http://localhost:8877/healthz   # ok
 
 Nginx resolves `backend` at request time, so the container starts and serves the
 PWA even when no backend is running; `/healthz` stays available and `/api/*`
-returns `502` until a backend exists. the frontend-only compose file needs no
-`API_KEY` and uses `FRONTEND_PORT` from the root `.env` if present.
+returns `502` until a backend exists. the frontend-only compose file passes
+`BUILD_CONFIGURATION=frontend-only`, which disables auth and shows the sync
+placeholder, so the app works locally without any backend or `.env` tokens.
 
 ## docs
 

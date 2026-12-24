@@ -8,10 +8,13 @@ review your history through a calendar, counts and charts.
 all user data lives on the device in **IndexedDB**; the app works without any
 server. data can be exported/imported as a full JSON backup, all entries can be
 exported as a human-readable CSV, and Daylio CSV exports can be merged in. the
-Go backend in [`../backend/`](../backend/README.md) exposes `/api/health` and a
-token-protected `/api/sync` API backed by SQLite; the Angular client stays
-local-first and runs an optional background sync client when enabled with a
-device-local API key.
+Go backend in [`../backend/`](../backend/README.md) exposes `/api/health`,
+`/api/auth/verify` (protected by `AUTH_TOKEN`) and `/api/sync` (protected by a
+separate `API_KEY`) APIs backed by SQLite; the Angular client stays local-first,
+unlocks behind a single-token login verified by the backend and cached on the
+device, and runs an optional background sync client with the configured sync
+`API_KEY` when enabled. **backend syncing is recommended for self-hosting** so
+records are backed up in SQLite and shared across devices.
 
 > **design note:** all UI copy is rendered **lowercase** by design. the global
 > stylesheet (`src/styles/styles.scss`) sets `text-transform: lowercase` on
@@ -49,25 +52,32 @@ docker-compose.frontend.yaml # frontend-only compose file (no backend)
 - `main.ts` bootstraps the standalone `App` component with `appConfig`.
 - `app.config.ts` wires the router (`withViewTransitions()`), the service worker
   (enabled in production, `registerWhenStable:30000`) and global error listeners.
-- `App` (`app.ts`) injects `AppLoadingService` and `PwaUpdateService` and calls
-  `appLoading.initialize()` / `pwaUpdate.init()` at startup.
-- `AppLoadingService` (`core/services/app-loading.service.ts`) loads every feature state
-  from IndexedDB in parallel so the whole app hydrates once, owns app-level loading
-  state (the initial full-page loader, shown for at least 300 ms, and the top route
-  progress bar, shown for at least 350 ms, muted while the initial loader is active),
-  and kicks off a background `SyncService.syncNow()` after local hydration (a no-op
-  when sync is disabled).
-- `app.html` renders the route progress bar, the scrollable `<router-outlet>` content
-  area, the bottom navigation bar, the initial page-loader overlay (`app-page-loader`) and
-  the PWA update banner.
+- `App` (`app.ts`) is a minimal root: its `app.html` renders only the
+  `<router-outlet>` and the PWA update banner. `pwaUpdate.init()` runs at startup.
+- the login page (`features/auth/login`) is a full-screen route outside the app
+  shell and uses `favicon.ico` as its logo. no bottom nav is rendered there because
+  the authenticated shell has not been loaded.
+- `AppShellComponent` (`app-shell.component.ts`) is the authenticated shell,
+  lazy-loaded behind `authGuard`. `app-shell.component.html` renders the top route
+  progress bar, the scrollable `.content-area` with `<router-outlet>`, the bottom
+  navigation bar and the initial page-loader overlay. its `ngOnInit()` calls
+  `AppLoadingService.initialize()`.
+- `AppLoadingService` (`core/services/app-loading.service.ts`) loads every feature
+  state from IndexedDB in parallel so the whole app hydrates once, owns app-level
+  loading state (the initial full-page loader, shown for at least 300 ms, and the
+  top route progress bar, shown for at least 350 ms, muted while the initial loader
+  is active), and kicks off a background `SyncService.syncNow()` after local
+  hydration (a no-op when sync is disabled, signed out, or missing its API key).
 
 ### routes (`app.routes.ts`)
 
 | path           | component                     | purpose                                                        |
 | -------------- | ----------------------------- | -------------------------------------------------------------- |
-| `''`           | → redirect                    | redirects to `log`                                             |
-| `log`          | `LogComponent`                | log / edit **today's** mood                                    |
-| `history`      | `HistoryComponent`            | history shell (range toggle + period nav) with lazy children   |
+| `login`        | `LoginComponent`              | token login gate (`guestGuard`; verifies `AUTH_TOKEN` via `/api/auth/verify`) |
+| `''`           | `AppShellComponent`           | authenticated shell (`authGuard`); children below                |
+| `''` (child)   | → redirect                    | redirects to `log`                                             |
+| `log`          | `LogComponent`                | log / edit **today's** mood (lazy child of guarded shell)       |
+| `history`      | lazy `HISTORY_ROUTES`         | lazy history route group + shell (`history.component.ts`)       |
 | `history/week` | redirect guard                | redirects to the current week (`/history/week/YYYY-MM-DD`)     |
 | `history/week/:period` | `HistoryPeriodViewComponent` | week subpage (lazy)                                  |
 | `history/month` | redirect guard               | redirects to the current month (`/history/month/YYYY-MM`)      |
@@ -77,23 +87,40 @@ docker-compose.frontend.yaml # frontend-only compose file (no backend)
 | `settings`     | `SettingsComponent`           | manage metrics, check-ins, tags, app settings, export/import   |
 | `**`           | → redirect                    | fallback to `log`                                              |
 
-all pages are lazily loaded; the bottom nav (`shared/ui/bottom-nav`) links between
-them and resets the `.content-area` scroll position to the top on every tap.
+the shell is gated by `authGuard` (`core/guards/auth.guard.ts`), which redirects
+unauthenticated visits to `/login` with a `returnUrl`; `guestGuard` keeps
+authenticated users away from `/login`. the shell, every feature page, and the
+history route group (`features/history/history.routes.ts`) are lazy-loaded, so the
+client only fetches Angular/main/auth/login chunks before login and never downloads
+log/history/settings/sync chunks until authenticated navigation. the bottom nav
+(`shared/ui/bottom-nav`) links between pages and resets the `.content-area` scroll
+position to the top on every tap.
+
+in the frontend-only build (`environment.frontend-only.ts`), `authEnabled` is
+`false`: there is no login gate or sign-out control, guards allow the shell through
+immediately, and `/login` redirects to `/log`. `syncEnabled` is also `false`, so
+`SyncService` is a no-op and Settings shows an unavailable placeholder instead of
+sync controls.
 
 ## frontend directory structure
 
 ```text
 src/app/
+├── app.ts / app.html           # minimal root shell: router-outlet + PWA update banner
+├── app-shell.component.*       # lazy authenticated shell: nav, content area, loader/progress
 ├── core/                       # cross-cutting infrastructure (no feature UI)
 │   ├── data/
 │   │   ├── idb.ts              # THE single IndexedDB connection + schema
 │   │   ├── sync.models.ts      # shared SyncMeta + stamp/normalize helpers
 │   │   ├── sync.payload.ts     # /api/sync payload type + validation
 │   │   └── sync.repository.ts  # cross-store snapshot/LWW merge + soft clear/replace
+│   ├── guards/
+│   │   └── auth.guard.ts       # authGuard for app routes + guestGuard for /login
 │   ├── helpers/
 │   │   └── random-uuid.polyfill.ts  # lazy crypto.randomUUID() polyfill for plain HTTP
 │   └── services/
 │       ├── app-loading.service.ts     # startup hydration + page loader / route progress
+│       ├── auth.service.ts            # AUTH_TOKEN login, /api/auth/verify, cached token
 │       ├── local-storage.service.ts   # typed JSON wrapper around localStorage
 │       ├── notification.service.ts    # transient toasts (lightweight DOM toasts)
 │       ├── pwa-update.service.ts      # service-worker update prompts
@@ -101,6 +128,7 @@ src/app/
 │       └── sync.service.ts            # optional /api/sync pull/merge/push client
 │
 ├── features/                   # one folder per feature; each owns its data layer AND its UI
+│   ├── auth/                    # login screen (AUTH_TOKEN entry, favicon logo) for the app gate
 │   ├── moods/                   # mood entries (the core records)
 │   │   ├── data/                # models, repository, state, MoodEntryForm
 │   │   ├── log/                 # "log today" page (LogComponent)
@@ -120,6 +148,7 @@ src/app/
 │   │   ├── manage-tags/         # settings UI for tags
 │   │   └── tag-group-stats/     # tag usage stats (+ tag-stats-card)
 │   ├── history/                 # history PAGE + page-level derivation
+│   │   ├── history.routes.ts    # lazy history route group + child routes
 │   │   ├── components/          # reusable history blocks (mood-calendar, mood-heatmap, …)
 │   │   ├── pages/               # lazy period-view (week / month) + year-view
 │   │   ├── pipes/               # historyRange pipe
@@ -145,6 +174,10 @@ src/app/
     ├── pipes/                  # logged-at pipe
     └── services/               # dialog.service.ts (confirm prompt service)
 ```
+
+`src/environments/environment.ts` and `src/environments/environment.frontend-only.ts`
+define build-time `authEnabled` and `syncEnabled` flags; Angular's `frontend-only`
+configuration swaps the file during build.
 
 ### path aliases (short imports)
 
@@ -323,9 +356,15 @@ see [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 - `ManageTagsComponent` — manage tag groups (label/color/order) and tags inside them.
 - **general** — week start day (Sunday/Monday), persisted as a singleton document.
 - **sync** — device-local sync controls backed by `SyncService`: enable/disable toggle
-  (requires an API key), password API key field, server API base URL (default `/api`),
-  status/error with last-synced time, and a `sync now` button while enabled. config is
-  saved in `localStorage` on blur/toggle, never in synced settings or backups.
+  (requires a sync API key), password **Sync API key** field (the root `.env`
+  `API_KEY`, separate from the login `AUTH_TOKEN`), server API base URL (default
+  `/api`), status/error with last-synced time, and a `sync now` button while enabled.
+  config `{ enabled, apiKey, apiBaseUrl }` is saved in `localStorage` on blur/toggle,
+  never in synced settings or backups. in the frontend-only build this section is
+  replaced by an unavailable placeholder.
+- **sign out** — in the About section of the full-stack build; clears the
+  device-local auth token, aborts any in-flight sync, and returns to `/login`, keeping
+  local data and sync config. hidden in the frontend-only build.
 - **export data** — human-readable **CSV export** of all mood entries: `BackupService.
   exportCsvToFile()` builds the file via `features/settings/data/export-csv.ts`
   (`buildEntriesCsv`) and downloads `my_mood-entries-YYYY-MM-DD.csv`. one row per entry
@@ -366,11 +405,14 @@ backend/
   ([`github.com/glebarez/sqlite`](https://github.com/glebarez/sqlite), no CGO). it reads
   the root `.env` (searching upward from the working directory) and lets existing
   environment variables win. `BACKEND_PORT` defaults to `8080`, `DB_PATH` to
-  `./data/my_mood.db`, `GIN_MODE` to `debug`; `API_KEY` is required.
+  `./data/my_mood.db`, `GIN_MODE` to `debug`; `AUTH_TOKEN` and `API_KEY` are both
+  required and must be different (the server refuses to start otherwise).
 - **routes** — `GET /api/health` is always open and returns `{"status":"ok"}`.
-  `GET /api/sync?since=<ms>` and `POST /api/sync` require
-  `Authorization: Bearer <API_KEY>` (constant-time compare; missing or wrong tokens
-  return `401` with `WWW-Authenticate: Bearer`).
+  `GET /api/auth/verify` requires `Authorization: Bearer <AUTH_TOKEN>` and backs
+  the frontend login screen; `GET /api/sync?since=<ms>` and `POST /api/sync`
+  require `Authorization: Bearer <API_KEY>`. both use constant-time comparison;
+  missing or wrong tokens return `401` with `WWW-Authenticate: Bearer`. `/api/auth/verify`
+  returns `{"status":"ok"}`.
 - **push (`POST /api/sync`)** — accepts a grouped JSON payload (`moods`, `scaleMetrics`,
   `checkIns`, `tags`, `tagGroups`, `appSettings`), at most 10 MiB and one strict JSON
   document. every record needs a non-empty `id` and `updatedAt > 0`; optional
@@ -390,41 +432,60 @@ backend/
 - **shutdown** — `SIGINT`/`SIGTERM` triggers a graceful HTTP shutdown with a 10-second
   timeout, then closes the database.
 
-the Angular client drives this API through `SyncService` (`core/services/sync.service.ts`)
-using native `fetch` with `AbortController` and `cache: 'no-store'`. a
-pull/LWW-merge/push cycle runs when sync is enabled:
+the Angular app authenticates with `AuthService` (`core/services/auth.service.ts`):
+the login screen sends the entered `.env` `AUTH_TOKEN` to `GET /api/auth/verify`;
+on success it caches the raw token under device-local `my_mood_auth_token` and
+guards app routes (`authGuard`) until signed out. no token is bundled into the
+frontend. the cached token unlocks the app offline after the first successful
+sign-in; sign out in **Settings → About** (full-stack build only) clears it and
+aborts any in-flight sync.
 
-- on startup after initial IndexedDB hydration (`AppLoadingService`);
-- when sync is enabled or its API key / server base URL changes;
+`SyncService` (`core/services/sync.service.ts`) uses its own device-local
+`API_KEY` config (separate from the login `AUTH_TOKEN`) and drives this API with
+native `fetch`, `AbortController`, and `cache: 'no-store'`. a pull/LWW-merge/push
+cycle runs when sync is enabled and the user is signed in:
+
+- on startup after initial IndexedDB hydration (`AppLoadingService.syncNow()`);
+- when sync is enabled, or its sync API key / server base URL changes (`updateConfig()`);
+- when a signed-in session becomes available (login) and sync is enabled;
 - on the browser `online` event;
 - 1 second after any local repository mutation (`SyncTriggerService.notify()` after
   commits — mood/metric/check-in/tag/settings writes, imports, backup restore, clear-all);
 - on the Settings **Sync now** button (`syncNow()`).
 
-writes while sync is disabled stay local and are pushed on the next enable/startup cycle.
-calls during an active cycle set `syncAgain`, so the loop runs another pass instead of
-dropping the change. there is no periodic/focus/background trigger when the app is
-closed. the device-local config (`enabled`, `apiKey`, `apiBaseUrl`, persisted under
-`my_mood_sync_config`) and pull cursor/last-synced time (`my_mood_sync_state`) live in
+writes while sync is disabled stay local and are pushed on the next enable/startup
+cycle. calls during an active cycle set `syncAgain`, so the loop runs another pass
+instead of dropping the change. there is no periodic/focus/background trigger when
+the app is closed. the device-local config (`enabled`, `apiKey`, `apiBaseUrl`
+persisted under `my_mood_sync_config`), pull cursor/last-synced time
+(`my_mood_sync_state`), and login token (`my_mood_auth_token`) live in
 `localStorage`, never in synced `AppSettings` or backups. the Settings Sync section
-provides the enable toggle (requires an API key), password key field, server base URL
-(default `/api`), status/error + last-synced display, and Sync now button. disabling
-sync aborts an in-flight request and leaves local data, server data and cursor untouched;
-no tombstones are pruned yet. each push sends a full raw snapshot of all six stores
-(including tombstones), and the snapshot defensively repairs missing/invalid metadata
-before sending. see [`DATA.md`](./DATA.md) for the merge and cursor rules.
+provides the enable toggle (requires an API key), password **Sync API key** field,
+server base URL (default `/api`), status/error + last-synced display, and Sync now
+button; frontend-only builds show a placeholder instead. disabling sync or signing
+out aborts an in-flight request and leaves local data, server data, sync config, and
+cursor untouched; signing back in resumes sync when enabled. no tombstones are
+pruned yet. each push sends a full raw snapshot of all six stores (including
+tombstones), and the snapshot defensively repairs missing/invalid metadata before
+sending. see [`DATA.md`](./DATA.md) for the merge and cursor rules. **backend syncing
+is recommended for self-hosting** so records are persisted in SQLite and available
+across devices.
 
 ## build & deployment
 
 - **angular build** (`frontend/angular.json`) — production builds use the
   `@angular/build:application` builder, enable the service worker
   (`ngsw-config.json`), include `@fontsource/lato` styles and
-  `src/styles/styles.scss`, and enforce initial bundle/style budgets. output goes to
-  `frontend/dist/my_mood/browser`. `npm run build` also runs
-  `node scripts/patch-ngsw-shell.mjs` (`postbuild`), which moves the entry chunks
-  referenced by `index.html` (main, styles, modulepreloaded shared chunks) from the lazy
-  `app-chunks` group into the prefetched `app-shell` group so offline loading works after
-  the first visit. development builds skip the service worker manifest.
+  `src/styles/styles.scss`, and enforce initial bundle/style budgets. the
+  `frontend-only` configuration replaces `src/environments/environment.ts` with
+  `environment.frontend-only.ts` (`authEnabled: false`, `syncEnabled: false`) via
+  `fileReplacements`. `npm run build` and `npm run build:frontend-only` also run
+  `node scripts/patch-ngsw-shell.mjs`, which moves the entry chunks referenced by
+  `index.html` (main, styles, modulepreloaded shared chunks) from the lazy
+  `app-chunks` group into the prefetched `app-shell` group so offline loading works
+  after the first visit. `app-chunks` uses `updateMode: lazy` so route/feature chunks
+  are never prefetched before login or by a background service-worker update.
+  development builds skip the service worker manifest.
 - **nginx** (`frontend/nginx.conf`) — production template with `try_files` SPA fallback
   to `index.html`; `location = /healthz` returns `200 ok` directly from Nginx (no backend
   needed); `/api/` is proxied to `backend:${BACKEND_PORT}` where `${BACKEND_PORT}` is
@@ -433,9 +494,10 @@ before sending. see [`DATA.md`](./DATA.md) for the merge and cursor rules.
   standalone and `/api/*` returns `502` until a backend exists. hashed assets get
   `Cache-Control: public, immutable` for one year; `index.html` and `ngsw.json` get
   `no-cache, no-store, must-revalidate`.
-- **docker images** — `frontend/Dockerfile` runs `npm ci` and the production build on
-  `node:20-alpine`, then copies output into `nginx:alpine` as a config template with
-  `BACKEND_PORT=8080`. `backend/Dockerfile` builds a static binary
+- **docker images** — `frontend/Dockerfile` runs `npm ci` and the build selected by
+  build arg `BUILD_CONFIGURATION` (`production` by default, `frontend-only` for the
+  local-only build) on `node:20-alpine`, then copies output into `nginx:alpine` as a
+  config template with `BACKEND_PORT=8080`. `backend/Dockerfile` builds a static binary
   (`CGO_ENABLED=0`, `-trimpath -ldflags="-s -w"`) on `golang:1.27-alpine` and runs it on
   `alpine:3.22` with `ca-certificates`, `tzdata`, `/app/data` and port `8080`.
 - **compose** — root `.env` (copy from `.env.example`) configures both files.
@@ -443,15 +505,17 @@ before sending. see [`DATA.md`](./DATA.md) for the merge and cursor rules.
   `BACKEND_DATA_DIR` (default `./backend/data`) mounted at `/app/data`; backend
   healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes
   `FRONTEND_PORT` (default `8877`) and healthchecks its own `/healthz`.
-  `docker-compose.frontend.yaml` runs only the frontend (no `API_KEY` needed, app usable
-  offline/local-first; `/healthz` stays healthy, `/api/*` returns `502`).
+  `docker-compose.frontend.yaml` runs only the frontend built with
+  `BUILD_CONFIGURATION=frontend-only`: auth is disabled, sync controls show a
+  placeholder, no `.env` tokens are needed, `/healthz` stays healthy, and `/api/*`
+  returns `502`.
 - **deploy** — [`../deploy/deploy.sh`](../deploy/deploy.sh) syncs the repo to a VPS over
   SSH, preserves remote `.env`/SQLite data, and runs Compose with
   `docker-compose.yaml` or, when `FRONTEND_ONLY=true` in `deploy/deploy.env`,
   `docker-compose.frontend.yaml`. see [`../deploy/README.md`](../deploy/README.md).
 - **CI** (`.github/workflows/ci.yml`) — backend job runs `go vet ./...`,
-  `go test ./...`, `go build ./cmd/api`; frontend job runs `npm ci` and
-  `npm run build` on Node 20.
+  `go test ./...`, `go build ./cmd/api`; frontend job runs `npm ci`,
+  `npm run build` and `npm run build:frontend-only` on Node 20.
 
 ## shared building blocks
 
@@ -481,11 +545,11 @@ before sending. see [`DATA.md`](./DATA.md) for the merge and cursor rules.
 | `HistoryRangePipe` | `features/history/pipes` | `historyRange` pipe: renders the range noun (`week` / `month` / `year`) in templates. |
 | `LoadOnViewportDirective` | `shared/directives` | `[appLoadOnViewport]` emits `(loadOnViewport)` when the host scrolls into view; re-arms after each emit so it keeps paging. Used by History log lazy loading. |
 | `SpinnerComponent` | `shared/ui/spinner` | dumb loading spinner (`size` `sm`/`md`/`lg`), renders the global `.g-spinner` Material icon. |
-| `PageLoaderComponent` | `shared/ui/page-loader` | initial full-page loading animation shown by `App` while `AppLoadingService` hydrates data; min 300 ms. |
-| `AppLoadingService` | `core/services/app-loading.service.ts` | root loading state: triggers all state loads on startup, kicks off a background `SyncService.syncNow()` after hydration, controls the full-page loader and the route progress bar (min 350 ms, muted during initial load), and cleans up timers on destroy. |
+| `PageLoaderComponent` | `shared/ui/page-loader` | initial full-page loading animation shown by `AppShellComponent` while `AppLoadingService` hydrates data; min 300 ms. |
+| `AppLoadingService` | `core/services/app-loading.service.ts` | root loading state: triggered by the authenticated shell, loads all state, kicks off a background `SyncService.syncNow()` after hydration, controls the full-page loader and the route progress bar (min 350 ms, muted during initial load), and cleans up timers on destroy. |
 | `LoggedAtPipe`                | `shared/pipes`                   | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                              |
 | Date helpers                  | `shared/helpers/date.helpers.ts` | `startOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`, `isFutureDate`, `formatRelativeDay`, `formatFullDate`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components. |
-| `LocalStorageService`         | `core/services`                  | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels).                                                                                                 |
+| `LocalStorageService`         | `core/services`                  | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels), login token, and device-local sync config/state.                                                                                                 |
 | `NotificationService`         | `core/services`                  | transient toasts (`success/error/info`) rendered as lightweight DOM toasts; states call it on add/update/delete.                                                                                                      |
 | `PwaUpdateService`            | `core/services`                  | checks the SW for updates every 2 min, prompts to reload on `VERSION_READY`.                                                                                                                                    |
 

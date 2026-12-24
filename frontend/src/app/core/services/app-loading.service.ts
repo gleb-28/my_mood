@@ -36,10 +36,9 @@ export class AppLoadingService {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
-  readonly showPageLoader = signal(true);
+  readonly showPageLoader = signal(false);
   readonly routeLoading = signal(false);
 
-  private initialized = false;
   /** True until the initial page loader finishes; route progress is muted then. */
   private initialPhaseActive = true;
   private initialShownAt = 0;
@@ -67,10 +66,8 @@ export class AppLoadingService {
     });
   }
 
-  /** Starts loading persisted data and hides the initial loader once ready. */
+  /** Loads persisted data (again after each sign-in) and hides the loader once ready. */
   initialize(): void {
-    if (this.initialized) return;
-    this.initialized = true;
     this.initialShownAt = performance.now();
     this.showPageLoader.set(true);
 
