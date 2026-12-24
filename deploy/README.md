@@ -31,15 +31,14 @@ Fill in `deploy/deploy.env`:
 
 Docker Compose reads the root `.env` file on the server (see
 [`.env.example`](../.env.example)). The deploy script requires a local root
-`.env` and an existing `$VPS_PATH/.env` on the server before it syncs or builds
-anything. The local `.env` is not synced; create the server file separately
-(for example `cp .env.example .env` in `$VPS_PATH`).
+`.env`, then syncs it to `$VPS_PATH/.env` so the server uses the same
+`AUTH_TOKEN`, `API_KEY`, and other settings as your local checkout.
 
 To customize host port, API tokens, SQLite path, data directory, or Gin mode on
 the server, create or edit `$VPS_PATH/.env` before deploying. `AUTH_TOKEN` (app
 login, `/api/auth/verify`) and `API_KEY` (`/api/sync`) are both required, must be
 different, and must be changed from the example placeholders for any existing
-server `.env` (for example generate each with `openssl rand -hex 32`).
+server `.env` (for example generate each with `openssl rand -hex 16`).
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -66,12 +65,11 @@ The script:
 1. Validates `deploy/deploy.env`, required project files, `ssh`/`rsync`, SSH
    access, and Docker Compose on the VPS.
 2. Creates `VPS_PATH` if needed.
-3. Syncs the repository with `rsync --delete`, excluding `.git`, `.env`,
+3. Syncs the repository with `rsync --delete`, excluding `.git`,
    `deploy/deploy.env`, `node_modules`, `frontend/dist`, `frontend/.angular`,
    `backend/data`, `backend/bin`, and `docs`. Remote `backend/data` is preserved.
-4. Requires a local root `.env` and a server `$VPS_PATH/.env` before syncing
-   any files; deployment fails with instructions if either is missing. For
-   full-stack deploys it also verifies that `AUTH_TOKEN` and `API_KEY` are set,
+4. Requires a local root `.env` and copies it to `$VPS_PATH/.env` on the server.
+   For full-stack deploys it verifies that `AUTH_TOKEN` and `API_KEY` are set,
    non-empty, and different.
 5. Runs `docker compose -f <compose file> down`, `build --no-cache`, and
    `up -d --remove-orphans` using `docker-compose.yaml`, or

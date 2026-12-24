@@ -54,8 +54,8 @@ from the repository root and generate two strong, different tokens:
 
 ```bash
 cp .env.example .env
-openssl rand -hex 32   # paste into .env as AUTH_TOKEN=... (app login)
-openssl rand -hex 32   # paste into .env as API_KEY=... (sync; must differ)
+openssl rand -hex 16   # paste into .env as AUTH_TOKEN=... (app login)
+openssl rand -hex 16   # paste into .env as API_KEY=... (sync; must differ)
 ```
 
 `config.Load()` searches upward from the backend working directory for the

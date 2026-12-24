@@ -64,7 +64,7 @@ page (**Settings → Sync**). the sync `API_KEY` is separate from the login
 `AUTH_TOKEN`; the backend rejects equal values.
 
 - **dev:** copy `.env.example` to the root `.env` and set distinct `AUTH_TOKEN`
-  and `API_KEY` values (e.g. separate `openssl rand -hex 32` runs), start the Go
+  and `API_KEY` values (e.g. separate `openssl rand -hex 16` runs), start the Go
   backend on `localhost:8080` (the dev server's `proxy.conf.json` forwards
   `/api`), open <http://localhost:4200>, sign in with `AUTH_TOKEN`, then open
   **Settings → Sync**, paste `API_KEY` into **Sync API key**, keep **Server URL**

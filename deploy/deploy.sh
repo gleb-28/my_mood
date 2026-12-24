@@ -74,19 +74,12 @@ if ! ssh "$SSH_TARGET" "mkdir -p $(printf '%q' "$VPS_PATH")"; then
    install -d -o $VPS_USER -g $VPS_USER $(printf '%q' "$VPS_PATH")"
 fi
 
-# Fail early before syncing anything if the server has no runtime .env.
-if ! ssh "$SSH_TARGET" "test -f $(printf '%q' "$VPS_PATH/.env")"; then
-    die "Server .env not found at $VPS_PATH/.env.
-   Create it on the VPS (copy .env.example to .env) and set strong, different AUTH_TOKEN and API_KEY values."
-fi
-
 # ===== Sync files =====
 # Excluded files are also protected from --delete.
 rsync -avz --delete \
   --exclude '.git' \
   --exclude '.idea/' \
   --exclude '.vscode/' \
-  --exclude '.env' \
   --exclude 'deploy/deploy.env' \
   --exclude 'node_modules' \
   --exclude 'frontend/node_modules' \
@@ -120,8 +113,8 @@ fi
 [ -f .env.example ] || fail ".env.example not found on server: $VPS_PATH/.env.example"
 
 # Check the server runtime env file before building.
-[ -f .env ] || fail "Server .env not found: $VPS_PATH/.env"
-echo "✓ Using existing server .env: $VPS_PATH/.env"
+[ -f .env ] || fail "Server .env not found after sync: $VPS_PATH/.env"
+echo "✓ Synced local .env to $VPS_PATH/.env"
 
 if [ "$FRONTEND_ONLY" != "true" ]; then
   env_value() {
@@ -144,7 +137,7 @@ if [ "$FRONTEND_ONLY" != "true" ]; then
   fi
   if [ "$AUTH_TOKEN_VALUE" = "change-me-auth" ] || [ "$API_KEY_VALUE" = "change-me-sync" ]; then
     echo "⚠️  $VPS_PATH/.env still contains example tokens."
-    echo "   Generate strong values with: openssl rand -hex 32"
+    echo "   Generate strong values with: openssl rand -hex 16"
   fi
 
   echo "✓ Server .env has AUTH_TOKEN and API_KEY."

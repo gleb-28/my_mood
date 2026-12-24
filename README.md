@@ -32,8 +32,8 @@ requires Docker with the Compose plugin. from the repository root:
 git clone https://github.com/gleb-28/my_mood.git
 cd my_mood
 cp .env.example .env
-openssl rand -hex 32   # generate AUTH_TOKEN, paste into .env as AUTH_TOKEN
-openssl rand -hex 32   # generate API_KEY, paste into .env as API_KEY (must differ)
+openssl rand -hex 16   # generate AUTH_TOKEN, paste into .env as AUTH_TOKEN
+openssl rand -hex 16   # generate API_KEY, paste into .env as API_KEY (must differ)
 docker compose up -d --build
 ```
 
@@ -72,7 +72,7 @@ available across devices.
 1. generate a strong sync token (run once):
 
    ```bash
-   openssl rand -hex 32
+   openssl rand -hex 16
    ```
 
 2. paste it into the root `.env` as `API_KEY=...`, keeping `AUTH_TOKEN` set to
