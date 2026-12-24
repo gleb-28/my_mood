@@ -6,7 +6,7 @@ offline and without any backend. it is built to static files and served by
 Nginx, which reverse-proxies `/api/` requests to the optional Go backend in
 [`../backend/`](../backend/README.md). an optional `SyncService` can mirror
 records to `/api/sync` when enabled with a device-local API key; sync is off by
-default and the settings UI controls are still pending.
+default and configured from the Settings page.
 
 ## requirements
 

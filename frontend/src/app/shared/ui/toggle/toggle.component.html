@@ -1,4 +1,9 @@
 <label class="g-switch">
-  <input type="checkbox" [checked]="checked()" (change)="onChange($event)" />
+  <input
+    type="checkbox"
+    [checked]="checked()"
+    [disabled]="disabled()"
+    (change)="onChange($event)"
+  />
   <span class="g-switch-slider"></span>
 </label>

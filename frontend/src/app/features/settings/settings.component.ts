@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MoodState } from '@features/moods/data/mood.state';
 import { ManageScaleMetricsComponent } from '@features/scale-metrics/manage-scale-metrics/manage-scale-metrics.component';
 import { ManageCheckInsComponent } from '@features/check-ins/manage-check-ins/manage-check-ins.component';
@@ -7,10 +7,12 @@ import { ManageTagsComponent } from '@features/tags/manage-tags/manage-tags.comp
 import { DialogService } from '@shared/services/dialog.service';
 import { NotificationService } from '@core/services/notification.service';
 import { BackupService } from './data/backup.service';
+import { DEFAULT_SYNC_CONFIG, SyncService } from '@core/services/sync.service';
 import {
   SegmentedToggleComponent,
   SegmentedToggleOption,
 } from '@shared/ui/segmented-toggle/segmented-toggle.component';
+import { ToggleComponent } from '@shared/ui/toggle/toggle.component';
 
 @Component({
   selector: 'app-settings',
@@ -20,6 +22,7 @@ import {
     ManageCheckInsComponent,
     ManageTagsComponent,
     SegmentedToggleComponent,
+    ToggleComponent,
   ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
@@ -28,6 +31,7 @@ export class SettingsComponent {
   private moodState = inject(MoodState);
   private backupService = inject(BackupService);
   protected settingsState = inject(AppSettingsState);
+  protected sync = inject(SyncService);
   private dialogService = inject(DialogService);
   private notify = inject(NotificationService);
 
@@ -37,6 +41,84 @@ export class SettingsComponent {
     { id: 0, label: 'sunday' },
     { id: 1, label: 'monday' },
   ];
+
+  protected readonly apiKeyDraft = signal('');
+  protected readonly apiBaseUrlDraft = signal(DEFAULT_SYNC_CONFIG.apiBaseUrl);
+  protected readonly canEnableSync = computed(() => this.apiKeyDraft().trim().length > 0);
+  protected readonly syncStatusText = computed(() => {
+    switch (this.sync.status()) {
+      case 'disabled':
+        return 'local only';
+      case 'syncing':
+        return 'syncing...';
+      case 'error':
+        return this.sync.error() ?? 'sync failed';
+      default:
+        return 'sync enabled';
+    }
+  });
+  protected readonly lastSyncedLabel = computed(() => {
+    const timestamp = this.sync.lastSyncedAt();
+    if (!timestamp) return 'never synced';
+    return `last synced ${new Date(timestamp).toLocaleString([], {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    })}`;
+  });
+
+  constructor() {
+    const config = this.sync.config();
+    this.apiKeyDraft.set(config.apiKey);
+    this.apiBaseUrlDraft.set(config.apiBaseUrl);
+  }
+
+  protected onApiKeyInput(event: Event): void {
+    this.apiKeyDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onApiBaseUrlInput(event: Event): void {
+    this.apiBaseUrlDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected saveSyncSettings(): void {
+    const apiKey = this.apiKeyDraft().trim();
+    const apiBaseUrl = this.apiBaseUrlDraft().trim() || DEFAULT_SYNC_CONFIG.apiBaseUrl;
+
+    if (this.sync.enabled() && !apiKey) {
+      this.notify.error('api key is required while sync is enabled');
+      const stored = this.sync.config();
+      this.apiKeyDraft.set(stored.apiKey);
+      this.apiBaseUrlDraft.set(stored.apiBaseUrl);
+      return;
+    }
+
+    this.apiKeyDraft.set(apiKey);
+    this.apiBaseUrlDraft.set(apiBaseUrl);
+    this.sync.updateConfig({ apiKey, apiBaseUrl });
+  }
+
+  protected toggleSync(enabled: boolean): void {
+    const apiKey = this.apiKeyDraft().trim();
+    if (enabled && !apiKey) {
+      this.notify.error('enter an api key to enable sync');
+      return;
+    }
+
+    const apiBaseUrl = this.apiBaseUrlDraft().trim() || DEFAULT_SYNC_CONFIG.apiBaseUrl;
+    this.apiKeyDraft.set(apiKey);
+    this.apiBaseUrlDraft.set(apiBaseUrl);
+    this.sync.updateConfig({ enabled, apiKey, apiBaseUrl });
+    this.notify.info(enabled ? 'sync enabled' : 'sync disabled');
+  }
+
+  protected async syncNow(): Promise<void> {
+    const synced = await this.sync.syncNow();
+    if (synced) {
+      this.notify.success('sync complete');
+    } else if (this.sync.error()) {
+      this.notify.error(this.sync.error() ?? 'sync failed');
+    }
+  }
 
   exportData() {
     try {

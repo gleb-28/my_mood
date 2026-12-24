@@ -39,6 +39,11 @@
   }
 }
 
+.g-switch input:disabled + .g-switch-slider {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .g-switch input:checked + .g-switch-slider {
   background-color: var(--accent);
 }

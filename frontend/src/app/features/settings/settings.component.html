@@ -27,6 +27,81 @@
     </div>
   </section>
 
+  <section class="settings-section">
+    <h2 class="g-section-title">Sync</h2>
+
+    <div class="setting-item sync-toggle-row">
+      <div class="setting-info">
+        <h3>Sync with server</h3>
+        <p>
+          Mirror your data to your self-hosted backend. Off by default — data stays on this device
+          until enabled.
+        </p>
+      </div>
+      <app-toggle
+        [checked]="sync.enabled()"
+        [disabled]="!sync.enabled() && !canEnableSync()"
+        (checkedChange)="toggleSync($event)"
+      />
+    </div>
+
+    <div class="sync-panel">
+      <div class="g-form-group">
+        <label for="sync-api-key">API key</label>
+        <input
+          id="sync-api-key"
+          type="password"
+          autocomplete="off"
+          [value]="apiKeyDraft()"
+          (input)="onApiKeyInput($event)"
+          (blur)="saveSyncSettings()"
+          placeholder="required to enable sync"
+        />
+      </div>
+      <div class="g-form-group">
+        <label for="sync-server-url">Server URL</label>
+        <input
+          id="sync-server-url"
+          type="text"
+          autocomplete="off"
+          [value]="apiBaseUrlDraft()"
+          (input)="onApiBaseUrlInput($event)"
+          (blur)="saveSyncSettings()"
+          placeholder="/api"
+        />
+        <span class="sync-hint">
+          same-origin /api by default — only change for a custom backend URL
+        </span>
+      </div>
+
+      <div class="sync-footer">
+        <div
+          class="sync-status"
+          [class.is-error]="sync.status() === 'error'"
+          [class.is-syncing]="sync.status() === 'syncing'"
+          [class.is-disabled]="sync.status() === 'disabled'"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          <div class="status-text">
+            <span>{{ syncStatusText() }}</span>
+            <small>{{ lastSyncedLabel() }}</small>
+          </div>
+        </div>
+
+        @if (sync.enabled()) {
+          <button
+            class="g-btn g-btn-primary"
+            [disabled]="sync.isSyncing() || !canEnableSync()"
+            (click)="syncNow()"
+          >
+            <span class="material-icons" [class.spinning]="sync.isSyncing()">sync</span>
+            {{ sync.isSyncing() ? 'syncing...' : 'sync now' }}
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
   <!-- Export Data Section -->
   <section class="settings-section">
     <h2 class="g-section-title">Export Data</h2>
@@ -120,8 +195,8 @@
       <div>
         <h4>Privacy First</h4>
         <p>
-          All your data is stored locally on this device. Nothing is sent to any server. You own
-          your data completely.
+          All your data is stored locally on this device by default. Nothing is sent to any server
+          unless you enable sync and configure your own backend. You own your data completely.
         </p>
       </div>
     </div>

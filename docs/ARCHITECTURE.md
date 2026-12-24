@@ -322,6 +322,10 @@ see [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 - `ManageCheckInsComponent` — add/edit/delete check-in toggles.
 - `ManageTagsComponent` — manage tag groups (label/color/order) and tags inside them.
 - **general** — week start day (Sunday/Monday), persisted as a singleton document.
+- **sync** — device-local sync controls backed by `SyncService`: enable/disable toggle
+  (requires an API key), password API key field, server API base URL (default `/api`),
+  status/error with last-synced time, and a `sync now` button while enabled. config is
+  saved in `localStorage` on blur/toggle, never in synced settings or backups.
 - **export data** — human-readable **CSV export** of all mood entries: `BackupService.
   exportCsvToFile()` builds the file via `features/settings/data/export-csv.ts`
   (`buildEntriesCsv`) and downloads `my_mood-entries-YYYY-MM-DD.csv`. one row per entry
@@ -439,7 +443,7 @@ no tombstones are pruned yet. see [`DATA.md`](./DATA.md) for the merge and curso
 | `ModalComponent`              | `shared/ui/modal`                | Dumb modal shell wrapping Angular CDK `Dialog`. Inputs: `open`, `title`, `size` (`'default'` \| `'wide'`); output: `closed` (backdrop click / ESC). Body projected with `<ng-content>`. Used by all feature modals. |
 | `MoodEntryCardComponent`      | `shared/ui/card`                 | Dumb card for a mood entry; `size` `'s'`/`'m'`; takes entry + resolved metrics/check-ins/tags. Used by Log and History. |
 | `AccordionComponent`          | `shared/ui/accordion`            | Collapsible section (`[open]`, `(toggle)`, header/body slots). Used by History graphs. |
-| `ToggleComponent`             | `shared/ui/toggle`               | iOS-style switch (`[checked]`, `(checkedChange)`). Used by settings preset toggles. |
+| `ToggleComponent`             | `shared/ui/toggle`               | iOS-style switch (`[checked]`, `[disabled]`, `(checkedChange)`). Used by settings sync/preset toggles. |
 | `RangePickerComponent`        | `shared/ui/range-picker`         | Native range slider bound to a `ScaleMetric` config + value.                                                                                                                                                    |
 | `BottomNavComponent`          | `shared/ui/bottom-nav`           | Primary navigation; taps reset `.content-area` scroll position to the top.                                                                                                  |
 | `TextareaAutoResizeDirective` | `shared/directives`              | grows a `<textarea>` with its content.                                                                                                                                                                          |

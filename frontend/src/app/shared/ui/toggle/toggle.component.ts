@@ -14,6 +14,7 @@ import { Component, input, output } from '@angular/core';
 })
 export class ToggleComponent {
   checked = input<boolean>(false);
+  disabled = input<boolean>(false);
   checkedChange = output<boolean>();
 
   onChange(event: Event) {
