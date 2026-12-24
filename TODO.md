@@ -39,7 +39,7 @@
 
 - [x] Settings sync UI: enable/disable toggle (requires API key), password API key + server base URL fields, live status/error + last-synced label, Sync now button, Toggle disabled support, privacy copy updated; docs updated
 - [x] Angular sync service: device-local `SyncConfig`/cursor persistence, pull → LWW merge → raw push (including tombstones), cursor advance only from pulled records, payload validation, abortable/coalesced sync, no-op when disabled, debounced pushes via `SyncTriggerService`, auto sync on enable/startup/online, docs updated
-- [x] frontend data model updates: added shared `SyncMeta` (`updatedAt`/`isDeleted`) to all six records, IndexedDB v5 metadata backfill migration, tombstone-aware repositories (soft deletes, active-only reads, raw sync access), soft-delete clear/backup replace preserving metadata, and legacy backup normalization; documented in `docs/DATA.md`
+- [x] frontend data model updates: added shared `SyncMeta` (`updatedAt`/`isDeleted`) to all six records, IndexedDB v5 metadata backfill migration (repaired in v6), tombstone-aware repositories (soft deletes, active-only reads, raw sync access), soft-delete clear/backup replace preserving metadata, and legacy backup normalization; documented in `docs/DATA.md`
 - [x] env file
 - [x] global stylesheet cleanup: remove Material theme (`src/styles/styles.scss:1-2, 19-26`), Chartist CSS (`:4`) and Material Icons font (`:5`) imports after dropping those deps; split/scope remaining global overrides in 941-line `styles/styles.scss`
 - [x] `ModalComponent`: store and unsubscribe `backdropClick`/`keydownEvents` subscriptions in `closeDialog()`/`ngOnDestroy()` instead of relying on stream completion (`src/app/shared/ui/modal/modal.component.ts:77-79`)

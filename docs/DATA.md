@@ -187,7 +187,7 @@ defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). version **5**.
 access is centralised through two helpers in `idb.ts`:
 
 - `getDB()` — returns a memoised `Promise<IDBPDatabase>`, opening the DB and creating the
-  current schema on first call (and backfilling sync metadata on the v5 upgrade).
+  current schema on first call (and backfilling sync metadata on pre-v6 upgrades).
 - `getStore(name, mode)` — typed object store for a given store and transaction mode.
   repositories use this exclusively; components never touch idb directly.
 
@@ -292,6 +292,10 @@ been removed.
 - **v4** — `checkInsSetting` → `checkIns`.
 - **v5** — backfills `updatedAt` and `isDeleted` on every existing record (moods use
   `loggedAt`, falling back to `timestamp`; other stores use the migration time).
+- **v6** — re-runs the metadata backfill to repair databases that opened at v5 without
+  written metadata: the v5 migration used raw cursor callbacks on `idb`'s wrapped
+  transaction, so the callbacks never ran. the sync snapshot also normalizes records
+  defensively and persists any repaired metadata.
 
 ## backend sync storage (sqlite)
 

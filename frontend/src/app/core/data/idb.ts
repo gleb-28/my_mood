@@ -1,4 +1,4 @@
-import { openDB, DBSchema, IDBPDatabase, IDBPObjectStore, StoreNames } from 'idb';
+import { openDB, DBSchema, IDBPDatabase, IDBPObjectStore, StoreNames, unwrap } from 'idb';
 import { MoodEntry } from '@features/moods/data/mood.models';
 import { AppSettings } from '@features/settings/data/app-settings.models';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
@@ -50,7 +50,7 @@ export interface MoodTrackerDBSchema extends DBSchema {
 }
 
 const DB_NAME = 'my_mood';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 const SYNC_STORE_NAMES = [
   'moods',
@@ -95,9 +95,11 @@ export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
           groupStore.createIndex('by-order', 'order');
         }
 
-        // v5: backfill sync metadata on all pre-existing records.
-        if (oldVersion > 0 && oldVersion < 5) {
-          backfillSyncMetadata(transaction as unknown as IDBTransaction);
+        // v5/v6: backfill sync metadata on all pre-existing records. v6 re-runs
+        // the repair because the original v5 migration did not actually write
+        // to records (it used raw cursor callbacks on idb's wrapped transaction).
+        if (oldVersion > 0 && oldVersion < 6) {
+          backfillSyncMetadata(unwrap(transaction) as IDBTransaction);
         }
       },
     });
@@ -106,10 +108,13 @@ export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
 }
 
 /**
- * v5 migration: adds `updatedAt` and `isDeleted` to every existing record.
- * Mood entries use their original `loggedAt` (falling back to day timestamp),
- * so pre-sync history keeps a meaningful modification time; other stores use
- * the migration time.
+ * Adds `updatedAt` and `isDeleted` to every existing record missing valid
+ * metadata. Mood entries use their original `loggedAt` (falling back to day
+ * timestamp), so pre-sync history keeps a meaningful modification time; other
+ * stores use the migration time.
+ *
+ * Must receive the native IDBTransaction (via `unwrap`), because idb's wrapped
+ * store turns `openCursor()` into a Promise instead of an IDBRequest.
  */
 function backfillSyncMetadata(tx: IDBTransaction): void {
   const now = Date.now();
@@ -129,8 +134,8 @@ function backfillSyncMetadata(tx: IDBTransaction): void {
               ? value.timestamp
               : now
           : now;
-      cursor.update(normalizeSyncMeta(cursor.value as object, now, fallback));
-      cursor.continue();
+      const update = cursor.update(normalizeSyncMeta(cursor.value as object, now, fallback));
+      update.onsuccess = () => cursor.continue();
     };
   }
 }

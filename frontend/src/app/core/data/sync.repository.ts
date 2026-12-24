@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { getDB } from './idb';
-import { SyncMeta, stampDeleted } from './sync.models';
+import { SyncMeta, normalizeSyncMeta, stampDeleted } from './sync.models';
 import { SyncPayload } from './sync.payload';
 
 /** Minimal object-store surface needed for bulk sync bookkeeping. */
@@ -61,12 +61,37 @@ export async function mergeSyncStore<T extends SyncMeta & { id: string }>(
   let changed = false;
   for (const remote of incoming) {
     const local = await store.get(remote.id);
-    if (!local || remote.updatedAt > local.updatedAt) {
+    const localUpdatedAt =
+      local && typeof local.updatedAt === 'number' && Number.isFinite(local.updatedAt)
+        ? local.updatedAt
+        : 0;
+    if (!local || remote.updatedAt > localUpdatedAt) {
       await store.put(remote);
       changed = true;
     }
   }
   return changed;
+}
+
+/**
+ * Repairs missing/invalid metadata left by pre-sync records or an interrupted
+ * migration, persisting the fix before the client builds its push payload.
+ */
+async function normalizeSyncStore<T extends SyncMeta & { id: string }>(
+  store: SyncRecordStore<T>,
+  records: T[],
+  now: number,
+  fallback?: (record: T) => number,
+): Promise<T[]> {
+  const normalized: T[] = [];
+  for (const record of records) {
+    const fixed = normalizeSyncMeta(record, now, fallback?.(record) ?? now) as T;
+    if (fixed.updatedAt !== record.updatedAt || fixed.isDeleted !== record.isDeleted) {
+      await store.put(fixed);
+    }
+    normalized.push(fixed);
+  }
+  return normalized;
 }
 
 const SYNC_STORES = [
@@ -84,7 +109,7 @@ export class SyncRepository {
   /** Atomic snapshot of every stored record, including tombstones. */
   async snapshot(): Promise<SyncPayload> {
     const db = await getDB();
-    const tx = db.transaction(SYNC_STORES, 'readonly');
+    const tx = db.transaction(SYNC_STORES, 'readwrite');
     const [moods, scaleMetrics, checkIns, tags, tagGroups, appSettings] = await Promise.all([
       tx.objectStore('moods').getAll(),
       tx.objectStore('scaleMetrics').getAll(),
@@ -93,8 +118,22 @@ export class SyncRepository {
       tx.objectStore('tagGroups').getAll(),
       tx.objectStore('appSettings').getAll(),
     ]);
+    const now = Date.now();
+    const repaired = {
+      moods: await normalizeSyncStore(
+        tx.objectStore('moods'),
+        moods,
+        now,
+        (mood) => mood.loggedAt || mood.timestamp,
+      ),
+      scaleMetrics: await normalizeSyncStore(tx.objectStore('scaleMetrics'), scaleMetrics, now),
+      checkIns: await normalizeSyncStore(tx.objectStore('checkIns'), checkIns, now),
+      tags: await normalizeSyncStore(tx.objectStore('tags'), tags, now),
+      tagGroups: await normalizeSyncStore(tx.objectStore('tagGroups'), tagGroups, now),
+      appSettings: await normalizeSyncStore(tx.objectStore('appSettings'), appSettings, now),
+    };
     await tx.done;
-    return { moods, scaleMetrics, checkIns, tags, tagGroups, appSettings };
+    return repaired;
   }
 
   /** Atomically merges pulled records with LWW; returns whether anything changed. */
