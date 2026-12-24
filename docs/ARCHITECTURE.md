@@ -9,8 +9,9 @@ all user data lives on the device in **IndexedDB**; the app works without any
 server. data can be exported/imported as a full JSON backup, all entries can be
 exported as a human-readable CSV, and Daylio CSV exports can be merged in. the
 Go backend in [`../backend/`](../backend/README.md) exposes `/api/health` and a
-token-protected `/api/sync` API backed by SQLite; the Angular client currently
-stays local-first and has no sync client wired in yet.
+token-protected `/api/sync` API backed by SQLite; the Angular client stays
+local-first and runs an optional background sync client when enabled with a
+device-local API key.
 
 > **design note:** all UI copy is rendered **lowercase** by design. the global
 > stylesheet (`src/styles/styles.scss`) sets `text-transform: lowercase` on
@@ -51,9 +52,11 @@ docker-compose.frontend.yaml # frontend-only compose file (no backend)
 - `App` (`app.ts`) injects `AppLoadingService` and `PwaUpdateService` and calls
   `appLoading.initialize()` / `pwaUpdate.init()` at startup.
 - `AppLoadingService` (`core/services/app-loading.service.ts`) loads every feature state
-  from IndexedDB in parallel so the whole app hydrates once, and owns app-level loading
-  state: the initial full-page loader (shown for at least 300 ms) and the top route
-  progress bar (shown for at least 350 ms, muted while the initial loader is active).
+  from IndexedDB in parallel so the whole app hydrates once, owns app-level loading
+  state (the initial full-page loader, shown for at least 300 ms, and the top route
+  progress bar, shown for at least 350 ms, muted while the initial loader is active),
+  and kicks off a background `SyncService.syncNow()` after local hydration (a no-op
+  when sync is disabled).
 - `app.html` renders the route progress bar, the scrollable `<router-outlet>` content
   area, the bottom navigation bar, the initial page-loader overlay (`app-page-loader`) and
   the PWA update banner.
@@ -83,14 +86,19 @@ them and resets the `.content-area` scroll position to the top on every tap.
 src/app/
 ├── core/                       # cross-cutting infrastructure (no feature UI)
 │   ├── data/
-│   │   └── idb.ts              # THE single IndexedDB connection + schema
+│   │   ├── idb.ts              # THE single IndexedDB connection + schema
+│   │   ├── sync.models.ts      # shared SyncMeta + stamp/normalize helpers
+│   │   ├── sync.payload.ts     # /api/sync payload type + validation
+│   │   └── sync.repository.ts  # cross-store snapshot/LWW merge + soft clear/replace
 │   ├── helpers/
 │   │   └── random-uuid.polyfill.ts  # lazy crypto.randomUUID() polyfill for plain HTTP
 │   └── services/
 │       ├── app-loading.service.ts     # startup hydration + page loader / route progress
 │       ├── local-storage.service.ts   # typed JSON wrapper around localStorage
 │       ├── notification.service.ts    # transient toasts (lightweight DOM toasts)
-│       └── pwa-update.service.ts      # service-worker update prompts
+│       ├── pwa-update.service.ts      # service-worker update prompts
+│       ├── sync-trigger.service.ts    # repository-write signal for debounced pushes
+│       └── sync.service.ts            # optional /api/sync pull/merge/push client
 │
 ├── features/                   # one folder per feature; each owns its data layer AND its UI
 │   ├── moods/                   # mood entries (the core records)
@@ -221,9 +229,10 @@ core/data/idb.ts  ──getDB()──▶  IndexedDB ("my_mood")
 2. **UI reads** — components read state signals directly (or `computed` values derived
    from them). the UI updates automatically when signals change.
 3. **mutations** — a component calls an `async` method on the state (e.g.
-   `moodState.saveEntryForDate(...)`). the state updates its signal **optimistically**,
-   then persists via the repository; on failure it rolls the signal back and sets an
-   `error` signal.
+   `moodState.saveEntryForDate(...)`). the state persists via the repository, then
+   updates its signal with the stamped record returned by the repository. repositories
+   notify `SyncTriggerService` after commits, which schedules a debounced `SyncService`
+   push when sync is enabled.
 4. **joins** — a mood entry stores only **values/ids**. to display them, components ask
    the owning state to _resolve_ them: `scaleMetricsState.resolve(entry.scaleMetrics)`
    and `checkInsState.resolve(entry.checkIns)` return the value(s) enriched with the
@@ -377,9 +386,12 @@ backend/
 - **shutdown** — `SIGINT`/`SIGTERM` triggers a graceful HTTP shutdown with a 10-second
   timeout, then closes the database.
 
-the Angular app currently reads and writes IndexedDB only; a client sync service is not
-wired in yet, so the backend API is optional scaffolding for sync. see
-[`DATA.md`](./DATA.md) for the server record schema.
+the Angular client drives this API through `SyncService` (`core/services/sync.service.ts`):
+a pull/LWW-merge/push cycle runs when sync is enabled (startup, enable/config change,
+browser online, manual `syncNow()`, and 1-second debounced repository writes). the
+device-local config (`enabled`, `apiKey`, `apiBaseUrl`) and pull cursor live in
+`localStorage`, never in synced `AppSettings` or backups. disabled sync is a no-op;
+no tombstones are pruned yet. see [`DATA.md`](./DATA.md) for the merge and cursor rules.
 
 ## build & deployment
 

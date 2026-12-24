@@ -13,7 +13,9 @@
 
 ## Backlog
 
-- angular sync service
+- Settings toggle + API key + status UI — wires into that service.
+- [] auth
+- backend refactor
 - docker & deployment
 - readme update
 - release prep
@@ -29,13 +31,13 @@
 ### P3 — nice-to-have
 
 - [] beatiful pdf data export
-- [] auth
 - [] localization
 - [] graph colorful dots and line depended on mood color
 - [] restore prev rout when user switches pages(behavior setting)
 
 ## Done
 
+- [x] Angular sync service: device-local `SyncConfig`/cursor persistence, pull → LWW merge → raw push (including tombstones), cursor advance only from pulled records, payload validation, abortable/coalesced sync, no-op when disabled, debounced pushes via `SyncTriggerService`, auto sync on enable/startup/online, docs updated
 - [x] frontend data model updates: added shared `SyncMeta` (`updatedAt`/`isDeleted`) to all six records, IndexedDB v5 metadata backfill migration, tombstone-aware repositories (soft deletes, active-only reads, raw sync access), soft-delete clear/backup replace preserving metadata, and legacy backup normalization; documented in `docs/DATA.md`
 - [x] env file
 - [x] global stylesheet cleanup: remove Material theme (`src/styles/styles.scss:1-2, 19-26`), Chartist CSS (`:4`) and Material Icons font (`:5`) imports after dropping those deps; split/scope remaining global overrides in 941-line `styles/styles.scss`

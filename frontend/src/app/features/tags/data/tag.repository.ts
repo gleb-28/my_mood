@@ -1,11 +1,14 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { getDB, getStore } from '@core/data/idb';
 import { stampActive, stampDeleted } from '@core/data/sync.models';
+import { SyncTriggerService } from '@core/services/sync-trigger.service';
 import { clearSyncStore, replaceSyncStore } from '@core/data/sync.repository';
 import { Tag, TagGroup, TagGroupInput, TagInput } from './tag.models';
 
 @Injectable({ providedIn: 'root' })
 export class TagRepository {
+  private syncTrigger = inject(SyncTriggerService);
+
   // -- Groups --
 
   async getGroups(): Promise<TagGroup[]> {
@@ -24,6 +27,7 @@ export class TagRepository {
     const store = await getStore('tagGroups', 'readwrite');
     const saved: TagGroup = stampActive(group);
     await store.put(saved);
+    this.syncTrigger.notify();
     return saved;
   }
 
@@ -31,6 +35,7 @@ export class TagRepository {
   async putGroupRaw(group: TagGroup): Promise<void> {
     const store = await getStore('tagGroups', 'readwrite');
     await store.put(group);
+    this.syncTrigger.notify();
   }
 
   /** Soft-deletes a group and every active tag that belonged to it. */
@@ -51,6 +56,7 @@ export class TagRepository {
       if (!tag.isDeleted) await tagStore.put(stampDeleted(tag, now));
     }
     await tx.done;
+    this.syncTrigger.notify();
   }
 
   // -- Tags --
@@ -71,6 +77,7 @@ export class TagRepository {
     const store = await getStore('tags', 'readwrite');
     const saved: Tag = stampActive(tag);
     await store.put(saved);
+    this.syncTrigger.notify();
     return saved;
   }
 
@@ -78,6 +85,7 @@ export class TagRepository {
   async putTagRaw(tag: Tag): Promise<void> {
     const store = await getStore('tags', 'readwrite');
     await store.put(tag);
+    this.syncTrigger.notify();
   }
 
   /** Inserts several tags, optionally creating a group in the same transaction. */
@@ -97,6 +105,7 @@ export class TagRepository {
     const tagStore = tx.objectStore('tags');
     for (const tag of savedTags) await tagStore.put(tag);
     await tx.done;
+    this.syncTrigger.notify();
     return { group: savedGroup, tags: savedTags };
   }
 
@@ -106,6 +115,7 @@ export class TagRepository {
     const existing = await store.get(id);
     if (!existing || existing.isDeleted) return;
     await store.put(stampDeleted(existing));
+    this.syncTrigger.notify();
   }
 
   /** Replaces groups/tags (preserving metadata); removed active ones become tombstones. */
@@ -115,6 +125,7 @@ export class TagRepository {
     await replaceSyncStore(tx.objectStore('tagGroups'), groups);
     await replaceSyncStore(tx.objectStore('tags'), tags);
     await tx.done;
+    this.syncTrigger.notify();
   }
 
   /** Soft-deletes all active tag groups and tags. */
@@ -124,6 +135,7 @@ export class TagRepository {
     await clearSyncStore(tx.objectStore('tags'));
     await clearSyncStore(tx.objectStore('tagGroups'));
     await tx.done;
+    this.syncTrigger.notify();
   }
 
   private db() {

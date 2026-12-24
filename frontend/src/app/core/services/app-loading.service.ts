@@ -12,6 +12,7 @@ import { MoodState } from '@features/moods/data/mood.state';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
+import { SyncService } from '@core/services/sync.service';
 
 const MIN_INITIAL_LOADER_MS = 300;
 const MIN_ROUTE_PROGRESS_MS = 350;
@@ -31,6 +32,7 @@ export class AppLoadingService {
   private scaleMetricsState = inject(ScaleMetricsState);
   private checkInsState = inject(CheckInsState);
   private tagsState = inject(TagsState);
+  private syncService = inject(SyncService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
@@ -46,20 +48,18 @@ export class AppLoadingService {
   private routeHideTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    this.router.events
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((event) => {
-        if (this.initialPhaseActive) return;
-        if (event instanceof NavigationStart) {
-          this.startRouteLoading();
-        } else if (
-          event instanceof NavigationEnd ||
-          event instanceof NavigationCancel ||
-          event instanceof NavigationError
-        ) {
-          this.finishRouteLoading();
-        }
-      });
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (this.initialPhaseActive) return;
+      if (event instanceof NavigationStart) {
+        this.startRouteLoading();
+      } else if (
+        event instanceof NavigationEnd ||
+        event instanceof NavigationCancel ||
+        event instanceof NavigationError
+      ) {
+        this.finishRouteLoading();
+      }
+    });
 
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.initialHideTimer);
@@ -80,7 +80,12 @@ export class AppLoadingService {
       this.scaleMetricsState.load(),
       this.checkInsState.load(),
       this.tagsState.load(),
-    ]).finally(() => this.finishInitialLoading());
+    ])
+      .then(() => {
+        // No-op when sync is disabled; otherwise reconciles in the background.
+        void this.syncService.syncNow();
+      })
+      .finally(() => this.finishInitialLoading());
   }
 
   private finishInitialLoading(): void {

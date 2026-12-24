@@ -4,8 +4,8 @@ self-hosted Go API using Gin, GORM and pure-Go SQLite
 ([`github.com/glebarez/sqlite`](https://github.com/glebarez/sqlite), no CGO).
 it provides `/api/health` and a token-protected `/api/sync` API for last-write-wins
 record sync. the Angular frontend is served by Nginx, which reverse-proxies
-`/api/` requests here; the client remains local-first in IndexedDB and does not
-call the sync API yet.
+`/api/` requests here; the client remains local-first in IndexedDB and only
+calls the sync API when sync is enabled with a device-local API key.
 
 ## requirements
 

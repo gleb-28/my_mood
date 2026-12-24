@@ -4,8 +4,8 @@ my_mood is **local-first**: all domain data lives in the browser's IndexedDB
 database named `my_mood`, and the app works without a server. the optional Go
 backend in [`../backend/`](../backend/README.md) can mirror the same records
 into SQLite through the token-protected `/api/sync` API. the Angular client
-currently reads and writes IndexedDB only; a client sync service is not wired
-in yet.
+stays local-first and syncs in the background when enabled with a device-local
+API key; sync remains off by default.
 
 this document describes the logical data model, the physical IndexedDB schema,
 the backend sync storage, and the import/export formats.
@@ -221,17 +221,60 @@ result. this is why the entry is self-contained (just numbers) yet still renders
 after settings changes. UI components (like `MoodEntryCardComponent`) are dumb — the
 feature page resolves and passes these arrays in as inputs.
 
-## localstorage (ui-only)
+## localstorage (device-local)
 
-IndexedDB holds all domain data. `localStorage` is used **only** for ephemeral UI state,
-through `LocalStorageService` (typed JSON, error-safe):
+IndexedDB holds all domain data. `localStorage` is used for UI-only state and
+device-local sync settings, through `LocalStorageService` (typed JSON,
+error-safe):
 
-| key                       | meaning                                     |
-| ------------------------- | ------------------------------------------- |
-| `my_mood_expanded_graphs` | which metric graphs are expanded on History |
-| `my_mood_expanded_tags`   | which tag rows are expanded on History      |
+| key                       | meaning                                                        |
+| ------------------------- | -------------------------------------------------------------- |
+| `my_mood_expanded_graphs` | which metric graphs are expanded on History                    |
+| `my_mood_expanded_tags`   | which tag rows are expanded on History                         |
+| `my_mood_sync_config`     | `{ enabled, apiKey, apiBaseUrl }` device-local sync config     |
+| `my_mood_sync_state`      | `{ cursor, lastSyncedAt }` pull cursor and last successful sync |
 
 components never call `localStorage` directly — they go through the service.
+sync config and cursor are per-device: they are never added to `AppSettings` or
+included in backup exports.
+
+## frontend sync client
+
+`core/services/sync.service.ts` (`SyncService`) mirrors the same-indexeddb data
+to `/api/sync` when enabled; every operation is a no-op while disabled or
+missing an API key. it keeps device-local config/cursor signals and
+`status` (`disabled | idle | syncing | error`), `cursor`, `lastSyncedAt`, and
+`error` for the UI.
+
+each sync cycle:
+
+1. **pull** — `GET /api/sync?since=<cursor>` with
+   `Authorization: Bearer <apiKey>`. the response shape is validated and
+   normalized before any write.
+2. **merge** — all six stores are merged in one IndexedDB readwrite transaction.
+   `SyncRepository.mergeRemote()` applies a remote record only when the local
+   row is absent or `remote.updatedAt > local.updatedAt` (client-side LWW).
+   equal timestamps keep the local record; the following push sends that tie
+   winner to the backend, whose `>=` upsert overwrites the stored row.
+3. **cursor** — advances to the maximum `updatedAt` among pulled records only.
+   pushed local timestamps never move the cursor, so concurrent server writes
+   cannot be skipped. if pulled records changed local data, all feature states
+   are reloaded from IndexedDB.
+4. **push** — snapshots every local record across all six stores (including
+   tombstones) and sends it to `POST /api/sync`; skipped when there are no
+   records to send.
+
+`SyncService` runs on enable / credential changes, on app startup after initial
+hydration, when the browser comes back online, and on a 1-second debounce after
+local writes. repositories notify `SyncTriggerService` after commits so local
+changes are pushed without coupling feature states to `SyncService`. changing
+`apiBaseUrl` resets the cursor and `lastSyncedAt` so the new server is pulled
+from `since=0`. disabling sync aborts any in-flight request and leaves local
+data, tombstones, server data, and cursor untouched.
+
+tombstones are retained on both sides (no pruning yet). pushing all raw records
+each cycle keeps the protocol simple and idempotent; the backend's LWW rule
+ignores stale local copies.
 
 ## indexeddb schema version & history
 
@@ -296,8 +339,8 @@ server record shapes mirror the frontend models plus `SyncMeta`: `MoodEntry`
 (adds `SyncMeta`, keeping `timestamp`, `loggedAt`, `score`, `note`,
 `scaleMetrics`, `checkIns`, `tags`, optional `imported`), `ScaleMetric`,
 `CheckIn`, `Tag`, `TagGroup`, and `AppSettings`. the frontend TypeScript models
-carry the same `updatedAt` and `isDeleted` fields; the Angular sync client itself
-is not wired in yet.
+carry the same `updatedAt` and `isDeleted` fields and `SyncService` exchanges
+them through this payload.
 
 both `/api/sync` endpoints use this grouped payload (`SyncPayload`):
 

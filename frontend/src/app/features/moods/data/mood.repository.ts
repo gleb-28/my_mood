@@ -1,11 +1,13 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { getStore } from '@core/data/idb';
 import { stampActive, stampDeleted } from '@core/data/sync.models';
+import { SyncTriggerService } from '@core/services/sync-trigger.service';
 import { clearSyncStore, replaceSyncStore } from '@core/data/sync.repository';
 import { MoodEntry, MoodEntryInput } from './mood.models';
 
 @Injectable({ providedIn: 'root' })
 export class MoodRepository {
+  private syncTrigger = inject(SyncTriggerService);
   /** All active entries, newest first (by day timestamp). */
   async getAll(): Promise<MoodEntry[]> {
     const store = await getStore('moods');
@@ -31,6 +33,7 @@ export class MoodRepository {
     const store = await getStore('moods', 'readwrite');
     const saved: MoodEntry = stampActive(entry);
     await store.put(saved);
+    this.syncTrigger.notify();
     return saved;
   }
 
@@ -44,6 +47,7 @@ export class MoodRepository {
       await store.put(entry);
     }
     await tx.done;
+    if (saved.length > 0) this.syncTrigger.notify();
     return saved;
   }
 
@@ -51,6 +55,7 @@ export class MoodRepository {
   async putRaw(entry: MoodEntry): Promise<void> {
     const store = await getStore('moods', 'readwrite');
     await store.put(entry);
+    this.syncTrigger.notify();
   }
 
   /** Soft-delete an entry by id. */
@@ -59,18 +64,21 @@ export class MoodRepository {
     const existing = await store.get(id);
     if (!existing || existing.isDeleted) return;
     await store.put(stampDeleted(existing));
+    this.syncTrigger.notify();
   }
 
   /** Soft-delete every active entry. */
   async clear(): Promise<void> {
     const store = await getStore('moods', 'readwrite');
     await clearSyncStore(store);
+    this.syncTrigger.notify();
   }
 
   /** Replaces all entries (preserving metadata); removed active entries become tombstones. */
   async replaceAll(entries: MoodEntry[]): Promise<void> {
     const store = await getStore('moods', 'readwrite');
     await replaceSyncStore(store, entries);
+    this.syncTrigger.notify();
   }
 
   /** Fetch active entries whose day timestamp is within [start, end). */
