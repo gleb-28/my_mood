@@ -97,7 +97,6 @@ page (**Settings → Sync**). the sync `API_KEY` is separate from the login
 | `npm run build` | full-stack production build to `dist/my_mood/browser`; `postbuild` patches the service-worker shell config |
 | `npm run build:frontend-only` | frontend-only build (auth disabled, sync placeholder) with the same service-worker patch |
 | `npm run watch` | development build in watch mode |
-| `npm run deploy` | runs [`../deploy/deploy.sh`](../deploy/deploy.sh) |
 
 ### type checks
 

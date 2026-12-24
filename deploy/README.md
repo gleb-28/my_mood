@@ -55,13 +55,9 @@ server `.env` (for example generate each with `openssl rand -hex 32`).
 From the repository root:
 
 ```bash
+make deploy
+# or
 ./deploy/deploy.sh
-```
-
-Or from `frontend/`:
-
-```bash
-npm run deploy
 ```
 
 The script:

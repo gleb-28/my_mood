@@ -9,8 +9,7 @@
     "build:frontend-only": "ng build --configuration frontend-only && node scripts/patch-ngsw-shell.mjs",
     "postbuild": "node scripts/patch-ngsw-shell.mjs",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "deploy": "../deploy/deploy.sh"
+    "test": "ng test"
   },
   "private": true,
   "packageManager": "npm@10.9.7",

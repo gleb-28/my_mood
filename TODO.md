@@ -15,7 +15,8 @@
 
 - backend refactor
 - docker & deployment
-- readme update
+- readme update(polishing + pictures + desc on github)
+- Node.js 20 is deprecated
 - release prep
 
 ### P1 — critical
