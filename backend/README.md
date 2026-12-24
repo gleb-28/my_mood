@@ -105,6 +105,13 @@ tokens return `401` with `WWW-Authenticate: Bearer`):
   negative values return `400 {"error":"invalid since parameter"}`. tombstones
   are included so clients can delete local copies.
 
+to connect the Angular client, start the full stack (or the dev backend + frontend
+proxy), open **Settings → Sync**, enter the same `API_KEY`, keep **Server URL** at
+`/api`, and enable the toggle. the key/config are stored per device in the
+browser's `localStorage`, never on the server; see the root
+[`README.md`](../README.md#enable-sync-optional) for the full setup flow and
+[`../docs/DATA.md`](../docs/DATA.md#frontend-sync-client) for the client cycle.
+
 server storage is one table per entity (`moods`, `scale_metrics`, `check_ins`,
 `tags`, `tag_groups`, `app_settings`). each table has `id TEXT PRIMARY KEY`,
 `updated_at INTEGER NOT NULL`, `is_deleted INTEGER NOT NULL DEFAULT 0`, a

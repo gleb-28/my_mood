@@ -30,6 +30,32 @@ the dev server uses [`proxy.conf.json`](proxy.conf.json) to forward `/api`
 requests to `http://localhost:8080`. start the backend first if you need API
 endpoints while developing; see [`../backend/README.md`](../backend/README.md).
 
+## sync
+
+sync is optional and off by default. the PWA stays local-first and keeps all data
+in IndexedDB; when enabled it calls `GET /api/sync?since=<last-pulled-timestamp>`
+and `POST /api/sync` with `Authorization: Bearer <apiKey>` from the Settings page
+(**Settings → Sync**).
+
+- **dev:** start the Go backend on `localhost:8080` (the dev server's
+  `proxy.conf.json` forwards `/api`), open <http://localhost:4200> → Settings →
+  Sync, enter the root `.env` `API_KEY`, keep **Server URL** `/api`, and enable the
+  toggle.
+- **production compose:** Nginx proxies same-origin `/api/` to the backend; use
+  the same `API_KEY` in Settings. frontend-only mode has no backend, so sync
+  cannot be used there (the app remains fully functional locally).
+- **storage:** the config (`enabled`, `apiKey`, `apiBaseUrl`) is saved per device
+  in `localStorage` under `my_mood_sync_config`; sync progress (the last-pulled
+  timestamp) and last-synced time live under `my_mood_sync_state`. neither is
+  synced or included in backups.
+- **when it runs:** after startup hydration, on enable/credential changes, on
+  browser `online`, 1 second after local data changes, and on **Sync now**; it is
+  not a periodic or closed-app background job. disabled sync is a no-op.
+- **merge:** pull → last-write-wins merge → full raw snapshot push (including
+  tombstones). see [`../docs/DATA.md`](../docs/DATA.md#frontend-sync-client) for
+  sync progress, validation, tombstone, and error behavior and the root
+  [`README.md`](../README.md#enable-sync-optional) for end-user setup steps.
+
 ### scripts
 
 | command | purpose |

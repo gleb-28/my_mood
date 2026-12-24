@@ -4,7 +4,7 @@
 
 my_mood is a private space to reflect on your day. log one mood a day, with optional custom scale metrics, check-ins, grouped tags and a note. review your history through a calendar, counts charts and a heatmap without ever worrying about data privacy.
 
-**no accounts, no servers—your data stays 100% on your device.** (the optional self-hosted Go backend in `backend/` provides `/api/` scaffolding; the Angular PWA remains local-first in IndexedDB.)
+**no accounts, no cloud — your data stays on your device by default.** the optional self-hosted Go backend in `backend/` can sync records between your devices through a token-protected `/api/sync` API backed by SQLite; the Angular PWA remains local-first in IndexedDB and sync is off by default.
 
 ### features
 
@@ -20,7 +20,8 @@ my_mood is a private space to reflect on your day. log one mood a day, with opti
 - 🌗 **dark & light mode:** automatically adapts to your system preferences.
 - 📱 **installable PWA:** offline-ready service worker, non-blocking update banner, initial full-page loader, route progress bar and smooth mobile-first page transitions.
 - 💾 **portable data:** full JSON backup export/import, human-readable CSV export and Daylio CSV import (merges missing days only).
-- 🔒 **100% private:** zero tracking; everything is stored locally in your browser (IndexedDB).
+- 🔄 **optional self-hosted sync:** mirror all records to your own SQLite backend with last-write-wins merge, soft-delete tombstones, device-local API key and automatic background sync; off unless enabled.
+- 🔒 **100% private:** zero tracking; everything is stored locally in your browser (IndexedDB) unless you enable sync to your own server.
 
 ## quick installation
 
@@ -51,6 +52,36 @@ for local development without Docker see [frontend/README.md](frontend/README.md
 and [backend/README.md](backend/README.md). see
 [deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
 deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.
+
+### enable sync (optional)
+
+sync is off by default and works only with the full-stack deployment (it needs
+the Go backend; frontend-only mode stays local).
+
+1. set a strong secret `API_KEY` in the root `.env` (replace the `change-me`
+   placeholder from `.env.example`; for example generate one with
+   `openssl rand -hex 32`).
+2. start the full stack with `docker compose up -d --build` (the Nginx frontend
+   proxies `/api/*` to the backend inside the same origin).
+3. open the app → **Settings** → **Sync**. enter the same `API_KEY`, keep
+   **Server URL** at `/api` unless your deployment exposes the backend under a
+   different proxy path, then toggle **Sync with server** on.
+4. the initial cycle runs immediately: local records are pushed, server records
+   are pulled and merged, and the status/last-synced label updates. use **Sync
+   now** to trigger a cycle manually.
+5. repeat steps 3–4 on each device with the same backend URL and `API_KEY`.
+
+the API key, server URL, sync progress (the timestamp sync last pulled from the
+server) and last-synced time are stored only in that device's `localStorage`
+(`my_mood_sync_config` / `my_mood_sync_state`), never in synced settings or
+backup files. sync also runs automatically on app startup,
+when sync is enabled or its credentials change, when the browser comes back
+online, and 1 second after local data changes. it is not a periodic background
+job, so changes made while the app is closed sync on the next startup or manual
+cycle. turning sync off aborts any in-flight request and leaves local data,
+server data and sync progress untouched. deletes are kept as tombstones and
+conflicts resolve by newest `updatedAt` (see `docs/DATA.md` for the exact merge
+and sync-progress rules).
 
 ## documentation
 
@@ -92,8 +123,10 @@ Angular CDK + service worker (PWA) · Go + Gin + GORM + SQLite.
   per-check-in day strips / monthly activity bars; tag statistics with dates / activity
   bars; entry log paginated 10 at a time with lazy loading.
 - **settings** — manage scale metrics (presets and custom ranges/icons/colors),
-  check-ins, tag groups & tags; week-start day; human-readable CSV export; full JSON
-  backup export / import; Daylio CSV import (adds missing days only); clear all data.
+  check-ins, tag groups & tags; week-start day; optional device-local sync controls
+  (enable toggle, API key, server URL, status/last-synced, Sync now); human-readable
+  CSV export; full JSON backup export / import; Daylio CSV import (adds missing days
+  only); clear all data.
 - **app shell** — bottom navigation (resets scroll to top on every tap), initial
   full-page loader, top route progress bar, in-app toast notifications, PWA update banner,
   automatic light/dark theming and lowercase mobile-first design.

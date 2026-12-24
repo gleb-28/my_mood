@@ -390,12 +390,29 @@ backend/
 - **shutdown** — `SIGINT`/`SIGTERM` triggers a graceful HTTP shutdown with a 10-second
   timeout, then closes the database.
 
-the Angular client drives this API through `SyncService` (`core/services/sync.service.ts`):
-a pull/LWW-merge/push cycle runs when sync is enabled (startup, enable/config change,
-browser online, manual `syncNow()`, and 1-second debounced repository writes). the
-device-local config (`enabled`, `apiKey`, `apiBaseUrl`) and pull cursor live in
-`localStorage`, never in synced `AppSettings` or backups. disabled sync is a no-op;
-no tombstones are pruned yet. see [`DATA.md`](./DATA.md) for the merge and cursor rules.
+the Angular client drives this API through `SyncService` (`core/services/sync.service.ts`)
+using native `fetch` with `AbortController` and `cache: 'no-store'`. a
+pull/LWW-merge/push cycle runs when sync is enabled:
+
+- on startup after initial IndexedDB hydration (`AppLoadingService`);
+- when sync is enabled or its API key / server base URL changes;
+- on the browser `online` event;
+- 1 second after any local repository mutation (`SyncTriggerService.notify()` after
+  commits — mood/metric/check-in/tag/settings writes, imports, backup restore, clear-all);
+- on the Settings **Sync now** button (`syncNow()`).
+
+writes while sync is disabled stay local and are pushed on the next enable/startup cycle.
+calls during an active cycle set `syncAgain`, so the loop runs another pass instead of
+dropping the change. there is no periodic/focus/background trigger when the app is
+closed. the device-local config (`enabled`, `apiKey`, `apiBaseUrl`, persisted under
+`my_mood_sync_config`) and pull cursor/last-synced time (`my_mood_sync_state`) live in
+`localStorage`, never in synced `AppSettings` or backups. the Settings Sync section
+provides the enable toggle (requires an API key), password key field, server base URL
+(default `/api`), status/error + last-synced display, and Sync now button. disabling
+sync aborts an in-flight request and leaves local data, server data and cursor untouched;
+no tombstones are pruned yet. each push sends a full raw snapshot of all six stores
+(including tombstones), and the snapshot defensively repairs missing/invalid metadata
+before sending. see [`DATA.md`](./DATA.md) for the merge and cursor rules.
 
 ## build & deployment
 
@@ -465,7 +482,7 @@ no tombstones are pruned yet. see [`DATA.md`](./DATA.md) for the merge and curso
 | `LoadOnViewportDirective` | `shared/directives` | `[appLoadOnViewport]` emits `(loadOnViewport)` when the host scrolls into view; re-arms after each emit so it keeps paging. Used by History log lazy loading. |
 | `SpinnerComponent` | `shared/ui/spinner` | dumb loading spinner (`size` `sm`/`md`/`lg`), renders the global `.g-spinner` Material icon. |
 | `PageLoaderComponent` | `shared/ui/page-loader` | initial full-page loading animation shown by `App` while `AppLoadingService` hydrates data; min 300 ms. |
-| `AppLoadingService` | `core/services/app-loading.service.ts` | root loading state: triggers all state loads on startup, controls the full-page loader and the route progress bar (min 350 ms, muted during initial load), and cleans up timers on destroy. |
+| `AppLoadingService` | `core/services/app-loading.service.ts` | root loading state: triggers all state loads on startup, kicks off a background `SyncService.syncNow()` after hydration, controls the full-page loader and the route progress bar (min 350 ms, muted during initial load), and cleans up timers on destroy. |
 | `LoggedAtPipe`                | `shared/pipes`                   | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                              |
 | Date helpers                  | `shared/helpers/date.helpers.ts` | `startOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`, `isFutureDate`, `formatRelativeDay`, `formatFullDate`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components. |
 | `LocalStorageService`         | `core/services`                  | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels).                                                                                                 |

@@ -106,3 +106,11 @@ Open `http://<VPS_HOST>:8877` in a browser (or the configured `FRONTEND_PORT`).
 To redeploy, rerun `./deploy/deploy.sh`; existing SQLite data in
 `$VPS_PATH/backend/data/` is preserved. To stop the stack on the server, run
 `docker compose down` from `$VPS_PATH`.
+
+To enable sync after deployment, open **Settings → Sync** in the app, enter the
+`API_KEY` stored in `$VPS_PATH/.env`, keep **Server URL** at `/api` (Nginx
+proxies it to the backend), and toggle **Sync with server** on. repeat on each
+device with the same key. to rotate the key, update `API_KEY` in
+`$VPS_PATH/.env`, restart the stack with `docker compose up -d`, and update the
+key on every device. the frontend-only deployment (`FRONTEND_ONLY=true`) has no
+backend and remains local-only.

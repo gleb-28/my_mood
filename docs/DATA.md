@@ -173,7 +173,7 @@ these are UI-only and never persisted to IndexedDB.
 
 ## indexeddb schema
 
-defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). version **5**.
+defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). version **6**.
 
 | store          | key path | indexes                         | value                                        |
 | -------------- | -------- | ------------------------------- | -------------------------------------------- |
@@ -242,9 +242,11 @@ included in backup exports.
 
 `core/services/sync.service.ts` (`SyncService`) mirrors the same-indexeddb data
 to `/api/sync` when enabled; every operation is a no-op while disabled or
-missing an API key. it keeps device-local config/cursor signals and
-`status` (`disabled | idle | syncing | error`), `cursor`, `lastSyncedAt`, and
-`error` for the UI.
+missing an API key. the Settings page (**Settings → Sync**) edits the
+device-local config (enable toggle requiring an API key, password API key,
+server base URL defaulting to `/api`) and shows status (`disabled | idle |
+syncing | error`), last-synced time, and a manual **Sync now** button; signals
+also expose `cursor` and `error`.
 
 each sync cycle:
 
@@ -264,13 +266,33 @@ each sync cycle:
    tombstones) and sends it to `POST /api/sync`; skipped when there are no
    records to send.
 
-`SyncService` runs on enable / credential changes, on app startup after initial
-hydration, when the browser comes back online, and on a 1-second debounce after
-local writes. repositories notify `SyncTriggerService` after commits so local
-changes are pushed without coupling feature states to `SyncService`. changing
-`apiBaseUrl` resets the cursor and `lastSyncedAt` so the new server is pulled
-from `since=0`. disabling sync aborts any in-flight request and leaves local
-data, tombstones, server data, and cursor untouched.
+`SyncService` runs automatically:
+
+- on app startup after initial IndexedDB hydration (`AppLoadingService.syncNow()`);
+- when sync is enabled, or when the API key / server URL changes (`updateConfig()`);
+- when the browser fires `online` after reconnecting;
+- on a 1-second debounce after any local repository mutation — mood create/edit/delete,
+  bulk/Daylio imports, metric/check-in changes, tag/group changes, app settings saves,
+  backup restore, and clear-all all call `SyncTriggerService.notify()` after their
+  transaction commits (and only after commits, so failed writes are not pushed);
+- on a manual **Sync now** from Settings (`syncNow()`).
+
+there is no periodic timer, tab-focus/visibility trigger, or background sync when the
+app is closed; changes made while closed are reconciled on the next startup or manual
+cycle. writes made while sync is disabled are retained locally and pushed on the next
+enable/startup cycle. `syncNow()` coalesces concurrent calls: if a local write schedules
+a cycle while one is already running (`activeSync`), `syncAgain` makes the loop run
+another pull/merge/push pass immediately after it finishes. `syncNow()`/`scheduleSync()`
+short-circuit when sync is disabled or the API key is empty (an enabled sync with an
+empty key reports a status error instead of calling the API).
+
+changing `apiBaseUrl` resets the cursor and `lastSyncedAt` so the new server is pulled
+from `since=0`. disabling sync aborts any in-flight request and leaves local data,
+tombstones, server data, and cursor untouched. before building a push snapshot,
+`SyncRepository.snapshot()` defensively normalizes and persists metadata for any record
+missing `updatedAt`/`isDeleted` (moods fall back to `loggedAt`/`timestamp`, other stores
+to the current time), so legacy or interrupted-migration rows cannot fail backend
+validation.
 
 tombstones are retained on both sides (no pruning yet). pushing all raw records
 each cycle keeps the protocol simple and idempotent; the backend's LWW rule
@@ -278,7 +300,7 @@ ignores stale local copies.
 
 ## indexeddb schema version & history
 
-the database is **`my_mood`**, schema version **5** (`core/data/idb.ts`). `getDB()` opens
+the database is **`my_mood`**, schema version **6** (`core/data/idb.ts`). `getDB()` opens
 the connection and, on upgrade, idempotently creates any missing stores/indexes for the
 current schema. legacy migrations (copying from the old `mood-tracker-db` database or from
 `mood_tracker*` localStorage keys, and normalizing embedded metric/check-in objects) have
