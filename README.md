@@ -24,7 +24,7 @@ my_mood is a private space to reflect on your day. log one mood a day, with opti
 
 ## quick installation
 
-Requires Docker with the Compose plugin. From the repository root:
+requires Docker with the Compose plugin. from the repository root:
 
 ```bash
 git clone https://github.com/gleb-28/my_mood.git
@@ -33,31 +33,31 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Open <http://localhost:8877> and verify the API at
-<http://localhost:8877/api/health> (`{"status":"ok"}`). Docker Compose reads
+open <http://localhost:8877> and verify the API at
+<http://localhost:8877/api/health> (`{"status":"ok"}`). docker Compose reads
 the root `.env` file (copy from `.env.example`); set a strong `API_KEY` for the
 `/api/sync` endpoints and adjust `FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`,
 or `BACKEND_DATA_DIR` there as needed. SQLite data is persisted in
 `./backend/data/my_mood.db` by default; stop the stack with `docker compose down`.
 
-Frontend-only mode (no backend; local-first PWA only):
+frontend-only mode (no backend; local-first PWA only):
 
 ```bash
 docker compose -f docker-compose.frontend.yaml up -d --build
 # open http://localhost:8877
 ```
 
-For local development without Docker see [frontend/README.md](frontend/README.md)
-and [backend/README.md](backend/README.md). See
+for local development without Docker see [frontend/README.md](frontend/README.md)
+and [backend/README.md](backend/README.md). see
 [deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
 deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.
 
 ## documentation
 
-Development, build, configuration and deployment instructions live with each
+development, build, configuration and deployment instructions live with each
 part of the repository:
 
-- [frontend/README.md](frontend/README.md) — Angular PWA setup, scripts, dev `/api` proxy, Nginx and Docker image.
+- [frontend/README.md](frontend/README.md) — angular PWA setup, scripts, dev `/api` proxy, Nginx and Docker image.
 - [backend/README.md](backend/README.md) — Go/Gin/GORM API setup, `.env` configuration, checks, graceful shutdown and Docker image.
 - [deploy/README.md](deploy/README.md) — Docker Compose full-stack run and VPS deployment via `deploy/deploy.sh`.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the app is structured, pages, data flow, styling.

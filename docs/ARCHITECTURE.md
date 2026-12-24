@@ -1,42 +1,53 @@
-# my_mood — Architecture & Data Guide
+# my_mood architecture & data guide
 
-my_mood is a **local-first** mood tracking PWA (Progressive Web App). It lets you log
-one mood entry per day, optionally enriched with custom scale metrics, check-ins,
-tags and a free-text note, then review your history through a calendar, counts and
-charts.
+my_mood is a **local-first** mood tracking PWA (Progressive Web App) with an
+optional self-hosted Go backend. it lets you log one mood entry per day, optionally
+enriched with custom scale metrics, check-ins, tags and a free-text note, then
+review your history through a calendar, counts and charts.
 
-Everything is stored on the device in **IndexedDB**; there is no backend. Data can be
-exported/imported as a full JSON backup, and all entries can be exported as a
-human-readable CSV.
+all user data lives on the device in **IndexedDB**; the app works without any
+server. data can be exported/imported as a full JSON backup, all entries can be
+exported as a human-readable CSV, and Daylio CSV exports can be merged in. the
+Go backend in [`../backend/`](../backend/README.md) exposes `/api/health` and a
+token-protected `/api/sync` API backed by SQLite; the Angular client currently
+stays local-first and has no sync client wired in yet.
 
-> **Design note:** all UI copy is rendered **lowercase** by design. The global
+> **design note:** all UI copy is rendered **lowercase** by design. the global
 > stylesheet (`src/styles/styles.scss`) sets `text-transform: lowercase` on
 > `html, body`, so the casing written in templates does not matter visually.
-> Section titles are the only exception that are forced to uppercase.
+> section titles are the only exception that are forced to uppercase.
 
----
+## tech stack
 
-## 1. Tech stack
-
-| Concern     | Choice                                                                       |
+| concern     | choice                                                                       |
 | ----------- | ---------------------------------------------------------------------------- |
 | Framework   | Angular 21 (standalone components, signals)                                  |
 | Routing     | `@angular/router`, lazy `loadComponent` per page                             |
 | State       | Angular **signals** inside `providedIn: 'root'` state services               |
 | Persistence | **IndexedDB** via [`idb`](https://github.com/jakearchibald/idb)              |
 | Charts      | `chartist` (mood line + per-metric line graphs)                              |
-| UI assets   | Angular CDK Dialog, Material Icons, Lato font (self-hosted) |
-| Modals      | `@angular/cdk/dialog` wrapped by the dumb `<app-modal>` component                           |
+| UI assets   | Angular CDK Dialog, Material Icons, Lato font (self-hosted)                 |
+| Modals      | `@angular/cdk/dialog` wrapped by the dumb `<app-modal>` component           |
 | PWA         | Angular Service Worker (`@angular/service-worker`)                           |
 | Styling     | SCSS with CSS custom properties (auto light/dark via `prefers-color-scheme`) |
+| Backend     | Go 1.27 + Gin + GORM + pure-Go SQLite (optional, `backend/`)                 |
 
----
+## repository layout
 
-## 2. Application shell & navigation
+```text
+frontend/    # angular 21 PWA (Node/npm project)
+backend/     # go API (Gin + GORM + SQLite, no CGO)
+deploy/      # docker Compose/VPS deploy script, config and docs
+docs/        # architecture and data documentation
+docker-compose.yaml          # full-stack compose file
+docker-compose.frontend.yaml # frontend-only compose file (no backend)
+```
+
+## application shell & navigation
 
 - `main.ts` bootstraps the standalone `App` component with `appConfig`.
-- `app.config.ts` wires the router (`withViewTransitions()`), the service worker and
-  global error listeners.
+- `app.config.ts` wires the router (`withViewTransitions()`), the service worker
+  (enabled in production, `registerWhenStable:30000`) and global error listeners.
 - `App` (`app.ts`) injects `AppLoadingService` and `PwaUpdateService` and calls
   `appLoading.initialize()` / `pwaUpdate.init()` at startup.
 - `AppLoadingService` (`core/services/app-loading.service.ts`) loads every feature state
@@ -47,27 +58,28 @@ human-readable CSV.
   area, the bottom navigation bar, the initial page-loader overlay (`app-page-loader`) and
   the PWA update banner.
 
-### Routes (`app.routes.ts`)
+### routes (`app.routes.ts`)
 
-| Path       | Component           | Purpose                                                      |
-| ---------- | ------------------- | ------------------------------------------------------------ |
-| `` (empty) | → redirect          | redirects to `log`                                           |
-| `log`      | `LogComponent`      | log / edit **today's** mood                                  |
-| `history`  | `HistoryComponent`  | History shell (range toggle + period nav) with lazy children |
-| `history/week` | `HistoryPeriodViewComponent` | week subpage (lazy) |
-| `history/month` | `HistoryPeriodViewComponent` | month subpage (lazy) — default child |
-| `history/year` | `YearViewComponent` | year subpage (lazy): mood heatmap, yearly graphs, monthly activity bars |
-| `settings` | `SettingsComponent` | manage metrics, check-ins, tags, app settings, export/import |
-| `**`       | → redirect          | fallback to `log`                                            |
+| path           | component                     | purpose                                                        |
+| -------------- | ----------------------------- | -------------------------------------------------------------- |
+| `''`           | → redirect                    | redirects to `log`                                             |
+| `log`          | `LogComponent`                | log / edit **today's** mood                                    |
+| `history`      | `HistoryComponent`            | history shell (range toggle + period nav) with lazy children   |
+| `history/week` | redirect guard                | redirects to the current week (`/history/week/YYYY-MM-DD`)     |
+| `history/week/:period` | `HistoryPeriodViewComponent` | week subpage (lazy)                                  |
+| `history/month` | redirect guard               | redirects to the current month (`/history/month/YYYY-MM`)      |
+| `history/month/:period` | `HistoryPeriodViewComponent` | month subpage (lazy) — default child                  |
+| `history/year` | redirect guard                | redirects to the current year (`/history/year/YYYY`)           |
+| `history/year/:period` | `YearViewComponent`  | year subpage (lazy): mood heatmap, yearly graphs, monthly bars |
+| `settings`     | `SettingsComponent`           | manage metrics, check-ins, tags, app settings, export/import   |
+| `**`           | → redirect                    | fallback to `log`                                              |
 
-All three pages are lazily loaded; the bottom nav (`shared/ui/bottom-nav`) links between
+all pages are lazily loaded; the bottom nav (`shared/ui/bottom-nav`) links between
 them and resets the `.content-area` scroll position to the top on every tap.
 
----
+## frontend directory structure
 
-## 3. Directory structure
-
-```
+```text
 src/app/
 ├── core/                       # cross-cutting infrastructure (no feature UI)
 │   ├── data/
@@ -103,69 +115,70 @@ src/app/
 │   │   ├── components/          # reusable history blocks (mood-calendar, mood-heatmap, …)
 │   │   ├── pages/               # lazy period-view (week / month) + year-view
 │   │   ├── pipes/               # historyRange pipe
-│   │   └── data/                # history.models, history.state, history.stats
+│   │   └── data/                # history.models, history.state, history.stats, route utils
 │   └── settings/                # settings PAGE + app settings + backup
 │       └── data/                # app-settings (models/repo/state), backup (models/service/repository)
 │
 └── shared/                     # reusable, feature-agnostic pieces
-    ├── ui/                    # dumb presentational components (no state/services)
-    │   ├── accordion/         # collapsible section (app-accordion)
-    │   ├── toggle/            # iOS-style switch (app-toggle)
-    │   ├── modal/             # dumb modal wrapper around CDK Dialog (app-modal)
-    │   ├── card/              # MoodEntryCardComponent (size s | m)
-    │   ├── range-picker/      # native range slider bound to a ScaleMetric
-    │   ├── confirm-dialog/    # confirmation prompt built on CDK ModalComponent
-    │   ├── segmented-toggle/  # segmented option toggle (range / week start)
-    │   ├── page-loader/       # initial full-page loading animation
-    │   ├── spinner/           # inline loading spinner
-    │   ├── pwa-update-banner/ # update prompt banner
-    │   └── bottom-nav/        # primary navigation
-    ├── directives/            # textarea-auto-resize, load-on-viewport
-    ├── helpers/               # date.helpers.ts (all date math lives here)
-    └── pipes/                 # logged-at pipe
+    ├── ui/                     # dumb presentational components (no state/services)
+    │   ├── accordion/          # collapsible section (app-accordion)
+    │   ├── toggle/             # iOS-style switch (app-toggle)
+    │   ├── modal/              # dumb modal wrapper around CDK Dialog (app-modal)
+    │   ├── card/               # MoodEntryCardComponent (size s | m)
+    │   ├── range-picker/       # native range slider bound to a ScaleMetric
+    │   ├── confirm-dialog/     # confirmation prompt built on CDK ModalComponent
+    │   ├── segmented-toggle/   # segmented option toggle (range / week start)
+    │   ├── page-loader/        # initial full-page loading animation
+    │   ├── spinner/            # inline loading spinner
+    │   ├── pwa-update-banner/  # update prompt banner
+    │   └── bottom-nav/         # primary navigation
+    ├── directives/             # textarea-auto-resize, load-on-viewport
+    ├── helpers/                # date.helpers.ts (all date math lives here)
+    ├── pipes/                  # logged-at pipe
+    └── services/               # dialog.service.ts (confirm prompt service)
 ```
 
-### Path aliases (short imports)
+### path aliases (short imports)
 
-Defined in `tsconfig.json` (`compilerOptions.paths`):
+defined in `frontend/tsconfig.json` (`compilerOptions.paths`):
 
-| Alias | Points to |
+| alias | points to |
 | --- | --- |
 | `@core/*` | `src/app/core/*` |
 | `@features/*` | `src/app/features/*` |
 | `@shared/*` | `src/app/shared/*` |
 
-Cross-folder imports use these (e.g. `import { MoodState } from '@features/moods/data/mood.state'`). Same-folder imports keep `./`. Dynamic `import()` in routes uses the alias too (`import('@features/moods/log/log.component')`).
+cross-folder imports use these (e.g. `import { MoodState } from '@features/moods/data/mood.state'`). same-folder imports keep `./`. dynamic `import()` in routes uses the alias too (`import('@features/moods/log/log.component')`).
 
-### UI components are dumb (`shared/ui`)
+### ui components are dumb (`shared/ui`)
 
-Every component under `shared/ui` is **presentation-only**: it receives all data through
-`input()`s and emits intent through `output()`s. None inject feature states,
-repositories, or services. The one plumbing exception is `ModalComponent`
+every component under `shared/ui` is **presentation-only**: it receives all data through
+`input()`s and emits intent through `output()`s. none inject feature states,
+repositories, or services. the one plumbing exception is `ModalComponent`
 (Angular CDK's `Dialog`). `ConfirmDialogComponent` is mounted by `DialogService` and
 renders its prompt through `ModalComponent`.
 
 - `ModalComponent` (`shared/ui/modal`, `<app-modal>`) is the single modal shell for the app.
-  It owns no state: `[open]` controls visibility, `(closed)` fires on backdrop click / ESC,
+  it owns no state: `[open]` controls visibility, `(closed)` fires on backdrop click / ESC,
   `[title]` renders an optional heading, `size` picks `default` (400px card) or `wide`
   (80dvw, scrollable — used by the day-entry modal), and the body is projected via
-  `<ng-content>`. The form state lives in the feature's `*-form.ts` controller; the modal
+  `<ng-content>`. the form state lives in the feature's `*-form.ts` controller; the modal
   only mirrors it (`[open]="form.isOpen()" (closed)="form.close()"`).
-  Used by `manage-check-ins`, `manage-scale-metrics`, `manage-tags` (group + tag modals)
+  used by `manage-check-ins`, `manage-scale-metrics`, `manage-tags` (group + tag modals)
   and `day-entry-modal`.
 - `MoodEntryCardComponent` takes `entry` plus **already-resolved** display data
   (`scaleMetrics`, `checkIns`, `tags`) from its parent — it never reads the stores
-  itself. Parents resolve via `scaleMetricsState.resolve(...)`,
+  itself. parents resolve via `scaleMetricsState.resolve(...)`,
   `checkInsState.resolve(...)`, `tagsState.resolve(...)`.
-- Feature pages own the data access and pass it down; styling for UI components lives
+- feature pages own the data access and pass it down; styling for UI components lives
   in each component's own `.scss` (not the global stylesheet).
 
-### The `feature/data` convention
+### the `feature/data` convention
 
-Each feature folder that owns persisted data contains a `data/` subfolder with three
-files, always the same shape:
+each feature folder that owns persisted data contains a `data/` subfolder with the
+same shape:
 
-| File                      | Responsibility                                                                                        |
+| file                      | responsibility                                                                                        |
 | ------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `<feature>.models.ts`     | TypeScript interfaces + constants (colors, presets) for that feature. **No** storage code.            |
 | `<feature>.repository.ts` | Thin idb access — CRUD for the feature's store(s). Injectable.                                        |
@@ -173,13 +186,13 @@ files, always the same shape:
 | `<feature>-form.ts`       | Optional: reusable form controller (signals + validation + save). E.g. `MoodEntryForm`.               |
 | `<feature>.stats.ts`      | Optional: pure derived-data helpers (e.g. `history.stats.ts`: calendar grid, chart series, tag stats). |
 
-This keeps **storage concerns** (`repository`) separate from **in-memory reactive
+this keeps **storage concerns** (`repository`) separate from **in-memory reactive
 state** (`state`), **form/business logic** (`*-form.ts`), **derived-data math**
-(`*.stats.ts`), and from **type definitions** (`models`). Components stay presentation-
-only: they bind to signals and call controller methods. Features never read each
+(`*.stats.ts`), and from **type definitions** (`models`). components stay presentation-
+only: they bind to signals and call controller methods. features never read each
 other's repositories — they depend on other _states_ only when they need to join data.
 
-Shared form controller `MoodEntryForm` (`features/moods/data/mood-entry-form.ts`) is
+shared form controller `MoodEntryForm` (`features/moods/data/mood-entry-form.ts`) is
 used by both the Log page and the day-entry modal, removing duplicated selection logic;
 `MoodEntryFieldsComponent` (`features/moods/mood-entry-fields/`) renders their shared
 mood-scale, scale-metric, check-in, tag and note fields.
@@ -187,11 +200,9 @@ mood-scale, scale-metric, check-in, tag and note fields.
 period/calendar/counts state; pure series/calendar/tag-stat functions live in
 `history.stats.ts` and are reused by the graph components and tag stats.
 
----
+## data flow
 
-## 4. Data flow
-
-```
+```text
 Component
    │ inject
    ▼
@@ -204,39 +215,37 @@ Repository (idb CRUD)
 core/data/idb.ts  ──getDB()──▶  IndexedDB ("my_mood")
 ```
 
-1. **Startup** — `AppLoadingService.initialize()` calls `load()` on every state service in
-   parallel while the initial page loader is shown. Each state asks its repository for
+1. **startup** — `AppLoadingService.initialize()` calls `load()` on every state service in
+   parallel while the initial page loader is shown. each state asks its repository for
    records and writes them into a `signal`.
 2. **UI reads** — components read state signals directly (or `computed` values derived
-   from them). The UI updates automatically when signals change.
-3. **Mutations** — a component calls an `async` method on the state (e.g.
-   `moodState.saveEntryForDate(...)`). The state updates its signal **optimistically**,
+   from them). the UI updates automatically when signals change.
+3. **mutations** — a component calls an `async` method on the state (e.g.
+   `moodState.saveEntryForDate(...)`). the state updates its signal **optimistically**,
    then persists via the repository; on failure it rolls the signal back and sets an
    `error` signal.
-4. **Joins** — a mood entry stores only **values/ids**. To display them, components ask
+4. **joins** — a mood entry stores only **values/ids**. to display them, components ask
    the owning state to _resolve_ them: `scaleMetricsState.resolve(entry.scaleMetrics)`
    and `checkInsState.resolve(entry.checkIns)` return the value(s) enriched with the
-   current label/icon/color from settings. If a definition was deleted, it is silently
+   current label/icon/color from settings. if a definition was deleted, it is silently
    dropped from display.
 
-See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
+see [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 
----
+## pages in detail
 
-## 5. Pages in detail
+### log (`features/moods/log`)
 
-### Log (`features/moods/log`)
-
-- Shows **today's** entry if it exists (icon, scale, time logged, metrics, check-ins,
+- shows **today's** entry if it exists (icon, scale, time logged, metrics, check-ins,
   tags, note) with an **edit** toggle.
-- Form: 5-point mood scale → optional scale-metric sliders (`RangePickerComponent`) →
+- form: 5-point mood scale → optional scale-metric sliders (`RangePickerComponent`) →
   check-in toggle pills → tag pills grouped by tag group → note textarea.
-- Saving updates today's entry if one exists, otherwise creates one. Only **one entry
+- saving updates today's entry if one exists, otherwise creates one. only **one entry
   per calendar day** is allowed (enforced by matching on the day's start timestamp).
 
-### History (`features/history`)
+### history (`features/history`)
 
-> The widgets this page composes live with the feature they belong to: `DayEntryModalComponent`
+> the widgets this page composes live with the feature they belong to: `DayEntryModalComponent`
 > and `MoodGraphComponent` under `features/moods/`, `ScaleMetricGraphComponent` under
 > `features/scale-metrics/`, `CheckInMapList` under `features/check-ins/`, and
 > `TagGroupStatsComponent` under `features/tags/`. `history/` holds the page shell, the
@@ -245,54 +254,56 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 > `historyRange` pipe in `history/pipes/`, and its page-level `data/` (models,
 > `HistoryState`, stats helpers).
 
-- **Subroutes + lazy loading** — `history` is a shell route with children `week`, `month`
-  (default; `''` redirects here) and `year`, each with a dynamic `:period` param
-  (`/history/week/YYYY-MM-DD`, `/history/month/YYYY-MM`, `/history/year/YYYY`). Children are
-  lazy-loaded with `loadComponent`; week and month share `HistoryPeriodViewComponent`
-  (`pages/period-view`), while year renders `YearViewComponent`
-  (`pages/year-view`). The subpage toggle (`SegmentedToggleComponent` with `link`
-  options) links to the **current** period of each range (`currentPeriodDate`), so pressing
-  week / month / year always lands on today's week / month / year; deep links still work.
-  When the viewed period is not today's, the active range segment switches to the
+- **subroutes + lazy loading** — `history` is a shell route with lazy children `week`,
+  `month` (default; `''` redirects here) and `year`, each with a dynamic `:period` param
+  (`/history/week/YYYY-MM-DD`, `/history/month/YYYY-MM`, `/history/year/YYYY`). short
+  paths (`/history/week`, `/history/month`, `/history/year`) redirect to the current
+  period through `historyPeriodRedirectGuard`. week and month share
+  `HistoryPeriodViewComponent` (`pages/period-view`), while year renders
+  `YearViewComponent` (`pages/year-view`). the subpage toggle
+  (`SegmentedToggleComponent` with `link` options) links to the **current** period of
+  each range (`currentPeriodDate`), so pressing week / month / year always lands on
+  today's week / month / year; deep links still work.
+  when the viewed period is not today's, the active range segment switches to the
   secondary (outlined) style (`SegmentedToggleComponent.activeVariant`), hinting that
   pressing it returns to the current period.
   `HistoryState.range` is derived from the router URL and `rangeLabel` gives the period
   title (`"December 2026"` / `"2026"` / `"Dec 14 – 20, 2026"`); `PeriodNavComponent` moves
-  by one period of the active range. Tapping the period title opens `PeriodPickerComponent`
+  by one period of the active range. tapping the period title opens `PeriodPickerComponent`
   (CDK modal) listing every period of the active range that has entries plus the currently
   viewed period (even if empty), with the active option centered and focused; selecting one
   navigates to that period. `historyRange` pipe exposes the range noun to templates.
-- **Period view** (`pages/period-view`) composes the dumb blocks below; range-specific
+- **period view** (`pages/period-view`) composes the dumb blocks below; range-specific
   behaviour is centralized in `HistoryState` / `history.stats.ts` (calendar cells, entry
   filtering, graph series, check-in days) and passed down via a `range` input:
-  - **Mood Calendar** (`MoodCalendarComponent`, `components/mood-calendar`) — weekday header
-    + day cells; each day shows a mood dot colored by score. Renders the full month grid for
-    month or a single Monday–Sunday week for week. Future days are not clickable.
-  - **Clicking a past day** opens `DayEntryModalComponent` to view / create / edit / delete
+  - **mood calendar** (`MoodCalendarComponent`, `components/mood-calendar`) — weekday header
+    + day cells; each day shows a mood dot colored by score. renders the full month grid for
+    month or a single Monday–Sunday week for week. future days are not clickable.
+  - **clicking a past day** opens `DayEntryModalComponent` to view / create / edit / delete
     that day's entry.
-  - **Mood Count** (`MoodCountsComponent`) — bar per score with counts and percentages.
-  - **Graphs** (`HistoryGraphsComponent`) — `MoodGraphComponent` (chartist line) plus one
+  - **mood count** (`MoodCountsComponent`) — bar per score with counts and percentages.
+  - **graphs** (`HistoryGraphsComponent`) — `MoodGraphComponent` (chartist line) plus one
     collapsible `ScaleMetricGraphComponent` per active metric; expanded/collapsed state in
-    `localStorage`. Week graphs always keep all seven day slots with day-number labels;
+    `localStorage`. week graphs always keep all seven day slots with day-number labels;
     month graphs trim to days with data.
-  - **Check-ins** (`HistoryCheckInsComponent`) — `CheckInMapList` per check-in; completed-day
+  - **check-ins** (`HistoryCheckInsComponent`) — `CheckInMapList` per check-in; completed-day
     strip labels follow the active range.
-  - **Tags** (`HistoryTagsComponent`) — `TagGroupStatsComponent` per tag group.
-  - **Log** (`HistoryLogComponent`) — entries newest first with resolved chips and notes;
+  - **tags** (`HistoryTagsComponent`) — `TagGroupStatsComponent` per tag group.
+  - **log** (`HistoryLogComponent`) — entries newest first with resolved chips and notes;
     lazy-loaded in pages of 10 via `appLoadOnViewport` + `app-spinner`.
-- **Year view** (`pages/year-view`) — replaces the month calendar with `MoodHeatmapComponent`
+- **year view** (`pages/year-view`) — replaces the month calendar with `MoodHeatmapComponent`
   (GitHub-style weeks × weekdays grid colored by mood, month labels, today outline, click
-  to open the day modal). A toggle switches the heatmap to a vertical layout (columns =
+  to open the day modal). a toggle switches the heatmap to a vertical layout (columns =
   months, rows = dates 1–31); the choice persists in `localStorage`. `HistoryGraphsComponent`
   switches the mood and scale-metric line graphs to the full year (month names on the
   x-axis) and inserts two bar graphs after the mood graph: `MonthlyMoodBarGraphComponent`
   (average monthly mood, 12 bars) and `WeekdayMoodBarGraphComponent` (average daily mood
-  per weekday, 7 bars). Year check-ins and tags swap their day strips for
+  per weekday, 7 bars). year check-ins and tags swap their day strips for
   `MonthlyActivityBarGraphComponent` (counts per month Jan–Dec).
 
-### Settings (`features/settings`)
+### settings (`features/settings`)
 
-> The management panels live with their features: `ManageScaleMetricsComponent` in
+> the management panels live with their features: `ManageScaleMetricsComponent` in
 > `features/scale-metrics/`, `ManageCheckInsComponent` in `features/check-ins/`, and
 > `ManageTagsComponent` in `features/tags/`. `settings/` holds the page component, the
 > singleton app settings, and the backup service.
@@ -301,32 +312,117 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   custom scale metrics (label, min/max, material icon or emoji, color).
 - `ManageCheckInsComponent` — add/edit/delete check-in toggles.
 - `ManageTagsComponent` — manage tag groups (label/color/order) and tags inside them.
-- **General** — week start day (Sunday/Monday), persisted as a singleton document.
-- **Export data** — human-readable **CSV export** of all mood entries: `BackupService.
+- **general** — week start day (Sunday/Monday), persisted as a singleton document.
+- **export data** — human-readable **CSV export** of all mood entries: `BackupService.
   exportCsvToFile()` builds the file via `features/settings/data/export-csv.ts`
-  (`buildEntriesCsv`) and downloads `my_mood-entries-YYYY-MM-DD.csv`. One row per entry
+  (`buildEntriesCsv`) and downloads `my_mood-entries-YYYY-MM-DD.csv`. one row per entry
   (oldest → newest), columns: `Date`, `Weekday`, `Logged At` (date + time), `Mood` (label),
   `Note`, one column per configured scale metric (`value/max`, e.g. `4/10`), one per
   check-in (`yes`/`no`), and `Tags` (`group: #tag` space-separated).
-  Ids/colors/icons are never written — only labels — so it opens cleanly in a spreadsheet.
-- **Backup** — full-backup JSON **export** / **import** (entries + all settings: scale
-  metrics, check-ins, tags, app settings), **Import from Daylio** (CSV merge — only missing
+  ids/colors/icons are never written — only labels — so it opens cleanly in a spreadsheet.
+- **backup** — full-backup JSON **export** / **import** (entries + all settings: scale
+  metrics, check-ins, tags, app settings), **import from Daylio** (CSV merge — only missing
   days are added, existing days are kept; Daylio activities become tags in the
   `activities` group, scales become scale metrics — `Stress`/`Energy` map to the built-in
   presets, others create custom trackers; imported entries are flagged `imported`), and
-  **clear all** (entries + reset settings). Backup restore and clear-all run in a single
+  **clear all** (entries + reset settings). backup restore and clear-all run in a single
   cross-store IndexedDB transaction (`BackupRepository`), so failures leave existing data
   untouched; Daylio import batches new tag/group and metric writes through
   `TagsState.addMany()` / `ScaleMetricsState.addMany()`.
-  Business logic lives in `features/settings/data/backup.service.ts` (`BackupService`) and
+  business logic lives in `features/settings/data/backup.service.ts` (`BackupService`) and
   `features/settings/data/daylio-import.ts`; the component only handles confirm dialogs and
   feedback.
 
----
+## backend & sync api
 
-## 6. Shared building blocks
+the optional Go backend lives in [`../backend/`](../backend/README.md):
 
-| Item                          | Location                         | Notes                                                                                                                                                                                                           |
+```text
+backend/
+  cmd/api/              # entry point + HTTP server + graceful shutdown
+  internal/config/      # env/.env configuration
+  internal/database/    # SQLite/GORM setup, pragmas and migrations
+  internal/handlers/    # health and sync handlers
+  internal/middleware/  # Bearer token auth
+  internal/models/      # sync payload and record structs
+  internal/repository/  # LWW sync persistence and queries
+  internal/router/      # Gin route registration
+```
+
+- **runtime** — Go 1.27, Gin, GORM and pure-Go SQLite
+  ([`github.com/glebarez/sqlite`](https://github.com/glebarez/sqlite), no CGO). it reads
+  the root `.env` (searching upward from the working directory) and lets existing
+  environment variables win. `BACKEND_PORT` defaults to `8080`, `DB_PATH` to
+  `./data/my_mood.db`, `GIN_MODE` to `debug`; `API_KEY` is required.
+- **routes** — `GET /api/health` is always open and returns `{"status":"ok"}`.
+  `GET /api/sync?since=<ms>` and `POST /api/sync` require
+  `Authorization: Bearer <API_KEY>` (constant-time compare; missing or wrong tokens
+  return `401` with `WWW-Authenticate: Bearer`).
+- **push (`POST /api/sync`)** — accepts a grouped JSON payload (`moods`, `scaleMetrics`,
+  `checkIns`, `tags`, `tagGroups`, `appSettings`), at most 10 MiB and one strict JSON
+  document. every record needs a non-empty `id` and `updatedAt > 0`; optional
+  `isDeleted` marks a tombstone. valid records are upserted in one transaction with
+  last-write-wins: an incoming write overwrites an existing row only when
+  `updatedAt >=` the stored value. invalid payloads return `400`, successful pushes
+  return `{"status":"ok"}`.
+- **pull (`GET /api/sync?since=<ms>`)** — returns every record with
+  `updatedAt > since` (default `0`; invalid/negative values return `400`), grouped in the
+  same payload shape and ordered by `updatedAt` ascending within each group. soft-deleted
+  records are included as tombstones so clients can delete local copies.
+- **storage** — one SQLite table per entity (`moods`, `scale_metrics`, `check_ins`,
+  `tags`, `tag_groups`, `app_settings`) with `id`, `updated_at`, `is_deleted` and a raw
+  JSON `data` column (plus an index on `updated_at`). migrations are idempotent
+  (`CREATE TABLE/INDEX IF NOT EXISTS`). SQLite runs in WAL mode with
+  `busy_timeout=5000`, `foreign_keys=ON`, and a single pooled connection.
+- **shutdown** — `SIGINT`/`SIGTERM` triggers a graceful HTTP shutdown with a 10-second
+  timeout, then closes the database.
+
+the Angular app currently reads and writes IndexedDB only; a client sync service is not
+wired in yet, so the backend API is optional scaffolding for sync. see
+[`DATA.md`](./DATA.md) for the server record schema.
+
+## build & deployment
+
+- **angular build** (`frontend/angular.json`) — production builds use the
+  `@angular/build:application` builder, enable the service worker
+  (`ngsw-config.json`), include `@fontsource/lato` styles and
+  `src/styles/styles.scss`, and enforce initial bundle/style budgets. output goes to
+  `frontend/dist/my_mood/browser`. `npm run build` also runs
+  `node scripts/patch-ngsw-shell.mjs` (`postbuild`), which moves the entry chunks
+  referenced by `index.html` (main, styles, modulepreloaded shared chunks) from the lazy
+  `app-chunks` group into the prefetched `app-shell` group so offline loading works after
+  the first visit. development builds skip the service worker manifest.
+- **nginx** (`frontend/nginx.conf`) — production template with `try_files` SPA fallback
+  to `index.html`; `location = /healthz` returns `200 ok` directly from Nginx (no backend
+  needed); `/api/` is proxied to `backend:${BACKEND_PORT}` where `${BACKEND_PORT}` is
+  substituted by the official nginx entrypoint (default `8080`). `backend` is resolved at
+  request time via Docker's DNS resolver (`127.0.0.11`), so the frontend container can run
+  standalone and `/api/*` returns `502` until a backend exists. hashed assets get
+  `Cache-Control: public, immutable` for one year; `index.html` and `ngsw.json` get
+  `no-cache, no-store, must-revalidate`.
+- **docker images** — `frontend/Dockerfile` runs `npm ci` and the production build on
+  `node:20-alpine`, then copies output into `nginx:alpine` as a config template with
+  `BACKEND_PORT=8080`. `backend/Dockerfile` builds a static binary
+  (`CGO_ENABLED=0`, `-trimpath -ldflags="-s -w"`) on `golang:1.27-alpine` and runs it on
+  `alpine:3.22` with `ca-certificates`, `tzdata`, `/app/data` and port `8080`.
+- **compose** — root `.env` (copy from `.env.example`) configures both files.
+  `docker-compose.yaml` runs the full stack: SQLite persisted via
+  `BACKEND_DATA_DIR` (default `./backend/data`) mounted at `/app/data`; backend
+  healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes
+  `FRONTEND_PORT` (default `8877`) and healthchecks its own `/healthz`.
+  `docker-compose.frontend.yaml` runs only the frontend (no `API_KEY` needed, app usable
+  offline/local-first; `/healthz` stays healthy, `/api/*` returns `502`).
+- **deploy** — [`../deploy/deploy.sh`](../deploy/deploy.sh) syncs the repo to a VPS over
+  SSH, preserves remote `.env`/SQLite data, and runs Compose with
+  `docker-compose.yaml` or, when `FRONTEND_ONLY=true` in `deploy/deploy.env`,
+  `docker-compose.frontend.yaml`. see [`../deploy/README.md`](../deploy/README.md).
+- **CI** (`.github/workflows/ci.yml`) — backend job runs `go vet ./...`,
+  `go test ./...`, `go build ./cmd/api`; frontend job runs `npm ci` and
+  `npm run build` on Node 20.
+
+## shared building blocks
+
+| item                          | location                         | notes                                                                                                                                                                                                           |
 | ----------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ModalComponent`              | `shared/ui/modal`                | Dumb modal shell wrapping Angular CDK `Dialog`. Inputs: `open`, `title`, `size` (`'default'` \| `'wide'`); output: `closed` (backdrop click / ESC). Body projected with `<ng-content>`. Used by all feature modals. |
 | `MoodEntryCardComponent`      | `shared/ui/card`                 | Dumb card for a mood entry; `size` `'s'`/`'m'`; takes entry + resolved metrics/check-ins/tags. Used by Log and History. |
@@ -360,31 +456,29 @@ See [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 | `NotificationService`         | `core/services`                  | transient toasts (`success/error/info`) rendered as lightweight DOM toasts; states call it on add/update/delete.                                                                                                      |
 | `PwaUpdateService`            | `core/services`                  | checks the SW for updates every 2 min, prompts to reload on `VERSION_READY`.                                                                                                                                    |
 
----
+## theming & styling
 
-## 7. Theming & styling
-
-- Global styles: `src/styles/styles.scss` is the entry point; it composes focused
+- global styles: `src/styles/styles.scss` is the entry point; it composes focused
   partials in `src/styles/` (`_variables`, `_fonts`, `_base`, `_utilities`, `_chips`,
-  `_buttons`, `_forms`, `_primitives`, `_toasts`, `_transitions`). Chartist's base
+  `_buttons`, `_forms`, `_primitives`, `_toasts`, `_transitions`). chartist's base
   line-chart rules live in `_chartist-base.scss` and are mixed into the graph
-  components instead of being imported globally. Component-specific styling stays in
+  components instead of being imported globally. component-specific styling stays in
   each component's `.scss`.
-- Theme tokens: `src/styles/_variables.scss` — CSS custom properties for mood colors
-  (`--mood-1`…`--mood-5`), accent, backgrounds, text, borders. A
+- theme tokens: `src/styles/_variables.scss` — CSS custom properties for mood colors
+  (`--mood-1`…`--mood-5`), accent, backgrounds, text, borders. a
   `@media (prefers-color-scheme: dark)` block switches the palette automatically.
-- Mixins (`hover` guards against stuck mobile hover): `src/styles/_mixins.scss`.
-- **Lowercase UI**: `html, body { text-transform: lowercase; }` — every label, title and
+- mixins (`hover` guards against stuck mobile hover): `src/styles/_mixins.scss`.
+- **lowercase UI**: `html, body { text-transform: lowercase; }` — every label, title and
   button is lowercase by default. `.section-title` re-forces uppercase for section
-  headers. Keep this in mind when adding text: write it naturally, the transform handles
+  headers. keep this in mind when adding text: write it naturally, the transform handles
   presentation.
-- Native **view transitions** (fade up/down) are defined in `src/styles/_transitions.scss`
+- native **view transitions** (fade up/down) are defined in `src/styles/_transitions.scss`
   and enabled via `withViewTransitions()` in the router config.
-- Text selection is globally disabled except in inputs / `.selectable` elements.
-- **Modal styling**: CDK renders the overlay shell (backdrop, overlay container) directly
-  under `<body>`, outside any component's DOM. Root modal classes (`.app-modal`,
+- text selection is globally disabled except in inputs / `.selectable` elements.
+- **modal styling**: CDK renders the overlay shell (backdrop, overlay container) directly
+  under `<body>`, outside any component's DOM. root modal classes (`.app-modal`,
   `.app-modal--wide`, `.app-modal-backdrop`, `.cdk-overlay-container`, `.g-modal-actions`)
   therefore live in `shared/ui/modal/modal.component.scss`, which is **not** emulated-scoped
-  (`ViewEncapsulation.None`). Styles for a modal's *content* stay in the owning feature's
+  (`ViewEncapsulation.None`). styles for a modal's *content* stay in the owning feature's
   component `.scss` (e.g. `day-entry-modal.component.scss`) — projected content is stamped
   with the feature component's own scope, so those rules still apply inside the overlay.
