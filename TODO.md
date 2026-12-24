@@ -31,13 +31,13 @@
 
 - [] beatiful pdf data export
 - [] auth
-- [] env file
 - [] localization
 - [] graph colorful dots and line depended on mood color
 - [] restore prev rout when user switches pages(behavior setting)
 
 ## Done
 
+- [x] env file
 - [x] global stylesheet cleanup: remove Material theme (`src/styles/styles.scss:1-2, 19-26`), Chartist CSS (`:4`) and Material Icons font (`:5`) imports after dropping those deps; split/scope remaining global overrides in 941-line `styles/styles.scss`
 - [x] `ModalComponent`: store and unsubscribe `backdropClick`/`keydownEvents` subscriptions in `closeDialog()`/`ngOnDestroy()` instead of relying on stream completion (`src/app/shared/ui/modal/modal.component.ts:77-79`)
 - [x] remove Material from the initial bundle: replace root `MatSnackBar` in `NotificationService` with a small custom toast (`src/app/core/services/notification.service.ts:1-18`); currently drags ~107 KiB Material+CDK into the initial chunk

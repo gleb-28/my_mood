@@ -40,9 +40,17 @@ the root `.env` file (copy from `.env.example`); set a strong `API_KEY` for the
 or `BACKEND_DATA_DIR` there as needed. SQLite data is persisted in
 `./backend/data/my_mood.db` by default; stop the stack with `docker compose down`.
 
+Frontend-only mode (no backend; local-first PWA only):
+
+```bash
+docker compose -f docker-compose.frontend.yaml up -d --build
+# open http://localhost:8877
+```
+
 For local development without Docker see [frontend/README.md](frontend/README.md)
 and [backend/README.md](backend/README.md). See
-[deploy/README.md](deploy/README.md) for Compose details and VPS deployment.
+[deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
+deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.
 
 ## documentation
 

@@ -23,6 +23,7 @@ Fill in `deploy/deploy.env`:
 | `VPS_USER` | SSH user on the server (must be able to run Docker Compose and write `VPS_PATH`) |
 | `VPS_HOST` | Server hostname or IP |
 | `VPS_PATH` | Absolute target directory, e.g. `/home/my_mood` |
+| `FRONTEND_ONLY` | `false` by default; set `true` to deploy only the frontend (`docker-compose.frontend.yaml`) |
 
 `deploy/deploy.env` stays local and is ignored by Git and excluded from sync.
 
@@ -69,8 +70,26 @@ The script:
    `deploy/deploy.env`, `node_modules`, `frontend/dist`, `frontend/.angular`,
    `backend/data`, `backend/bin`, and `docs`. Remote `backend/data` is preserved.
 4. On the server, creates `$VPS_PATH/.env` from `.env.example` if missing.
-5. Runs `docker compose down`, `docker compose build --no-cache`, and
-   `docker compose up -d`.
+5. Runs `docker compose -f <compose file> down`, `build --no-cache`, and
+   `up -d` using `docker-compose.yaml`, or `docker-compose.frontend.yaml` when
+   `FRONTEND_ONLY=true`.
+
+## Frontend-only deployment
+
+To serve only the Angular PWA without the Go backend, set
+`FRONTEND_ONLY=true` in `deploy/deploy.env` and run `./deploy/deploy.sh`.
+Locally, the equivalent is:
+
+```bash
+docker compose -f docker-compose.frontend.yaml up -d --build
+# open http://localhost:8877
+curl http://localhost:8877/healthz   # ok
+docker compose -f docker-compose.frontend.yaml down
+```
+
+`docker-compose.frontend.yaml` needs no `API_KEY`; it uses `FRONTEND_PORT` from
+the root `.env` if present. The app works offline/local-first; `/api/*` requests
+return `502` until a backend is available.
 
 ## Verify and operate
 

@@ -91,6 +91,16 @@ can be overridden at runtime (`docker run -e BACKEND_PORT=...`) to match the
 backend upstream port. To run the frontend together with the backend and SQLite
 volume, use the root compose setup described in [`../deploy/README.md`](../deploy/README.md).
 
+To run only the frontend container without a backend:
+
+```bash
+docker compose -f docker-compose.frontend.yaml up -d --build
+```
+
+Nginx resolves `backend` at request time, so the container starts and serves the
+PWA even when no backend is running; `/healthz` stays available and `/api/*`
+returns `502` until a backend exists.
+
 ## Docs
 
 - [Repository README](../README.md) — project overview and structure

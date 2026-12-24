@@ -29,6 +29,11 @@ case "$VPS_PATH" in
 esac
 
 SSH_TARGET="$VPS_USER@$VPS_HOST"
+FRONTEND_ONLY="${FRONTEND_ONLY:-false}"
+case "$FRONTEND_ONLY" in
+    true|false) ;;
+    *) echo "❌ FRONTEND_ONLY must be true or false (got: $FRONTEND_ONLY)"; exit 1 ;;
+esac
 echo "🚀 Deploying to $SSH_TARGET:$VPS_PATH..."
 
 if ! ssh "$SSH_TARGET" true; then
@@ -69,7 +74,7 @@ rsync -avz --delete \
 echo "📦 Files synced."
 
 # ---------- Remote setup + run ----------
-ssh "$SSH_TARGET" "VPS_PATH=$(printf '%q' "$VPS_PATH") bash -s" <<'EOF'
+ssh "$SSH_TARGET" "VPS_PATH=$(printf '%q' "$VPS_PATH") FRONTEND_ONLY=$(printf '%q' "$FRONTEND_ONLY") bash -s" <<'EOF'
 set -euo pipefail
 
 echo "🐳 Building & starting containers..."
@@ -79,10 +84,15 @@ if [ ! -f .env ]; then
   cp .env.example .env
 fi
 
-echo "🐳 Building & starting containers..."
-docker compose down || true
-docker compose build --no-cache
-docker compose up -d
+if [ "$FRONTEND_ONLY" = "true" ]; then
+  COMPOSE_FILE="docker-compose.frontend.yaml"
+else
+  COMPOSE_FILE="docker-compose.yaml"
+fi
+
+docker compose -f "$COMPOSE_FILE" down || true
+docker compose -f "$COMPOSE_FILE" build --no-cache
+docker compose -f "$COMPOSE_FILE" up -d
 
 echo "✅ VPS deployment finished!"
 EOF

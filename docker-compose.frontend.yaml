@@ -1,0 +1,26 @@
+name: my_mood_frontend
+
+# Frontend-only deployment: serves the Angular PWA with Nginx and no backend.
+# The app stays local-first in IndexedDB; /api/* returns 502 until a backend is
+# available, while /healthz and all UI routes are served normally.
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - '${FRONTEND_PORT:-8877}:80'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/healthz']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - my_mood-frontend-net
+
+networks:
+  my_mood-frontend-net:
+    driver: bridge
