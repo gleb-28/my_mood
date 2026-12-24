@@ -18,10 +18,13 @@ done
 # ===== Load deploy config =====
 if [ ! -f "$SCRIPT_DIR/deploy.env" ]; then
     die "deploy.env not found! Copy deploy.env.example to deploy.env and fill it in."
+<<<<<<< HEAD
 fi
 
 if [ ! -f "$PROJECT_ROOT/.env" ]; then
     die ".env not found! Copy .env.example to .env and fill it in before deploying."
+=======
+>>>>>>> 6146cfa3296d1e681963b87d9b5dcdb58fe1ff9d
 fi
 
 set -a
@@ -74,12 +77,15 @@ if ! ssh "$SSH_TARGET" "mkdir -p $(printf '%q' "$VPS_PATH")"; then
    install -d -o $VPS_USER -g $VPS_USER $(printf '%q' "$VPS_PATH")"
 fi
 
+<<<<<<< HEAD
 # Fail early before syncing anything if the server has no runtime .env.
 if ! ssh "$SSH_TARGET" "test -f $(printf '%q' "$VPS_PATH/.env")"; then
     die "Server .env not found at $VPS_PATH/.env.
    Create it on the VPS (copy .env.example to .env) and set strong, different AUTH_TOKEN and API_KEY values."
 fi
 
+=======
+>>>>>>> 6146cfa3296d1e681963b87d9b5dcdb58fe1ff9d
 # ===== Sync files =====
 # Excluded files are also protected from --delete.
 rsync -avz --delete \
@@ -119,9 +125,20 @@ fi
 [ -f "$COMPOSE_FILE" ] || fail "Compose file not found on server: $VPS_PATH/$COMPOSE_FILE"
 [ -f .env.example ] || fail ".env.example not found on server: $VPS_PATH/.env.example"
 
+<<<<<<< HEAD
 # Check the server runtime env file before building.
 [ -f .env ] || fail "Server .env not found: $VPS_PATH/.env"
 echo "✓ Using existing server .env: $VPS_PATH/.env"
+=======
+# Check the server runtime env file; create it on first deploy.
+if [ ! -f .env ]; then
+  cp .env.example .env
+  echo "⚠️  Server .env was missing; created $VPS_PATH/.env from .env.example."
+  echo "   Review it and set strong, different AUTH_TOKEN and API_KEY values."
+else
+  echo "✓ Using existing server .env: $VPS_PATH/.env"
+fi
+>>>>>>> 6146cfa3296d1e681963b87d9b5dcdb58fe1ff9d
 
 if [ "$FRONTEND_ONLY" != "true" ]; then
   env_value() {
