@@ -1,4 +1,4 @@
-import { MoodEntryInput, MoodScore } from '@features/moods/data/mood.models';
+import { MoodEntryInput, MoodScore, formatDayKey } from '@features/moods/data/mood.models';
 import { startOfDay } from '@shared/helpers/date.helpers';
 
 /** One scale value parsed from Daylio's `scales` cell. */
@@ -323,6 +323,7 @@ export function daylioRowsToEntries(rows: DaylioRow[], newId: () => string): Day
       scales,
       entry: {
         id: newId(),
+        day: formatDayKey(first.day),
         timestamp: first.day,
         loggedAt: first.loggedAt,
         score: first.score,

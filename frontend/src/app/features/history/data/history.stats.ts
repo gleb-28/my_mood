@@ -117,25 +117,19 @@ export function filterEntriesByPeriod(
   return entries.filter((entry) => entry.timestamp >= start && entry.timestamp < end);
 }
 
-const dayEntryCache = new WeakMap<MoodEntry[], Map<number, MoodEntry>>();
-
 /**
  * Map of local day-start timestamp -> latest entry logged that day.
- * Cached per entries array so every history builder fed the same period
- * entries shares a single pass over them.
+ * Rebuilt on every call so the heatmap and graphs always reflect the latest
+ * synced/edited entries (even if a caller reuses/mutates an entries array).
  */
 export function buildDayEntryMap(entries: MoodEntry[]): Map<number, MoodEntry> {
-  let byDay = dayEntryCache.get(entries);
-  if (!byDay) {
-    byDay = new Map();
-    for (const entry of entries) {
-      const dayStart = startOfDay(new Date(entry.timestamp));
-      const existing = byDay.get(dayStart);
-      if (!existing || entry.timestamp >= existing.timestamp) {
-        byDay.set(dayStart, entry);
-      }
+  const byDay = new Map<number, MoodEntry>();
+  for (const entry of entries) {
+    const dayStart = startOfDay(new Date(entry.timestamp));
+    const existing = byDay.get(dayStart);
+    if (!existing || entry.timestamp >= existing.timestamp) {
+      byDay.set(dayStart, entry);
     }
-    dayEntryCache.set(entries, byDay);
   }
   return byDay;
 }

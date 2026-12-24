@@ -44,6 +44,7 @@ type ScaleMetricValue struct {
 // MoodEntry mirrors the frontend MoodEntry record plus sync metadata.
 type MoodEntry struct {
 	SyncMeta
+	Day          string             `json:"day,omitempty"`
 	Timestamp    int64              `json:"timestamp"`
 	LoggedAt     int64              `json:"loggedAt"`
 	Score        int                `json:"score"`

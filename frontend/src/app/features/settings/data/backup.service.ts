@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { MoodState } from '@features/moods/data/mood.state';
+import { moodDayKey, normalizeMoodEntry } from '@features/moods/data/mood.models';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
@@ -180,7 +181,10 @@ export class BackupService {
     const summary = this.summarize(backup);
     const now = Date.now();
     const entries = backup.entries.map((entry) => {
-      const record = { ...entry, loggedAt: entry.loggedAt ?? entry.timestamp };
+      const record = normalizeMoodEntry({
+        ...entry,
+        loggedAt: entry.loggedAt ?? entry.timestamp,
+      });
       return normalizeSyncMeta(record, now, record.loggedAt);
     });
 
@@ -229,10 +233,8 @@ export class BackupService {
     const rows = parseDaylioCsv(text);
     const converted = daylioRowsToEntries(rows, () => crypto.randomUUID());
 
-    const existingDays = new Set(
-      this.moodState.entries().map((e) => new Date(e.timestamp).getTime()),
-    );
-    const missing = converted.filter((c) => !existingDays.has(c.entry.timestamp));
+    const existingDays = new Set(this.moodState.entries().map((e) => moodDayKey(e)));
+    const missing = converted.filter((c) => !existingDays.has(moodDayKey(c.entry)));
     const skippedDays = converted.length - missing.length;
 
     // Activities → tags: reuse any existing tag with the same label

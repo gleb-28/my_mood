@@ -40,6 +40,7 @@ func TestApplyAndListSince(t *testing.T) {
 		Moods: []models.MoodEntry{
 			{
 				SyncMeta:  models.SyncMeta{ID: "mood-2", UpdatedAt: 200},
+				Day:       "2026-12-24",
 				Timestamp: 2000,
 				LoggedAt:  2100,
 				Score:     5,
@@ -115,7 +116,7 @@ func TestApplyAndListSince(t *testing.T) {
 	if all.Moods[0].ID != "mood-1" || all.Moods[1].ID != "mood-2" {
 		t.Errorf("Moods order = [%s, %s], want [mood-1, mood-2]", all.Moods[0].ID, all.Moods[1].ID)
 	}
-	if all.Moods[1].Note != "newer" || all.Moods[1].Score != 5 || all.Moods[1].Timestamp != 2000 {
+	if all.Moods[1].Note != "newer" || all.Moods[1].Score != 5 || all.Moods[1].Timestamp != 2000 || all.Moods[1].Day != "2026-12-24" {
 		t.Errorf("Mood field roundtrip mismatch: %+v", all.Moods[1])
 	}
 	if len(all.Moods[1].ScaleMetrics) != 1 || all.Moods[1].ScaleMetrics[0].Value != 4 {

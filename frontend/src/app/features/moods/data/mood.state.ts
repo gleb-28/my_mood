@@ -1,6 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MoodRepository } from './mood.repository';
-import { MoodScore, MoodEntry, MoodEntryInput } from './mood.models';
+import {
+  MoodScore,
+  MoodEntry,
+  MoodEntryInput,
+  formatDayKey,
+  moodDayKey,
+  normalizeMoodEntry,
+} from './mood.models';
 import { ScaleMetricValue } from '@features/scale-metrics/data/scale-metrics.models';
 import { normalizeSyncMeta } from '@core/data/sync.models';
 import { isSameDay, startOfDay } from '@shared/helpers/date.helpers';
@@ -28,11 +35,13 @@ export class MoodState {
     this._error.set(null);
     try {
       const raw = await this.repo.getAll();
-      // Normalize: backfill loggedAt for old entries that don't have it
-      const normalized = raw.map((e) => ({
-        ...e,
-        loggedAt: e.loggedAt ?? e.timestamp,
-      }));
+      // Normalize: backfill loggedAt and the canonical day for legacy entries
+      const normalized = raw.map((e) =>
+        normalizeMoodEntry({
+          ...e,
+          loggedAt: e.loggedAt ?? e.timestamp,
+        }),
+      );
       this._entries.set(normalized);
     } catch (e) {
       this._error.set('Failed to load moods. Please try again.');
@@ -63,26 +72,30 @@ export class MoodState {
     const existing = this._entries().find((e) => isSameDay(e.timestamp, date));
 
     try {
-      const entry = existing
-        ? {
-            // Update: preserve original day key, loggedAt and imported flag.
-            ...existing,
-            score,
-            note: note.trim(),
-            scaleMetrics: [...scaleMetrics],
-            checkIns: [...checkIns],
-            tags: [...tags],
-          }
-        : {
-            id: crypto.randomUUID(),
-            timestamp: day, // Day this mood belongs to
-            loggedAt: Date.now(), // Exact moment of save
-            score,
-            note: note.trim(),
-            scaleMetrics: [...scaleMetrics],
-            checkIns: [...checkIns],
-            tags: [...tags],
-          };
+      const entry = normalizeMoodEntry(
+        existing
+          ? {
+              // Update: preserve original day key, loggedAt and imported flag.
+              ...existing,
+              day: existing.day ?? formatDayKey(existing.timestamp),
+              score,
+              note: note.trim(),
+              scaleMetrics: [...scaleMetrics],
+              checkIns: [...checkIns],
+              tags: [...tags],
+            }
+          : {
+              id: crypto.randomUUID(),
+              day: formatDayKey(day),
+              timestamp: day, // Local start of the day this mood belongs to
+              loggedAt: Date.now(), // Exact moment of save
+              score,
+              note: note.trim(),
+              scaleMetrics: [...scaleMetrics],
+              checkIns: [...checkIns],
+              tags: [...tags],
+            },
+      );
 
       const saved = await this.repo.put(entry);
       if (existing) {
@@ -113,10 +126,12 @@ export class MoodState {
   }
 
   async importEntries(entries: MoodEntry[]) {
-    const normalized = entries.map((e) => ({
-      ...e,
-      loggedAt: e.loggedAt ?? e.timestamp,
-    }));
+    const normalized = entries.map((e) =>
+      normalizeMoodEntry({
+        ...e,
+        loggedAt: e.loggedAt ?? e.timestamp,
+      }),
+    );
     try {
       const saved = await this.repo.putMany(normalized);
       this._entries.update((current) => [...saved, ...current]);
@@ -129,7 +144,10 @@ export class MoodState {
   async replaceEntries(entries: MoodEntry[]) {
     const now = Date.now();
     const normalized = entries.map((entry) => {
-      const record = { ...entry, loggedAt: entry.loggedAt ?? entry.timestamp };
+      const record = normalizeMoodEntry({
+        ...entry,
+        loggedAt: entry.loggedAt ?? entry.timestamp,
+      });
       return normalizeSyncMeta(record, now, record.loggedAt);
     });
     try {
@@ -148,14 +166,16 @@ export class MoodState {
    * Returns the entries that were actually added.
    */
   async addMissingEntries(entries: MoodEntryInput[]): Promise<MoodEntry[]> {
-    const existingDays = new Set(this._entries().map((e) => startOfDay(new Date(e.timestamp))));
-    const toAdd = entries.filter((e) => !existingDays.has(e.timestamp));
+    const existingDays = new Set(this._entries().map((e) => moodDayKey(e)));
+    const toAdd = entries.filter((e) => !existingDays.has(moodDayKey(e)));
     if (toAdd.length === 0) return [];
 
-    const normalized = toAdd.map((e): MoodEntryInput => ({
-      ...e,
-      loggedAt: e.loggedAt ?? e.timestamp,
-    }));
+    const normalized = toAdd.map((e): MoodEntryInput =>
+      normalizeMoodEntry({
+        ...e,
+        loggedAt: e.loggedAt ?? e.timestamp,
+      }),
+    );
     try {
       const saved = await this.repo.putMany(normalized);
       this._entries.update((current) => [...saved, ...current]);

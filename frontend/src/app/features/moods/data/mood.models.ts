@@ -1,5 +1,6 @@
 import { ScaleMetricValue } from '@features/scale-metrics/data/scale-metrics.models';
 import { SyncInput, SyncMeta } from '@core/data/sync.models';
+import { startOfDay } from '@shared/helpers/date.helpers';
 
 // -- MOOD SCALE --
 
@@ -29,7 +30,13 @@ export function moodColorForAverage(average: number): string {
 // Entries store only values; labels/icons/colors live in user settings.
 export interface MoodEntry extends SyncMeta {
   id: string; // UUID
-  timestamp: number; // The day this entry represents (start of day 00:00:00)
+  /**
+   * Canonical local calendar day (`YYYY-MM-DD`) this entry belongs to.
+   * Unlike `timestamp`, this is timezone-independent and stays the same when
+   * synced between devices in different timezones.
+   */
+  day?: string;
+  timestamp: number; // Local start of day (00:00:00) for `day` on this device
   loggedAt: number; // When the entry was actually saved/created
   score: MoodScore;
   note: string; // Optional short text
@@ -45,3 +52,54 @@ export interface MoodEntry extends SyncMeta {
 
 /** A new or edited mood entry before the repository stamps sync metadata. */
 export type MoodEntryInput = SyncInput<MoodEntry>;
+
+/** Formats a Date (or epoch ms) as a local calendar day key `YYYY-MM-DD`. */
+export function formatDayKey(value: Date | number = new Date()): string {
+  const date = typeof value === 'number' ? new Date(value) : value;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/** Parses a `YYYY-MM-DD` day key into a local start-of-day Date, or null if invalid. */
+export function parseDayKey(day: unknown): Date | null {
+  if (typeof day !== 'string') return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const dayOfMonth = Number(match[3]);
+  const date = new Date(year, month - 1, dayOfMonth);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== dayOfMonth
+  ) {
+    return null;
+  }
+  return date;
+}
+
+/** Timezone-independent calendar day key for an entry (legacy records derive it locally). */
+export function moodDayKey(entry: Pick<MoodEntry, 'timestamp' | 'day'>): string {
+  const date = parseDayKey(entry.day);
+  return date ? formatDayKey(date) : formatDayKey(entry.timestamp);
+}
+
+/**
+ * Normalizes an entry so its canonical `day` is set and its numeric
+ * `timestamp` is the local start of that same day. This is what keeps an
+ * entry on the same calendar day after syncing across timezones.
+ */
+export function normalizeMoodEntry<T extends Pick<MoodEntry, 'timestamp' | 'day'>>(
+  entry: T,
+): T & { day: string; timestamp: number } {
+  const date = parseDayKey(entry.day) ?? new Date(entry.timestamp);
+  const day = formatDayKey(date);
+  const timestamp = startOfDay(date);
+  if (entry.day === day && entry.timestamp === timestamp) {
+    return entry as T & { day: string; timestamp: number };
+  }
+  return { ...entry, day, timestamp };
+}

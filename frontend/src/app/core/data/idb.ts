@@ -1,5 +1,5 @@
 import { openDB, DBSchema, IDBPDatabase, IDBPObjectStore, StoreNames, unwrap } from 'idb';
-import { MoodEntry } from '@features/moods/data/mood.models';
+import { MoodEntry, normalizeMoodEntry } from '@features/moods/data/mood.models';
 import { AppSettings } from '@features/settings/data/app-settings.models';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
 import { CheckIn } from '@features/check-ins/data/check-in.models';
@@ -50,7 +50,7 @@ export interface MoodTrackerDBSchema extends DBSchema {
 }
 
 const DB_NAME = 'my_mood';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 const SYNC_STORE_NAMES = [
   'moods',
@@ -98,8 +98,9 @@ export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
         // v5/v6: backfill sync metadata on all pre-existing records. v6 re-runs
         // the repair because the original v5 migration did not actually write
         // to records (it used raw cursor callbacks on idb's wrapped transaction).
-        if (oldVersion > 0 && oldVersion < 6) {
-          backfillSyncMetadata(unwrap(transaction) as IDBTransaction);
+        // v7: add the timezone-independent `day` key to existing moods.
+        if (oldVersion > 0 && oldVersion < 7) {
+          backfillRecords(unwrap(transaction) as IDBTransaction, oldVersion < 6);
         }
       },
     });
@@ -109,33 +110,50 @@ export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
 
 /**
  * Adds `updatedAt` and `isDeleted` to every existing record missing valid
- * metadata. Mood entries use their original `loggedAt` (falling back to day
- * timestamp), so pre-sync history keeps a meaningful modification time; other
- * stores use the migration time.
+ * metadata (when `syncMeta` is true). Mood entries use their original
+ * `loggedAt` (falling back to day timestamp), so pre-sync history keeps a
+ * meaningful modification time; other stores use the migration time.
+ *
+ * Also adds the timezone-independent `day` key to mood entries (v7), deriving
+ * it from the local calendar date of their stored timestamp.
  *
  * Must receive the native IDBTransaction (via `unwrap`), because idb's wrapped
  * store turns `openCursor()` into a Promise instead of an IDBRequest.
  */
-function backfillSyncMetadata(tx: IDBTransaction): void {
+function backfillRecords(tx: IDBTransaction, syncMeta: boolean): void {
   const now = Date.now();
   for (const storeName of SYNC_STORE_NAMES) {
+    if (!syncMeta && storeName !== 'moods') continue;
     const store = tx.objectStore(storeName);
     const request = store.openCursor();
     request.onsuccess = () => {
       const cursor = request.result;
       if (!cursor) return;
 
-      const value = cursor.value as { loggedAt?: unknown; timestamp?: unknown };
-      const fallback =
-        storeName === 'moods'
-          ? typeof value.loggedAt === 'number'
-            ? value.loggedAt
-            : typeof value.timestamp === 'number'
-              ? value.timestamp
-              : now
-          : now;
-      const update = cursor.update(normalizeSyncMeta(cursor.value as object, now, fallback));
-      update.onsuccess = () => cursor.continue();
+      const original = cursor.value;
+      let value = original;
+      if (syncMeta) {
+        const record = original as { loggedAt?: unknown; timestamp?: unknown };
+        const fallback =
+          storeName === 'moods'
+            ? typeof record.loggedAt === 'number'
+              ? record.loggedAt
+              : typeof record.timestamp === 'number'
+                ? record.timestamp
+                : now
+            : now;
+        value = normalizeSyncMeta(original, now, fallback);
+      }
+      if (storeName === 'moods') {
+        value = normalizeMoodEntry(value as MoodEntry);
+      }
+
+      if (value !== original) {
+        const update = cursor.update(value);
+        update.onsuccess = () => cursor.continue();
+      } else {
+        cursor.continue();
+      }
     };
   }
 }

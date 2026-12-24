@@ -3,7 +3,7 @@ import { getStore } from '@core/data/idb';
 import { stampActive, stampDeleted } from '@core/data/sync.models';
 import { SyncTriggerService } from '@core/services/sync-trigger.service';
 import { clearSyncStore, replaceSyncStore } from '@core/data/sync.repository';
-import { MoodEntry, MoodEntryInput } from './mood.models';
+import { MoodEntry, MoodEntryInput, normalizeMoodEntry } from './mood.models';
 
 @Injectable({ providedIn: 'root' })
 export class MoodRepository {
@@ -31,7 +31,7 @@ export class MoodRepository {
   /** Insert or update an entry, stamping fresh active sync metadata. */
   async put(entry: MoodEntryInput | MoodEntry): Promise<MoodEntry> {
     const store = await getStore('moods', 'readwrite');
-    const saved: MoodEntry = stampActive(entry);
+    const saved: MoodEntry = stampActive(normalizeMoodEntry(entry));
     await store.put(saved);
     this.syncTrigger.notify();
     return saved;
@@ -40,7 +40,7 @@ export class MoodRepository {
   /** Insert or update many entries in a single transaction. */
   async putMany(entries: (MoodEntryInput | MoodEntry)[]): Promise<MoodEntry[]> {
     const now = Date.now();
-    const saved: MoodEntry[] = entries.map((entry) => stampActive(entry, now));
+    const saved: MoodEntry[] = entries.map((entry) => stampActive(normalizeMoodEntry(entry), now));
     const store = await getStore('moods', 'readwrite');
     const tx = store.transaction;
     for (const entry of saved) {
@@ -54,7 +54,7 @@ export class MoodRepository {
   /** Writes a record with its existing metadata preserved (sync/restore). */
   async putRaw(entry: MoodEntry): Promise<void> {
     const store = await getStore('moods', 'readwrite');
-    await store.put(entry);
+    await store.put(normalizeMoodEntry(entry));
     this.syncTrigger.notify();
   }
 

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { getDB } from './idb';
 import { SyncMeta, normalizeSyncMeta, stampDeleted } from './sync.models';
+import { MoodEntry, normalizeMoodEntry } from '@features/moods/data/mood.models';
 import { SyncPayload } from './sync.payload';
 
 /** Minimal object-store surface needed for bulk sync bookkeeping. */
@@ -94,6 +95,37 @@ async function normalizeSyncStore<T extends SyncMeta & { id: string }>(
   return normalized;
 }
 
+/**
+ * Normalizes mood entries before they are pushed or merged: repairs sync
+ * metadata, keeps the canonical `day`, and re-anchors `timestamp` to the local
+ * start of that day so entries stay on the same calendar date across timezones.
+ */
+async function normalizeMoodStore(
+  store: SyncMergeStore<MoodEntry>,
+  records: MoodEntry[],
+  now: number,
+): Promise<MoodEntry[]> {
+  const normalized: MoodEntry[] = [];
+  for (const record of records) {
+    const withMeta = normalizeSyncMeta(
+      record,
+      now,
+      record.loggedAt || record.timestamp,
+    ) as MoodEntry;
+    const fixed = normalizeMoodEntry(withMeta);
+    if (
+      fixed.updatedAt !== record.updatedAt ||
+      fixed.isDeleted !== record.isDeleted ||
+      fixed.day !== record.day ||
+      fixed.timestamp !== record.timestamp
+    ) {
+      await store.put(fixed);
+    }
+    normalized.push(fixed);
+  }
+  return normalized;
+}
+
 const SYNC_STORES = [
   'moods',
   'scaleMetrics',
@@ -120,12 +152,7 @@ export class SyncRepository {
     ]);
     const now = Date.now();
     const repaired = {
-      moods: await normalizeSyncStore(
-        tx.objectStore('moods'),
-        moods,
-        now,
-        (mood) => mood.loggedAt || mood.timestamp,
-      ),
+      moods: await normalizeMoodStore(tx.objectStore('moods'), moods, now),
       scaleMetrics: await normalizeSyncStore(tx.objectStore('scaleMetrics'), scaleMetrics, now),
       checkIns: await normalizeSyncStore(tx.objectStore('checkIns'), checkIns, now),
       tags: await normalizeSyncStore(tx.objectStore('tags'), tags, now),
@@ -142,7 +169,22 @@ export class SyncRepository {
     const tx = db.transaction(SYNC_STORES, 'readwrite');
 
     let changed = false;
-    if (await mergeSyncStore(tx.objectStore('moods'), payload.moods)) changed = true;
+    const moodStore = tx.objectStore('moods');
+    for (const mood of payload.moods) {
+      const remote = normalizeMoodEntry(normalizeSyncMeta(mood, mood.updatedAt));
+      const local = await moodStore.get(remote.id);
+      const localUpdatedAt =
+        local && typeof local.updatedAt === 'number' && Number.isFinite(local.updatedAt)
+          ? local.updatedAt
+          : 0;
+      // Also repair legacy rows that lack the canonical day (or whose day was
+      // shifted by a pre-fix cross-timezone sync) at an equal updatedAt.
+      const repairsDay = remote.updatedAt === localUpdatedAt && local?.day !== remote.day;
+      if (!local || remote.updatedAt > localUpdatedAt || repairsDay) {
+        await moodStore.put(remote);
+        changed = true;
+      }
+    }
     if (await mergeSyncStore(tx.objectStore('scaleMetrics'), payload.scaleMetrics)) {
       changed = true;
     }
