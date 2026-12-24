@@ -62,20 +62,23 @@ make deploy
 
 The script:
 
-1. Validates `deploy/deploy.env` and checks SSH access plus Docker Compose on the VPS.
+1. Validates `deploy/deploy.env`, required project files, `ssh`/`rsync`, SSH
+   access, and Docker Compose on the VPS.
 2. Creates `VPS_PATH` if needed.
 3. Syncs the repository with `rsync --delete`, excluding `.git`, `.env`,
    `deploy/deploy.env`, `node_modules`, `frontend/dist`, `frontend/.angular`,
    `backend/data`, `backend/bin`, and `docs`. Remote `backend/data` is preserved.
-4. On the server, creates `$VPS_PATH/.env` from `.env.example` if missing.
+4. On the server, checks for `$VPS_PATH/.env`; if missing, creates it from
+   `.env.example` and warns you to review it. For full-stack deploys it also
+   verifies that `AUTH_TOKEN` and `API_KEY` are set, non-empty, and different.
 5. Runs `docker compose -f <compose file> down`, `build --no-cache`, and
-   `up -d` using `docker-compose.yaml`, or `docker-compose.frontend.yaml` when
-   `FRONTEND_ONLY=true`.
+   `up -d --remove-orphans` using `docker-compose.yaml`, or
+   `docker-compose.frontend.yaml` when `FRONTEND_ONLY=true`.
 
 ## Frontend-only deployment
 
 To serve only the Angular PWA without the Go backend, set
-`FRONTEND_ONLY=true` in `deploy/deploy.env` and run `./deploy/deploy.sh`.
+`FRONTEND_ONLY=true` in `deploy/deploy.env` and run `make deploy`.
 Locally, the equivalent is:
 
 ```bash
@@ -104,7 +107,7 @@ docker compose logs -f backend frontend
 
 Open `http://<VPS_HOST>:8877` in a browser (or the configured `FRONTEND_PORT`)
 and sign in with the `AUTH_TOKEN` stored in `$VPS_PATH/.env`
-(`grep '^AUTH_TOKEN=' $VPS_PATH/.env`). To redeploy, rerun `./deploy/deploy.sh`;
+(`grep '^AUTH_TOKEN=' $VPS_PATH/.env`). To redeploy, rerun `make deploy`;
 existing SQLite data in `$VPS_PATH/backend/data/` is preserved. To stop the stack
 on the server, run `docker compose down` from `$VPS_PATH`.
 
