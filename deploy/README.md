@@ -30,9 +30,10 @@ Fill in `deploy/deploy.env`:
 ## Server runtime configuration
 
 Docker Compose reads the root `.env` file on the server (see
-[`.env.example`](../.env.example)). During deployment `deploy.sh` copies
-`.env.example` to `$VPS_PATH/.env` when no server `.env` exists; existing
-server `.env` files are preserved, and the local `.env` is not synced.
+[`.env.example`](../.env.example)). The deploy script requires a local root
+`.env` and an existing `$VPS_PATH/.env` on the server before it syncs or builds
+anything. The local `.env` is not synced; create the server file separately
+(for example `cp .env.example .env` in `$VPS_PATH`).
 
 To customize host port, API tokens, SQLite path, data directory, or Gin mode on
 the server, create or edit `$VPS_PATH/.env` before deploying. `AUTH_TOKEN` (app
@@ -62,20 +63,24 @@ make deploy
 
 The script:
 
-1. Validates `deploy/deploy.env` and checks SSH access plus Docker Compose on the VPS.
+1. Validates `deploy/deploy.env`, required project files, `ssh`/`rsync`, SSH
+   access, and Docker Compose on the VPS.
 2. Creates `VPS_PATH` if needed.
 3. Syncs the repository with `rsync --delete`, excluding `.git`, `.env`,
    `deploy/deploy.env`, `node_modules`, `frontend/dist`, `frontend/.angular`,
    `backend/data`, `backend/bin`, and `docs`. Remote `backend/data` is preserved.
-4. On the server, creates `$VPS_PATH/.env` from `.env.example` if missing.
+4. Requires a local root `.env` and a server `$VPS_PATH/.env` before syncing
+   any files; deployment fails with instructions if either is missing. For
+   full-stack deploys it also verifies that `AUTH_TOKEN` and `API_KEY` are set,
+   non-empty, and different.
 5. Runs `docker compose -f <compose file> down`, `build --no-cache`, and
-   `up -d` using `docker-compose.yaml`, or `docker-compose.frontend.yaml` when
-   `FRONTEND_ONLY=true`.
+   `up -d --remove-orphans` using `docker-compose.yaml`, or
+   `docker-compose.frontend.yaml` when `FRONTEND_ONLY=true`.
 
 ## Frontend-only deployment
 
 To serve only the Angular PWA without the Go backend, set
-`FRONTEND_ONLY=true` in `deploy/deploy.env` and run `./deploy/deploy.sh`.
+`FRONTEND_ONLY=true` in `deploy/deploy.env` and run `make deploy`.
 Locally, the equivalent is:
 
 ```bash
@@ -104,7 +109,7 @@ docker compose logs -f backend frontend
 
 Open `http://<VPS_HOST>:8877` in a browser (or the configured `FRONTEND_PORT`)
 and sign in with the `AUTH_TOKEN` stored in `$VPS_PATH/.env`
-(`grep '^AUTH_TOKEN=' $VPS_PATH/.env`). To redeploy, rerun `./deploy/deploy.sh`;
+(`grep '^AUTH_TOKEN=' $VPS_PATH/.env`). To redeploy, rerun `make deploy`;
 existing SQLite data in `$VPS_PATH/backend/data/` is preserved. To stop the stack
 on the server, run `docker compose down` from `$VPS_PATH`.
 
