@@ -35,8 +35,9 @@ docker compose up -d --build
 
 Open <http://localhost:8877> and verify the API at
 <http://localhost:8877/api/health> (`{"status":"ok"}`). Docker Compose reads
-the root `.env` file (copy from `.env.example`); adjust `FRONTEND_PORT`,
-`BACKEND_PORT`, `GIN_MODE`, or `BACKEND_DATA_DIR` there as needed. SQLite data is persisted in
+the root `.env` file (copy from `.env.example`); set a strong `API_KEY` for the
+`/api/sync` endpoints and adjust `FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`,
+or `BACKEND_DATA_DIR` there as needed. SQLite data is persisted in
 `./backend/data/my_mood.db` by default; stop the stack with `docker compose down`.
 
 For local development without Docker see [frontend/README.md](frontend/README.md)

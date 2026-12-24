@@ -37,6 +37,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if err := database.Migrate(db); err != nil {
+		return fmt.Errorf("migrate database: %w", err)
+	}
 
 	sqlDB, err := db.DB()
 	if err != nil {
@@ -51,7 +54,7 @@ func run() error {
 	listenAddr := cfg.ListenAddr()
 	srv := &http.Server{
 		Addr:              listenAddr,
-		Handler:           router.New(),
+		Handler:           router.New(db, cfg.APIKey),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

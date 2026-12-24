@@ -1,8 +1,8 @@
 name: my_mood
 
 # Runtime configuration is read from the root .env file
-# (copy .env.example to .env). The defaults below are used when a variable
-# is unset, so the stack can also start without a .env file.
+# (copy .env.example to .env). API_KEY is required; the other defaults below
+# are used when a variable is unset.
 
 services:
   # --- BACKEND (Go + Gin + GORM/SQLite) ---
@@ -16,6 +16,7 @@ services:
       BACKEND_PORT: '${BACKEND_PORT:-8080}'
       DB_PATH: '${DB_PATH:-/app/data/my_mood.db}'
       GIN_MODE: '${GIN_MODE:-release}'
+      API_KEY: '${API_KEY:?API_KEY must be set in .env}'
     volumes:
       - '${BACKEND_DATA_DIR:-./backend/data}:/app/data'
     healthcheck:

@@ -4,7 +4,33 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/gleb-28/my_mood/backend/internal/models"
 )
+
+func TestMigrateCreatesSyncTables(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "my_mood.db")
+
+	db, err := Open(dbPath)
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+	t.Cleanup(func() {
+		sqlDB, err := db.DB()
+		if err == nil {
+			_ = sqlDB.Close()
+		}
+	})
+
+	if err := Migrate(db); err != nil {
+		t.Fatalf("Migrate() error = %v", err)
+	}
+	for _, table := range models.SyncTables {
+		if !db.Migrator().HasTable(table) {
+			t.Errorf("table %q was not created", table)
+		}
+	}
+}
 
 func TestOpenCreatesDirectoryAndPragmas(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "nested", "my_mood.db")

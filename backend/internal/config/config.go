@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -14,6 +15,7 @@ type Config struct {
 	Port    string
 	DBPath  string
 	GinMode string
+	APIKey  string
 }
 
 // ListenAddr returns the address the HTTP server should listen on.
@@ -21,10 +23,11 @@ func (c Config) ListenAddr() string {
 	return ":" + c.Port
 }
 
-// Load reads configuration from environment variables, loading a local .env
-// file first when present. Existing environment variables take precedence.
+// Load reads configuration from environment variables, loading the nearest
+// .env file (searching upward from the working directory) when present.
+// Existing environment variables take precedence.
 func Load() (Config, error) {
-	_ = godotenv.Load()
+	loadDotEnv()
 
 	port := strings.TrimSpace(os.Getenv("BACKEND_PORT"))
 	if port == "" {
@@ -38,10 +41,16 @@ func Load() (Config, error) {
 		)
 	}
 
+	apiKey := strings.TrimSpace(os.Getenv("API_KEY"))
+	if apiKey == "" {
+		return Config{}, fmt.Errorf("API_KEY is required")
+	}
+
 	cfg := Config{
 		Port:    strconv.Itoa(portNum),
 		DBPath:  strings.TrimSpace(os.Getenv("DB_PATH")),
 		GinMode: strings.TrimSpace(os.Getenv("GIN_MODE")),
+		APIKey:  apiKey,
 	}
 
 	if cfg.DBPath == "" {
@@ -62,4 +71,25 @@ func Load() (Config, error) {
 	}
 
 	return cfg, nil
+}
+
+// loadDotEnv finds and loads the nearest .env file. Running from backend/
+// therefore loads the repository root .env file shared with Docker Compose.
+func loadDotEnv() {
+	dir, err := os.Getwd()
+	if err != nil {
+		return
+	}
+	for {
+		path := filepath.Join(dir, ".env")
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			_ = godotenv.Load(path)
+			return
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return
+		}
+		dir = parent
+	}
 }

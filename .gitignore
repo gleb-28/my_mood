@@ -45,7 +45,6 @@ testem.log
 __screenshots__/
 
 # Go backend
-/backend/.env
 /backend/data/*
 !/backend/data/.gitkeep
 /backend/bin/

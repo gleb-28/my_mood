@@ -33,14 +33,17 @@ Docker Compose reads the root `.env` file on the server (see
 `.env.example` to `$VPS_PATH/.env` when no server `.env` exists; existing
 server `.env` files are preserved, and the local `.env` is not synced.
 
-To customize host port, SQLite path, data directory, or Gin mode on the server,
-create or edit `$VPS_PATH/.env` before deploying:
+To customize host port, API key, SQLite path, data directory, or Gin mode on
+the server, create or edit `$VPS_PATH/.env` before deploying. `API_KEY` is
+required and must be changed from the example placeholder for any existing
+server `.env`.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `API_KEY` | — | Required Bearer token protecting `/api/sync` |
 | `FRONTEND_PORT` | `8877` | Host port published by Nginx |
 | `BACKEND_PORT` | `8080` | Backend listen port inside the container and Nginx upstream port |
-| `DB_PATH` | `/app/data/my_mood.db` | SQLite file inside the container |
+| `DB_PATH` | `./data/my_mood.db` | SQLite file inside the container (WORKDIR `/app`) |
 | `GIN_MODE` | `release` | `debug`, `release`, or `test` |
 | `BACKEND_DATA_DIR` | `./backend/data` | Host directory mounted at `/app/data` |
 
