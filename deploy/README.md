@@ -69,16 +69,10 @@ The script:
 3. Syncs the repository with `rsync --delete`, excluding `.git`, `.env`,
    `deploy/deploy.env`, `node_modules`, `frontend/dist`, `frontend/.angular`,
    `backend/data`, `backend/bin`, and `docs`. Remote `backend/data` is preserved.
-<<<<<<< HEAD
 4. Requires a local root `.env` and a server `$VPS_PATH/.env` before syncing
    any files; deployment fails with instructions if either is missing. For
    full-stack deploys it also verifies that `AUTH_TOKEN` and `API_KEY` are set,
    non-empty, and different.
-=======
-4. On the server, checks for `$VPS_PATH/.env`; if missing, creates it from
-   `.env.example` and warns you to review it. For full-stack deploys it also
-   verifies that `AUTH_TOKEN` and `API_KEY` are set, non-empty, and different.
->>>>>>> 6146cfa3296d1e681963b87d9b5dcdb58fe1ff9d
 5. Runs `docker compose -f <compose file> down`, `build --no-cache`, and
    `up -d --remove-orphans` using `docker-compose.yaml`, or
    `docker-compose.frontend.yaml` when `FRONTEND_ONLY=true`.
