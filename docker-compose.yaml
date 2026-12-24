@@ -14,7 +14,7 @@ services:
     restart: unless-stopped
     environment:
       BACKEND_PORT: '${BACKEND_PORT:-8080}'
-      DB_PATH: '${DB_PATH:-/app/data/my_mood.db}'
+      DB_PATH: '${DB_PATH:-./data/my_mood.db}'
       GIN_MODE: '${GIN_MODE:-release}'
       API_KEY: '${API_KEY:?API_KEY must be set in .env}'
     volumes:
@@ -43,7 +43,7 @@ services:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/api/health']
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/healthz']
       interval: 30s
       timeout: 5s
       retries: 5

@@ -65,7 +65,8 @@ frontend/
   and enforce bundle/style budgets. Serve uses `proxy.conf.json`.
 - **`proxy.conf.json`** — development-only proxy mapping `/api` to the local Go
   backend at `http://localhost:8080`.
-- **`nginx.conf`** — production server template: SPA fallback to `index.html`,
+- **`nginx.conf`** — production server template: dedicated `/healthz` liveness
+  endpoint (served by Nginx without the backend), SPA fallback to `index.html`,
   reverse proxy `/api/` to `backend:${BACKEND_PORT}` (substituted by the official
   nginx entrypoint, default `8080`), long-lived caching for hashed assets, and
   no-cache headers for `index.html`/`ngsw.json`.
