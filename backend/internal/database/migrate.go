@@ -31,5 +31,16 @@ func Migrate(db *gorm.DB) error {
 			return fmt.Errorf("create index %s: %w", indexName, err)
 		}
 	}
+
+	createMeta := `CREATE TABLE IF NOT EXISTS "sync_meta" (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		cleared_at INTEGER NOT NULL DEFAULT 0
+	)`
+	if err := db.Exec(createMeta).Error; err != nil {
+		return fmt.Errorf("create table sync_meta: %w", err)
+	}
+	if err := db.Exec(`INSERT OR IGNORE INTO "sync_meta" (id, cleared_at) VALUES (1, 0)`).Error; err != nil {
+		return fmt.Errorf("initialize sync_meta: %w", err)
+	}
 	return nil
 }

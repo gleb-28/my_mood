@@ -39,6 +39,9 @@ func NewSyncRepository(db *gorm.DB) *SyncRepository {
 func (r *SyncRepository) Apply(ctx context.Context, payload models.SyncPayload) error {
 	normalizePayload(&payload)
 
+	if payload.ClearedAt < 0 {
+		return &ValidationError{Message: "clearedAt must not be negative"}
+	}
 	if err := validateRecords(models.TableMoods, payload.Moods); err != nil {
 		return err
 	}
@@ -59,22 +62,35 @@ func (r *SyncRepository) Apply(ctx context.Context, payload models.SyncPayload) 
 	}
 
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := upsertTable(tx, models.TableMoods, payload.Moods); err != nil {
+		clearedAt, err := readClearedAt(tx)
+		if err != nil {
 			return err
 		}
-		if err := upsertTable(tx, models.TableScaleMetrics, payload.ScaleMetrics); err != nil {
+		if payload.ClearedAt > clearedAt {
+			if err := tx.Table("sync_meta").
+				Where("id = ?", 1).
+				Update("cleared_at", payload.ClearedAt).Error; err != nil {
+				return fmt.Errorf("update cleared_at: %w", err)
+			}
+			clearedAt = payload.ClearedAt
+		}
+
+		if err := upsertTable(tx, models.TableMoods, payload.Moods, clearedAt); err != nil {
 			return err
 		}
-		if err := upsertTable(tx, models.TableCheckIns, payload.CheckIns); err != nil {
+		if err := upsertTable(tx, models.TableScaleMetrics, payload.ScaleMetrics, clearedAt); err != nil {
 			return err
 		}
-		if err := upsertTable(tx, models.TableTags, payload.Tags); err != nil {
+		if err := upsertTable(tx, models.TableCheckIns, payload.CheckIns, clearedAt); err != nil {
 			return err
 		}
-		if err := upsertTable(tx, models.TableTagGroups, payload.TagGroups); err != nil {
+		if err := upsertTable(tx, models.TableTags, payload.Tags, clearedAt); err != nil {
 			return err
 		}
-		if err := upsertTable(tx, models.TableAppSettings, payload.AppSettings); err != nil {
+		if err := upsertTable(tx, models.TableTagGroups, payload.TagGroups, clearedAt); err != nil {
+			return err
+		}
+		if err := upsertTable(tx, models.TableAppSettings, payload.AppSettings, clearedAt); err != nil {
 			return err
 		}
 		return nil
@@ -82,11 +98,21 @@ func (r *SyncRepository) Apply(ctx context.Context, payload models.SyncPayload) 
 }
 
 // ListSince returns all records with updatedAt > since, grouped by entity.
+// Records at or before the global clear marker are omitted (the marker itself
+// is returned so clients wipe older local copies, including unknown ids).
 func (r *SyncRepository) ListSince(ctx context.Context, since int64) (models.SyncPayload, error) {
 	var payload models.SyncPayload
 
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var err error
+		clearedAt, err := readClearedAt(tx)
+		if err != nil {
+			return err
+		}
+		payload.ClearedAt = clearedAt
+		if clearedAt > since {
+			since = clearedAt
+		}
+
 		if payload.Moods, err = listTable[models.MoodEntry](tx, models.TableMoods, since); err != nil {
 			return err
 		}
@@ -112,6 +138,19 @@ func (r *SyncRepository) ListSince(ctx context.Context, since int64) (models.Syn
 	}
 
 	return payload, nil
+}
+
+func readClearedAt(tx *gorm.DB) (int64, error) {
+	var row struct {
+		ClearedAt int64 `gorm:"column:cleared_at"`
+	}
+	if err := tx.Table("sync_meta").
+		Select("cleared_at").
+		Where("id = ?", 1).
+		Take(&row).Error; err != nil {
+		return 0, fmt.Errorf("read clear marker: %w", err)
+	}
+	return row.ClearedAt, nil
 }
 
 func normalizePayload(payload *models.SyncPayload) {
@@ -162,7 +201,7 @@ func validateRecords[T syncable](table string, records []T) error {
 	return nil
 }
 
-func upsertTable[T syncable](tx *gorm.DB, table string, records []T) error {
+func upsertTable[T syncable](tx *gorm.DB, table string, records []T, clearedAt int64) error {
 	if len(records) == 0 {
 		return nil
 	}
@@ -176,6 +215,11 @@ func upsertTable[T syncable](tx *gorm.DB, table string, records []T) error {
 		WHERE excluded.updated_at >= %q.updated_at`, table, table)
 
 	for _, record := range records {
+		// A stale active write from a device that has not seen the latest clear
+		// marker must not resurrect a cleared record.
+		if !record.GetIsDeleted() && record.GetUpdatedAt() <= clearedAt {
+			continue
+		}
 		data, err := json.Marshal(record)
 		if err != nil {
 			return fmt.Errorf("encode %s record %q: %w", table, record.GetID(), err)

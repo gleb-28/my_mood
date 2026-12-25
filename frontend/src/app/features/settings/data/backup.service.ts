@@ -12,7 +12,7 @@ import {
   ScaleMetricInput,
 } from '@features/scale-metrics/data/scale-metrics.models';
 import { AppSettingsState } from './app-settings.state';
-import { stampActive } from '@core/data/sync.models';
+import { SyncMeta, stampActive } from '@core/data/sync.models';
 import { BACKUP_VERSION, BackupData } from './backup.models';
 import { BackupRepository } from './backup.repository';
 import { buildEntriesCsv } from './export-csv';
@@ -40,6 +40,12 @@ export interface DaylioImportResult {
   addedScaleMetrics: number;
 }
 
+/** Drops the local-only pending-push marker from exported backup records. */
+function stripLocalFlags<T extends SyncMeta>(record: T): T {
+  const { dirty: _dirty, ...rest } = record;
+  return rest as T;
+}
+
 /**
  * Owns the full data import/export/clear workflow across all feature states,
  * so settings components stay presentation-only.
@@ -59,12 +65,12 @@ export class BackupService {
     return {
       version: BACKUP_VERSION,
       exportedAt: Date.now(),
-      entries: this.moodState.entries(),
-      scaleMetrics: this.scaleMetricsState.metrics(),
-      checkIns: this.checkInsState.checkIns(),
-      tagGroups: this.tagsState.groups(),
-      tags: this.tagsState.tags(),
-      appSettings: this.appSettingsState.settings(),
+      entries: this.moodState.entries().map(stripLocalFlags),
+      scaleMetrics: this.scaleMetricsState.metrics().map(stripLocalFlags),
+      checkIns: this.checkInsState.checkIns().map(stripLocalFlags),
+      tagGroups: this.tagsState.groups().map(stripLocalFlags),
+      tags: this.tagsState.tags().map(stripLocalFlags),
+      appSettings: stripLocalFlags(this.appSettingsState.settings()),
     };
   }
 

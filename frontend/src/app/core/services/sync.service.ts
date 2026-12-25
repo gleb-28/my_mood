@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from '@core/services/auth.service';
 import { LocalStorageService } from '@core/services/local-storage.service';
+import { SyncClearService } from '@core/services/sync-clear.service';
 import { SyncTriggerService } from '@core/services/sync-trigger.service';
 import { SyncRepository } from '@core/data/sync.repository';
 import { SyncMeta } from '@core/data/sync.models';
@@ -97,10 +98,16 @@ function hasAnyRecords(payload: SyncPayload): boolean {
 /**
  * Local-first sync client for `/api/sync`.
  *
- * Pulls records changed since the stored cursor, merges them into IndexedDB
- * with client-side last-write-wins (`remote.updatedAt > local.updatedAt`),
- * then pushes every local raw record (including tombstones). The cursor only
- * advances from records actually pulled, never from pushed local timestamps.
+ * Full reconciliation cycles (startup, sign-in, enable/config change, online,
+ * manual Sync now) pull the complete server snapshot and push every local
+ * record. Routine cycles triggered by local edits pull incrementally with
+ * `since=<cursor>` and push only locally modified records. Full pulls prevent
+ * older records from another device (for example imported history) from being
+ * skipped by an already-advanced cursor, while incremental cycles avoid
+ * transferring the whole dataset for every entry update.
+ *
+ * A global clear marker (`clearedAt`) propagates "Clear all data" across
+ * devices, including records this device has never seen.
  *
  * All operations are no-ops while sync is disabled.
  */
@@ -109,6 +116,7 @@ export class SyncService {
   private storage = inject(LocalStorageService);
   private auth = inject(AuthService);
   private syncRepository = inject(SyncRepository);
+  private syncClear = inject(SyncClearService);
   private syncTrigger = inject(SyncTriggerService);
   private document = inject(DOCUMENT);
   private destroyRef = inject(DestroyRef);
@@ -135,6 +143,7 @@ export class SyncService {
 
   private activeSync: Promise<boolean> | null = null;
   private syncAgain = false;
+  private pendingFullSync = false;
   private activeController: AbortController | null = null;
   private generation = 0;
   private destroyed = false;
@@ -196,7 +205,7 @@ export class SyncService {
   /**
    * Updates device-local sync config. Enabling sync, or changing the API key /
    * base URL, aborts any in-flight request and starts a fresh sync when valid.
-   * Changing the server URL resets the cursor so the new server is pulled in full.
+   * Changing the server URL resets the stored cursor state for the new server.
    */
   updateConfig(patch: Partial<SyncConfig>): void {
     if (!environment.syncEnabled || this.destroyed) return;
@@ -234,8 +243,12 @@ export class SyncService {
     }
   }
 
-  /** Immediately runs a pull-merge-push cycle (coalesced if one is active). */
+  /** Immediately runs a full pull-merge-push reconciliation (coalesced if one is active). */
   syncNow(): Promise<boolean> {
+    return this.startSync(true);
+  }
+
+  private startSync(full: boolean): Promise<boolean> {
     if (!environment.syncEnabled || this.destroyed || !this.auth.isAuthenticated()) {
       return Promise.resolve(false);
     }
@@ -246,6 +259,8 @@ export class SyncService {
       this._status.set('error');
       return Promise.resolve(false);
     }
+
+    if (full) this.pendingFullSync = true;
 
     if (this.activeSync) {
       this.syncAgain = true;
@@ -260,13 +275,13 @@ export class SyncService {
     return tracked;
   }
 
-  /** Schedules a debounced sync after local data changes. No-op when disabled. */
+  /** Schedules a debounced incremental sync after local data changes. */
   scheduleSync(delayMs = LOCAL_CHANGE_SYNC_DELAY_MS): void {
     if (!environment.syncEnabled || !this.canSync()) return;
     this.clearSyncTimer();
     this.syncTimer = setTimeout(() => {
       this.syncTimer = undefined;
-      void this.syncNow();
+      void this.startSync(false);
     }, delayMs);
   }
 
@@ -285,12 +300,14 @@ export class SyncService {
     let result = false;
     do {
       this.syncAgain = false;
-      result = await this.runSyncOnce();
+      const full = this.pendingFullSync;
+      this.pendingFullSync = false;
+      result = await this.runSyncOnce(full);
     } while (this.syncAgain && this.canSync());
     return result;
   }
 
-  private async runSyncOnce(): Promise<boolean> {
+  private async runSyncOnce(full: boolean): Promise<boolean> {
     const config = this._config();
     const generation = this.generation;
     const controller = new AbortController();
@@ -302,7 +319,10 @@ export class SyncService {
 
     try {
       const endpoint = `${config.apiBaseUrl}/sync`;
-      const pullUrl = `${endpoint}?since=${this._cursor()}`;
+      // Full reconciliation pulls the complete server snapshot so older records
+      // from another device are never skipped by an advanced cursor. Routine
+      // edit-triggered cycles only request records changed since the cursor.
+      const pullUrl = full ? endpoint : `${endpoint}?since=${this._cursor()}`;
       const pullResponse = await this.request(
         pullUrl,
         {
@@ -326,17 +346,27 @@ export class SyncService {
       if (!isCurrent()) return false;
 
       const pulledMax = maxUpdatedAt(payload);
-      const changed = await this.syncRepository.mergeRemote(payload);
+      const merged = await this.syncRepository.mergeRemote(payload);
       if (isCurrent() && pulledMax > this._cursor()) {
         this.persistCursor(pulledMax);
       }
-      if (changed) await this.reloadStates();
+      // Apply the global clear marker after merging so older records pulled
+      // just now (including ones this device never had) are wiped too. A local
+      // pending clear applies immediately, before the server acknowledges it.
+      const clearAt = Math.max(payload.clearedAt ?? 0, this.syncClear.getPendingAt());
+      const cleared = await this.syncRepository.applyClearMarker(clearAt);
+      if (merged || cleared) await this.reloadStates();
       if (!isCurrent()) return false;
 
-      const local = await this.syncRepository.snapshot();
+      // Routine cycles push only dirty local records; full reconciliation
+      // pushes the complete snapshot.
+      const local = await this.syncRepository.snapshot(!full);
       if (!isCurrent()) return false;
 
-      if (hasAnyRecords(local)) {
+      const clearAtToSend = this.syncClear.getPendingAt();
+      const pushPayload: SyncPayload =
+        clearAtToSend > 0 ? { ...local, clearedAt: clearAtToSend } : local;
+      if (hasAnyRecords(local) || clearAtToSend > 0) {
         await this.request(
           endpoint,
           {
@@ -346,12 +376,16 @@ export class SyncService {
               Accept: 'application/json',
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify(local),
+            body: JSON.stringify(pushPayload),
           },
           controller.signal,
         );
       }
       if (!isCurrent()) return false;
+      if (hasAnyRecords(local) || clearAtToSend > 0) {
+        await this.syncRepository.markPushed(local);
+        if (clearAtToSend > 0) this.syncClear.clearPending(clearAtToSend);
+      }
 
       const syncedAt = Date.now();
       this._lastSyncedAt.set(syncedAt);
@@ -363,6 +397,7 @@ export class SyncService {
       return true;
     } catch (error) {
       if (isAbortError(error) || !isCurrent()) return false;
+      if (full) this.pendingFullSync = true;
       this._error.set(error instanceof Error ? error.message : 'sync failed');
       this._status.set('error');
       return false;

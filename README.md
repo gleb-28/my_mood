@@ -100,14 +100,18 @@ pulled from the server) and last-synced time (`my_mood_sync_state`) are stored
 only in that device's `localStorage`, never in synced settings or backup files.
 after the first online unlock the cached login token lets the app open offline.
 sync runs automatically on app startup after hydration while signed in, when you
-sign in with sync enabled, when sync is enabled or its server URL changes, when
-the browser comes back online, and 1 second after local data changes. it is not a
-periodic background job, so changes made while the app is closed sync on the next
-startup or manual cycle. turning sync off or signing out aborts any in-flight
-request and leaves local data, server data, sync config, and sync progress
+sign in with sync enabled, when sync is enabled or its server URL changes, and when
+the browser comes back online — those cycles reconcile the full snapshot. 1 second
+after a local data change it runs an incremental cycle (pull `since=<cursor>`, push
+only changed records), so editing one entry does not transfer the whole dataset. it
+is not a periodic background job, so changes made while the app is closed sync on
+the next startup or manual cycle. turning sync off or signing out aborts any
+in-flight request and leaves local data, server data, sync config, and sync progress
 untouched; signing back in resumes sync when it is enabled. deletes are kept as
-tombstones and conflicts resolve by newest `updatedAt` (see `docs/DATA.md` for the
-exact merge and sync-progress rules).
+tombstones and conflicts resolve by newest `updatedAt`; **Clear all data** also sends
+a global clear marker so older records are removed from every synced device even if
+their ids differ (see `docs/DATA.md` for the exact merge, clear-marker, and
+sync-progress rules).
 
 ## feedback
 

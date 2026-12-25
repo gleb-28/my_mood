@@ -219,6 +219,94 @@ func TestApplyLastWriteWinsAndSoftDelete(t *testing.T) {
 	}
 }
 
+func TestClearMarkerWipesOldRecordsAndRejectsStaleWrites(t *testing.T) {
+	repo := newTestRepository(t)
+	ctx := context.Background()
+
+	apply := func(payload models.SyncPayload) {
+		t.Helper()
+		if err := repo.Apply(ctx, payload); err != nil {
+			t.Fatalf("Apply() error = %v", err)
+		}
+	}
+
+	apply(models.SyncPayload{
+		Moods: []models.MoodEntry{
+			{
+				SyncMeta: models.SyncMeta{ID: "old-mood", UpdatedAt: 100},
+				Note:     "old",
+			},
+		},
+		ScaleMetrics: []models.ScaleMetric{
+			{
+				SyncMeta: models.SyncMeta{ID: "old-metric", UpdatedAt: 120},
+				Label:    "Old",
+			},
+		},
+	})
+
+	apply(models.SyncPayload{ClearedAt: 500})
+
+	all, err := repo.ListSince(ctx, 0)
+	if err != nil {
+		t.Fatalf("ListSince() error = %v", err)
+	}
+	if all.ClearedAt != 500 {
+		t.Errorf("ClearedAt = %d, want 500", all.ClearedAt)
+	}
+	if len(all.Moods) != 0 || len(all.ScaleMetrics) != 0 {
+		t.Errorf("records at/before clear marker should be hidden: %+v", all)
+	}
+
+	// A device that has not pulled the clear yet must not resurrect old rows.
+	apply(models.SyncPayload{
+		Moods: []models.MoodEntry{
+			{SyncMeta: models.SyncMeta{ID: "old-mood", UpdatedAt: 400}, Note: "stale"},
+			{SyncMeta: models.SyncMeta{ID: "at-marker", UpdatedAt: 500}, Note: "stale"},
+		},
+	})
+	all, err = repo.ListSince(ctx, 0)
+	if err != nil {
+		t.Fatalf("ListSince() error = %v", err)
+	}
+	if len(all.Moods) != 0 {
+		t.Errorf("stale active writes after clear should be ignored: %+v", all.Moods)
+	}
+
+	// An edit newer than the clear marker is a legitimate new record.
+	apply(models.SyncPayload{
+		Moods: []models.MoodEntry{
+			{SyncMeta: models.SyncMeta{ID: "new-mood", UpdatedAt: 600}, Note: "after"},
+		},
+	})
+	all, err = repo.ListSince(ctx, 0)
+	if err != nil {
+		t.Fatalf("ListSince() error = %v", err)
+	}
+	if len(all.Moods) != 1 || all.Moods[0].ID != "new-mood" || all.Moods[0].Note != "after" {
+		t.Fatalf("post-clear mood = %+v, want new-mood", all.Moods)
+	}
+
+	// Clear markers only move forward.
+	apply(models.SyncPayload{ClearedAt: 300})
+	all, err = repo.ListSince(ctx, 0)
+	if err != nil {
+		t.Fatalf("ListSince() error = %v", err)
+	}
+	if all.ClearedAt != 500 {
+		t.Errorf("ClearedAt after older marker = %d, want 500", all.ClearedAt)
+	}
+
+	apply(models.SyncPayload{ClearedAt: 700})
+	all, err = repo.ListSince(ctx, 0)
+	if err != nil {
+		t.Fatalf("ListSince() error = %v", err)
+	}
+	if all.ClearedAt != 700 || len(all.Moods) != 0 {
+		t.Errorf("after newer clear, ClearedAt=%d moods=%+v, want 700 and empty", all.ClearedAt, all.Moods)
+	}
+}
+
 func TestApplyRejectsInvalidPayloadAtomically(t *testing.T) {
 	repo := newTestRepository(t)
 	ctx := context.Background()

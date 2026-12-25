@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { getDB } from '@core/data/idb';
 import { clearSyncStore, replaceSyncStore } from '@core/data/sync.repository';
 import { SyncTriggerService } from '@core/services/sync-trigger.service';
+import { SyncClearService } from '@core/services/sync-clear.service';
 import { BackupData } from './backup.models';
 
 /** Persisted stores replaced by a backup restore (version/exportedAt are ignored). */
@@ -18,6 +19,7 @@ export type BackupRestoreData = Omit<BackupData, 'version' | 'exportedAt'>;
 @Injectable({ providedIn: 'root' })
 export class BackupRepository {
   private syncTrigger = inject(SyncTriggerService);
+  private syncClear = inject(SyncClearService);
 
   /** Replaces entries and every settings store in `data` atomically. */
   async replaceAll(data: BackupRestoreData): Promise<void> {
@@ -56,6 +58,7 @@ export class BackupRepository {
     await clearSyncStore(tx.objectStore('appSettings'), now);
 
     await tx.done;
+    this.syncClear.markPending(now);
     this.syncTrigger.notify();
   }
 }

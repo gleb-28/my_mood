@@ -25,7 +25,7 @@ func TestMigrateCreatesSyncTables(t *testing.T) {
 	if err := Migrate(db); err != nil {
 		t.Fatalf("Migrate() error = %v", err)
 	}
-	for _, table := range models.SyncTables {
+	for _, table := range append(models.SyncTables, "sync_meta") {
 		if !db.Migrator().HasTable(table) {
 			t.Errorf("table %q was not created", table)
 		}

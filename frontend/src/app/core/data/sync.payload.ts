@@ -13,6 +13,8 @@ export interface SyncPayload {
   tags: Tag[];
   tagGroups: TagGroup[];
   appSettings: AppSettings[];
+  /** Global clear-all timestamp (Unix ms); 0/absent when never cleared. */
+  clearedAt?: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -38,13 +40,21 @@ function parseRecords<T extends SyncMeta>(value: unknown): T[] {
       throw new Error('invalid sync response');
     }
 
-    return normalizeSyncMeta(item, updatedAt) as unknown as T;
+    return { ...normalizeSyncMeta(item, updatedAt), dirty: false } as unknown as T;
   });
 }
 
 /** Validates the grouped payload shape and normalizes missing sync metadata. */
 export function parseSyncPayload(value: unknown): SyncPayload {
   if (!isRecord(value)) throw new Error('invalid sync response');
+
+  const rawClearedAt = value['clearedAt'];
+  if (
+    rawClearedAt !== undefined &&
+    (typeof rawClearedAt !== 'number' || !Number.isFinite(rawClearedAt) || rawClearedAt < 0)
+  ) {
+    throw new Error('invalid sync response');
+  }
 
   return {
     moods: parseRecords<MoodEntry>(value['moods']),
@@ -53,5 +63,6 @@ export function parseSyncPayload(value: unknown): SyncPayload {
     tags: parseRecords<Tag>(value['tags']),
     tagGroups: parseRecords<TagGroup>(value['tagGroups']),
     appSettings: parseRecords<AppSettings>(value['appSettings']),
+    clearedAt: typeof rawClearedAt === 'number' ? rawClearedAt : 0,
   };
 }

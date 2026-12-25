@@ -101,20 +101,22 @@ return `401` with `WWW-Authenticate: Bearer`):
   locally for offline use.
 
 - `POST /api/sync` accepts a grouped JSON payload with arrays `moods`,
-  `scaleMetrics`, `checkIns`, `tags`, `tagGroups`, `appSettings`. the body is
-  capped at 10 MiB and must be one strict JSON document. every record must
-  include `id` (non-empty) and `updatedAt` (positive Unix milliseconds);
-  optional `isDeleted: true` marks a soft-deleted tombstone. validation errors
-  return `400 {"error":"..."}`. records are upserted atomically in one SQLite
-  transaction using last-write-wins: the write is ignored when `updatedAt` is
-  older than the stored record (`>=` overwrites). `isDeleted: true` stores a
-  tombstone instead of physically removing the row. returns `200
-  {"status":"ok"}`.
+  `scaleMetrics`, `checkIns`, `tags`, `tagGroups`, `appSettings` and optional
+  `clearedAt` (global clear-all timestamp). the body is capped at 10 MiB and must
+  be one strict JSON document. every record must include `id` (non-empty) and
+  `updatedAt` (positive Unix milliseconds); optional `isDeleted: true` marks a
+  soft-deleted tombstone. validation errors return `400 {"error":"..."}`. records
+  are upserted atomically in one SQLite transaction using last-write-wins: the write
+  is ignored when `updatedAt` is older than the stored record (`>=` overwrites).
+  `isDeleted: true` stores a tombstone instead of physically removing the row.
+  `clearedAt` advances the global clear marker (max with stored) and active writes
+  at or before it are ignored. returns `200 {"status":"ok"}`.
 - `GET /api/sync?since=<timestamp>` returns all records with
-  `updatedAt > since` grouped in the same payload shape, ordered by `updatedAt`
-  ascending within each group. `since` defaults to `0` when omitted; invalid or
-  negative values return `400 {"error":"invalid since parameter"}`. tombstones
-  are included so clients can delete local copies.
+  `updatedAt > max(since, cleared_at)` grouped in the same payload shape plus the
+  nonzero `clearedAt` marker, ordered by `updatedAt` ascending within each group.
+  `since` defaults to `0` when omitted; invalid or negative values return
+  `400 {"error":"invalid since parameter"}`. tombstones are included so clients can
+  delete local copies.
 
 to connect the Angular client, start the full stack (or the dev backend + frontend
 proxy), sign in on the login screen with `AUTH_TOKEN`, open **Settings → Sync**,
@@ -128,7 +130,8 @@ root [`README.md`](../README.md#enable-sync-optional) for the full setup flow an
 server storage is one table per entity (`moods`, `scale_metrics`, `check_ins`,
 `tags`, `tag_groups`, `app_settings`). each table has `id TEXT PRIMARY KEY`,
 `updated_at INTEGER NOT NULL`, `is_deleted INTEGER NOT NULL DEFAULT 0`, a
-`data TEXT NOT NULL` JSON column, and an `idx_<table>_updated_at` index.
+`data TEXT NOT NULL` JSON column, and an `idx_<table>_updated_at` index. a
+singleton `sync_meta` table stores the global `cleared_at` clear marker.
 migrations create tables/indexes idempotently. see
 [`../docs/DATA.md`](../docs/DATA.md) for the full record and payload schema.
 

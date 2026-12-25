@@ -11,19 +11,24 @@ export interface SyncMeta {
   updatedAt: number;
   /** True when this record is a soft-delete tombstone. */
   isDeleted: boolean;
+  /**
+   * Local-only pending-push marker. Set by local writes, cleared after a
+   * successful push, and stripped before sending or exporting data.
+   */
+  dirty?: boolean;
 }
 
 /** A syncable record without its repository-managed metadata. */
 export type SyncInput<T extends SyncMeta> = Omit<T, keyof SyncMeta>;
 
-/** Stamps a local create/update as active at `now`. */
+/** Stamps a local create/update as active at `now` and marks it for push. */
 export function stampActive<T extends object>(record: T, now = Date.now()): T & SyncMeta {
-  return { ...record, updatedAt: now, isDeleted: false };
+  return { ...record, updatedAt: now, isDeleted: false, dirty: true };
 }
 
-/** Stamps an existing record as a soft-delete tombstone at `now`. */
+/** Stamps an existing record as a soft-delete tombstone at `now` and marks it for push. */
 export function stampDeleted<T extends SyncMeta>(record: T, now = Date.now()): T {
-  return { ...record, updatedAt: now, isDeleted: true };
+  return { ...record, updatedAt: now, isDeleted: true, dirty: true };
 }
 
 /**
@@ -49,5 +54,6 @@ export function normalizeSyncMeta<T extends object>(
     ...record,
     updatedAt,
     isDeleted: partial.isDeleted === true,
+    dirty: partial.dirty === true,
   };
 }

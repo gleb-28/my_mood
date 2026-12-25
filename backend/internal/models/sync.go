@@ -105,4 +105,5 @@ type SyncPayload struct {
 	Tags         []Tag         `json:"tags"`
 	TagGroups    []TagGroup    `json:"tagGroups"`
 	AppSettings  []AppSettings `json:"appSettings"`
+	ClearedAt    int64         `json:"clearedAt,omitempty"`
 }

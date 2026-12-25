@@ -234,6 +234,25 @@ func TestSyncPushPullFlow(t *testing.T) {
 	if len(after90.Tags) != 0 {
 		t.Errorf("GET since=90 tags = %+v, want none (strict >)", after90.Tags)
 	}
+
+	// Global clear marker round-trips through push and hides older records.
+	if rec := push(`{"clearedAt": 500}`); rec.Code != http.StatusOK {
+		t.Fatalf("POST clear marker status = %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	rec = pull("/api/sync")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET after clear status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	var cleared models.SyncPayload
+	if err := json.Unmarshal(rec.Body.Bytes(), &cleared); err != nil {
+		t.Fatalf("decode GET after clear: %v", err)
+	}
+	if cleared.ClearedAt != 500 {
+		t.Errorf("GET clearedAt = %d, want 500", cleared.ClearedAt)
+	}
+	if len(cleared.Moods) != 0 || len(cleared.Tags) != 0 {
+		t.Errorf("GET after clear should omit pre-clear records: %+v", cleared)
+	}
 }
 
 func TestSyncPushValidationErrors(t *testing.T) {

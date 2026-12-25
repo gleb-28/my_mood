@@ -58,10 +58,11 @@ the app is locked behind a single token login gate:
 ## sync
 
 sync is optional and off by default. the PWA stays local-first and keeps all data
-in IndexedDB; when enabled it calls `GET /api/sync?since=<last-pulled-timestamp>`
-and `POST /api/sync` with `Authorization: Bearer <sync API_KEY>` from the Settings
-page (**Settings → Sync**). the sync `API_KEY` is separate from the login
-`AUTH_TOKEN`; the backend rejects equal values.
+in IndexedDB; when enabled it calls `GET /api/sync` (full snapshot) or
+`GET /api/sync?since=<cursor>` (incremental) and `POST /api/sync` with
+`Authorization: Bearer <sync API_KEY>` from the Settings page (**Settings → Sync**).
+the sync `API_KEY` is separate from the login `AUTH_TOKEN`; the backend rejects
+equal values.
 
 - **dev:** copy `.env.example` to the root `.env` and set distinct `AUTH_TOKEN`
   and `API_KEY` values (e.g. separate `openssl rand -hex 16` runs), start the Go
@@ -75,17 +76,23 @@ page (**Settings → Sync**). the sync `API_KEY` is separate from the login
   placeholder; sync is disabled at build time and no `.env` tokens are needed.
 - **storage:** the sync config (`enabled`, `apiKey`, `apiBaseUrl`) is saved per
   device in `localStorage` under `my_mood_sync_config`; sync progress (the
-  last-pulled timestamp) and last-synced time live under `my_mood_sync_state`; the
-  login token lives under `my_mood_auth_token`. none of these are synced or
+  newest server timestamp pulled) and last-synced time live under `my_mood_sync_state`;
+  an unacknowledged **Clear all data** marker lives under `my_mood_pending_clear_at`;
+  the login token lives under `my_mood_auth_token`. none of these are synced or
   included in backups.
 - **when it runs:** after startup hydration once signed in, on sign-in, on enable,
   API key or server URL changes, on browser `online`, 1 second after local data
-  changes, and on **Sync now**; it is not a periodic or closed-app background job.
+  changes, and on **Sync now**; startup/sign-in/config/online/manual cycles are full
+  reconciliations, while local-change cycles pull `since=<cursor>` and push only
+  changed (`dirty`) records. it is not a periodic or closed-app background job.
   disabled sync or a signed-out session is a no-op; signing out aborts an active
   cycle and signing back in resumes sync when enabled.
-- **merge:** pull → last-write-wins merge → full raw snapshot push (including
-  tombstones). see [`../docs/DATA.md`](../docs/DATA.md#frontend-sync-client) for
-  sync progress, validation, tombstone, and error behavior and the root
+- **merge:** incremental or full pull → last-write-wins merge → apply clear marker →
+  push changed records (or full raw snapshot on reconciliation), including tombstones.
+  **Clear all data** sends a global `clearedAt` marker so other devices remove older
+  local records even if their ids differ and stale writes cannot resurrect them. see
+  [`../docs/DATA.md`](../docs/DATA.md#frontend-sync-client) for sync progress,
+  validation, tombstone, clear-marker, and error behavior and the root
   [`README.md`](../README.md#enable-sync-optional) for end-user setup steps.
 
 ### scripts

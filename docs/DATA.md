@@ -236,11 +236,13 @@ error-safe):
 | `my_mood_expanded_tags`   | which tag rows are expanded on History                                  |
 | `my_mood_auth_token`      | verified login `AUTH_TOKEN` (raw string, device-local only)             |
 | `my_mood_sync_config`     | `{ enabled, apiKey, apiBaseUrl }` device-local sync config (`API_KEY`)  |
-| `my_mood_sync_state`      | `{ cursor, lastSyncedAt }` pull cursor and last successful sync         |
+| `my_mood_sync_state`      | `{ cursor, lastSyncedAt }` last pulled timestamp and last successful sync |
+| `my_mood_pending_clear_at` | timestamp of an unacknowledged **clear all** waiting to sync           |
 
 components never call `localStorage` directly — they go through the service.
-the login token, sync config (including the sync `API_KEY`), and cursor are
-per-device: they are never added to `AppSettings` or included in backup exports.
+the login token, sync config (including the sync `API_KEY`), cursor, and pending
+clear marker are per-device: they are never added to `AppSettings` or included in
+backup exports.
 
 ## frontend auth
 
@@ -288,21 +290,41 @@ is disabled.
 
 each sync cycle:
 
-1. **pull** — `GET /api/sync?since=<cursor>` with
+1. **pull** — routine cycles triggered by local edits call
+   `GET /api/sync?since=<cursor>`; full reconciliation cycles (startup, sign-in,
+   enabling sync, config change, browser `online`, manual **Sync now**) call
+   `GET /api/sync` with no `since` for the full server snapshot. both use
    `Authorization: Bearer <sync API_KEY>`. the response shape is validated and
-   normalized before any write.
+   normalized before any write. full pulls ensure older records from another
+   device (for example imported history) are never skipped by a local cursor that
+   has already advanced past them; incremental pulls avoid transferring the whole
+   dataset on every entry update.
 2. **merge** — all six stores are merged in one IndexedDB readwrite transaction.
    `SyncRepository.mergeRemote()` applies a remote record only when the local
    row is absent or `remote.updatedAt > local.updatedAt` (client-side LWW).
    equal timestamps keep the local record; the following push sends that tie
-   winner to the backend, whose `>=` upsert overwrites the stored row.
-3. **cursor** — advances to the maximum `updatedAt` among pulled records only.
-   pushed local timestamps never move the cursor, so concurrent server writes
-   cannot be skipped. if pulled records changed local data, all feature states
-   are reloaded from IndexedDB.
-4. **push** — snapshots every local record across all six stores (including
-   tombstones) and sends it to `POST /api/sync` with the same sync `API_KEY`;
-   skipped when there are no records to send.
+   winner to the backend, whose `>=` upsert overwrites the stored row. merged
+   remote records are marked clean (`dirty: false`); newer local dirty records
+   are left untouched until they are pushed.
+3. **clear marker** — the response's `clearedAt` (plus any local pending clear in
+   `my_mood_pending_clear_at`) is applied after merging: every local active record
+   at or before `clearedAt`, including records this device never uploaded, is
+   converted to a dirty tombstone at `clearedAt`. this makes **Clear all data**
+   wipe moods and settings across devices even when their record ids differ.
+   if merging or clearing changed local data, all feature states are reloaded
+   from IndexedDB.
+4. **cursor** — advances to the maximum `updatedAt` among pulled records only
+   (pushed local timestamps never move it). it is persisted as sync progress for
+   incremental pulls and diagnostics. pushed tombstones at `clearedAt` do not
+   move it.
+5. **push** — routine cycles snapshot only locally modified records
+   (`dirty: true`, including tombstones) and send them to `POST /api/sync` with
+   the same sync `API_KEY`; full reconciliation cycles send a complete normalized
+   snapshot of all six stores. a pending clear timestamp is sent as `clearedAt` on
+   the next push (even if the payload has no records). local writes set `dirty:
+   true`; after a successful push the flag is cleared on records whose
+   `updatedAt`/`isDeleted` still match what was sent. the push is skipped when
+   there are no records to send and no pending clear.
 
 `SyncService` runs automatically:
 
@@ -315,8 +337,9 @@ each sync cycle:
 - on a 1-second debounce after any local repository mutation — mood create/edit/delete,
   bulk/Daylio imports, metric/check-in changes, tag/group changes, app settings saves,
   backup restore, and clear-all all call `SyncTriggerService.notify()` after their
-  transaction commits (and only after commits, so failed writes are not pushed);
-- on a manual **Sync now** from Settings (`syncNow()`).
+  transaction commits (and only after commits, so failed writes are not pushed); this
+  runs an incremental cycle (changed records only);
+- on a manual **Sync now** from Settings (`syncNow()`) — a full reconciliation cycle.
 
 there is no periodic timer, tab-focus/visibility trigger, or background sync when the
 app is closed; changes made while closed are reconciled on the next startup or manual
@@ -327,18 +350,19 @@ another pull/merge/push pass immediately after it finishes. `syncNow()`/`schedul
 short-circuit when sync is disabled, signed out, or no sync API key is present; an
 enabled cycle without an API key reports a status error instead of calling the API.
 
-changing `apiBaseUrl` resets the cursor and `lastSyncedAt` so the new server is pulled
-from `since=0`. disabling sync or signing out aborts any in-flight request and leaves
-local data, tombstones, server data, cursor, and sync config untouched; signing back in
-resumes sync when it is enabled. before building a push snapshot,
-`SyncRepository.snapshot()` defensively normalizes and persists metadata for any record
-missing `updatedAt`/`isDeleted` (moods fall back to `loggedAt`/`timestamp`, other stores
-to the current time), so legacy or interrupted-migration rows cannot fail backend
-validation.
+changing `apiBaseUrl` resets the cursor and `lastSyncedAt` for the new server.
+disabling sync or signing out aborts any in-flight request and leaves
+local data, tombstones, server data, cursor, pending clear marker, and sync config
+untouched; signing back in resumes sync when it is enabled. before building a push
+snapshot, `SyncRepository.snapshot(onlyDirty?)` defensively normalizes and persists
+metadata for any record missing `updatedAt`/`isDeleted` (moods fall back to
+`loggedAt`/`timestamp`, other stores to the current time), so legacy or
+interrupted-migration rows cannot fail backend validation.
 
-tombstones are retained on both sides (no pruning yet). pushing all raw records
-each cycle keeps the protocol simple and idempotent; the backend's LWW rule
-ignores stale local copies.
+tombstones are retained on both sides (no pruning yet). routine cycles send only
+dirty changed records and full reconciliation sends the whole raw snapshot; the
+backend's LWW rule ignores stale local copies. the local-only `dirty` flag is
+stripped before sending and never stored by the backend.
 
 ## indexeddb schema version & history
 
@@ -388,7 +412,9 @@ each table has the same physical shape:
 | `is_deleted` | INTEGER | `1` for a soft-deleted tombstone, else `0`      |
 | `data`       | TEXT    | full record serialized as JSON                  |
 
-index: `idx_<table>_updated_at` on `(updated_at)` for incremental pulls.
+index: `idx_<table>_updated_at` on `(updated_at)` for `since`-filtered pulls.
+a singleton `sync_meta` table stores the backend-wide `cleared_at` timestamp
+(`0` when never cleared) used by the clear-all marker.
 
 ### sync metadata & payload
 
@@ -407,8 +433,9 @@ server record shapes mirror the frontend models plus `SyncMeta`: `MoodEntry`
 (adds `SyncMeta`, keeping `timestamp`, `loggedAt`, `score`, `note`,
 `scaleMetrics`, `checkIns`, `tags`, optional `imported`), `ScaleMetric`,
 `CheckIn`, `Tag`, `TagGroup`, and `AppSettings`. the frontend TypeScript models
-carry the same `updatedAt` and `isDeleted` fields and `SyncService` exchanges
-them through this payload.
+carry the same `updatedAt` and `isDeleted` fields plus a local-only optional
+`dirty` pending-push flag that is stripped before sending/exporting and never
+stored by the backend. `SyncService` exchanges the records through this payload.
 
 both `/api/sync` endpoints use this grouped payload (`SyncPayload`):
 
@@ -420,6 +447,7 @@ interface SyncPayload {
   tags: Tag[];
   tagGroups: TagGroup[];
   appSettings: AppSettings[];
+  clearedAt?: number; // global clear-all timestamp (Unix ms), pushed/returned when nonzero
 }
 ```
 
@@ -433,12 +461,17 @@ interface SyncPayload {
   are upserted atomically in a single SQLite transaction with last-write-wins:
   an incoming record replaces a stored row only when
   `incoming.updatedAt >= stored.updated_at`. `isDeleted: true` writes a
-  tombstone instead of physically deleting the row. returns
-  `200 {"status":"ok"}`.
+  tombstone instead of physically deleting the row. optional `clearedAt` advances
+  the global clear marker (max with the stored value); active writes at or before
+  the marker are ignored so stale devices cannot resurrect cleared records.
+  returns `200 {"status":"ok"}`.
 - **`GET /api/sync?since=<ms>`** — requires `Authorization: Bearer <API_KEY>`. returns every
-  record with `updatedAt > since` (default `0`) grouped in the payload shape,
-  ordered by `updatedAt` ascending within each group. tombstones are included so
-  clients can delete local copies. invalid or negative `since` returns `400`.
+  record with `updatedAt > max(since, cleared_at)` (default `0`) grouped in the
+  payload shape, ordered by `updatedAt` ascending within each group, plus the
+  nonzero global `clearedAt` marker. tombstones are included so clients can delete
+  local copies. invalid or negative `since` returns `400`. the frontend uses
+  `since` on routine update cycles and omits it on full reconciliation cycles
+  (startup, sign-in, config change, reconnect, manual Sync now).
 - `GET /api/health` is unauthenticated and returns `{"status":"ok"}`.
 
 the exact Go structs and handler behavior live in `backend/internal/models/sync.go`,
@@ -491,15 +524,15 @@ interface BackupData {
 ```
 
 - **export** — `BackupService.exportToFile()` snapshots all five active feature states
-  (tombstones are excluded) and downloads `my_mood-backup-YYYY-MM-DD.json`; records
-  include their sync metadata.
+  (tombstones and the local-only `dirty` push flag are excluded) and downloads
+  `my_mood-backup-YYYY-MM-DD.json`; records include their sync metadata.
 - **import** — `parseBackup(file)` validates the current-format shape (matching
   `BACKUP_VERSION` with all required fields), `summarize(backup)` produces counts for
   the confirm dialog, and `importBackup(backup)` replaces the data. all stores are
   replaced: each restored record is written as a fresh active record stamped with the
   import time (`updatedAt = now`, `isDeleted = false`) so it wins last-write-wins
-  against older server records/tombstones and other devices receive it through their
-  incremental pulls. `loggedAt`, the canonical `day`, and timestamps are normalized and
+  against older server records/tombstones and other devices receive it on their
+  next sync. `loggedAt`, the canonical `day`, and timestamps are normalized and
   preserved for display, but the Daylio-only `imported` marker is dropped, so restored
   entries look like default entries (only entries added by the Daylio CSV importer show
   `imported` in the logged-at label). the replacement runs in one IndexedDB transaction
@@ -509,8 +542,14 @@ interface BackupData {
   than being physically cleared, and pre-existing tombstones are kept, so removals can
   still sync. legacy entries-only (v1) files are rejected.
 - **clear all** — `BackupService.clearAllData()` soft-deletes every active record in
-  all stores in one IndexedDB transaction (tombstones remain for sync) and resets
-  settings to defaults in memory after reloading.
+  all stores in one IndexedDB transaction (tombstones remain for sync), records a
+  device-local pending clear timestamp (`my_mood_pending_clear_at`), and resets
+  settings to defaults in memory after reloading. the next sync pushes the pending
+  `clearedAt` marker and tombstones; the backend stores the marker, hides records at
+  or before it, and rejects stale active writes. other devices apply the marker and
+  tombstone every local record at or before it, including records with ids the
+  clearing device never saw, so clear-all cannot leave leftover moods/settings
+  behind on another device and push them back.
 
 ### daylio csv import (merge)
 
