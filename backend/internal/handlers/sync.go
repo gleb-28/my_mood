@@ -42,7 +42,8 @@ func (h *SyncHandler) Push(c *gin.Context) {
 		return
 	}
 
-	if err := h.repo.Apply(c.Request.Context(), payload); err != nil {
+	stale, err := h.repo.ApplyWithResult(c.Request.Context(), payload)
+	if err != nil {
 		var validationErr *repository.ValidationError
 		if errors.As(err, &validationErr) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": validationErr.Message})
@@ -53,10 +54,14 @@ func (h *SyncHandler) Push(c *gin.Context) {
 		return
 	}
 
+	if stale {
+		c.JSON(http.StatusOK, gin.H{"status": "ok", "stale": true})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
-// Pull handles GET /api/sync?since=<timestamp>.
+// Pull handles GET /api/sync?since=<revision>.
 func (h *SyncHandler) Pull(c *gin.Context) {
 	since := int64(0)
 	if raw, ok := c.GetQuery("since"); ok {

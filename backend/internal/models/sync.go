@@ -98,12 +98,17 @@ type AppSettings struct {
 }
 
 // SyncPayload is the grouped request/response body for /api/sync.
+// Cursor is the server-wide change revision and Epoch identifies the server
+// database; both are included in pull responses and ignored on push.
 type SyncPayload struct {
-	Moods        []MoodEntry   `json:"moods"`
-	ScaleMetrics []ScaleMetric `json:"scaleMetrics"`
-	CheckIns     []CheckIn     `json:"checkIns"`
-	Tags         []Tag         `json:"tags"`
-	TagGroups    []TagGroup    `json:"tagGroups"`
-	AppSettings  []AppSettings `json:"appSettings"`
-	ClearedAt    int64         `json:"clearedAt,omitempty"`
+	Moods          []MoodEntry   `json:"moods"`
+	ScaleMetrics   []ScaleMetric `json:"scaleMetrics"`
+	CheckIns       []CheckIn     `json:"checkIns"`
+	Tags           []Tag         `json:"tags"`
+	TagGroups      []TagGroup    `json:"tagGroups"`
+	AppSettings    []AppSettings `json:"appSettings"`
+	ClearedAt      int64         `json:"clearedAt,omitempty"`
+	KnownClearedAt int64         `json:"knownClearedAt,omitempty"`
+	Cursor         int64         `json:"cursor"`
+	Epoch          string        `json:"epoch,omitempty"`
 }

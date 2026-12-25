@@ -15,6 +15,12 @@ export interface SyncPayload {
   appSettings: AppSettings[];
   /** Global clear-all timestamp (Unix ms); 0/absent when never cleared. */
   clearedAt?: number;
+  /** Clear marker the pushing client has already applied (request only). */
+  knownClearedAt?: number;
+  /** Server-wide change revision at the time of the pull response. */
+  cursor?: number;
+  /** Stable id of the server database, used to detect a server reset. */
+  epoch?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -55,6 +61,17 @@ export function parseSyncPayload(value: unknown): SyncPayload {
   ) {
     throw new Error('invalid sync response');
   }
+  const rawCursor = value['cursor'];
+  if (
+    rawCursor !== undefined &&
+    (typeof rawCursor !== 'number' || !Number.isFinite(rawCursor) || rawCursor < 0)
+  ) {
+    throw new Error('invalid sync response');
+  }
+  const rawEpoch = value['epoch'];
+  if (rawEpoch !== undefined && typeof rawEpoch !== 'string') {
+    throw new Error('invalid sync response');
+  }
 
   return {
     moods: parseRecords<MoodEntry>(value['moods']),
@@ -64,5 +81,7 @@ export function parseSyncPayload(value: unknown): SyncPayload {
     tagGroups: parseRecords<TagGroup>(value['tagGroups']),
     appSettings: parseRecords<AppSettings>(value['appSettings']),
     clearedAt: typeof rawClearedAt === 'number' ? rawClearedAt : 0,
+    cursor: typeof rawCursor === 'number' ? rawCursor : 0,
+    epoch: typeof rawEpoch === 'string' ? rawEpoch : '',
   };
 }

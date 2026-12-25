@@ -102,37 +102,47 @@ return `401` with `WWW-Authenticate: Bearer`):
 
 - `POST /api/sync` accepts a grouped JSON payload with arrays `moods`,
   `scaleMetrics`, `checkIns`, `tags`, `tagGroups`, `appSettings` and optional
-  `clearedAt` (global clear-all timestamp). the body is capped at 10 MiB and must
-  be one strict JSON document. every record must include `id` (non-empty) and
-  `updatedAt` (positive Unix milliseconds); optional `isDeleted: true` marks a
-  soft-deleted tombstone. validation errors return `400 {"error":"..."}`. records
-  are upserted atomically in one SQLite transaction using last-write-wins: the write
-  is ignored when `updatedAt` is older than the stored record (`>=` overwrites).
-  `isDeleted: true` stores a tombstone instead of physically removing the row.
-  `clearedAt` advances the global clear marker (max with stored) and active writes
-  at or before it are ignored. returns `200 {"status":"ok"}`.
-- `GET /api/sync?since=<timestamp>` returns all records with
-  `updatedAt > max(since, cleared_at)` grouped in the same payload shape plus the
-  nonzero `clearedAt` marker, ordered by `updatedAt` ascending within each group.
-  `since` defaults to `0` when omitted; invalid or negative values return
-  `400 {"error":"invalid since parameter"}`. tombstones are included so clients can
-  delete local copies.
+  `clearedAt` (global clear-all timestamp) and `knownClearedAt` (highest clear marker
+  the pushing client has applied). the body is capped at 10 MiB and must be one strict
+  JSON document. every record must include `id` (non-empty) and `updatedAt` (positive
+  Unix milliseconds); optional `isDeleted: true` marks a soft-deleted tombstone.
+  validation errors return `400 {"error":"..."}`. the request is applied atomically in
+  one SQLite transaction: an advancing `clearedAt` physically deletes every row in all
+  entity tables; a client whose `knownClearedAt` is older than the stored clear marker
+  (and is not issuing a newer clear) gets `200 {"status":"ok","stale":true}` and no
+  rows are written; otherwise records newer than the clear marker are upserted with
+  server-assigned `rev` revisions using last-write-wins (delete wins equal-timestamp
+  ties, equal active writes overwrite, stale older writes are ignored). `isDeleted:
+  true` stores a tombstone instead of physically removing the row. returns
+  `200 {"status":"ok"}`.
+- `GET /api/sync?since=<revision>` returns all records with
+  `rev > since` and `updated_at > cleared_at` grouped in the same payload shape plus
+  the current `cursor` (`seq`), `clearedAt` marker and stable database `epoch`,
+  ordered by `rev` ascending within each group. `since` defaults to `0` when omitted;
+  invalid or negative values return `400 {"error":"invalid since parameter"}`.
+  tombstones are included so clients can delete local copies. using server revisions
+  instead of client timestamps means clock skew cannot hide incremental changes; an
+  omitted `since` returns a full snapshot.
 
 to connect the Angular client, start the full stack (or the dev backend + frontend
 proxy), sign in on the login screen with `AUTH_TOKEN`, open **Settings → Sync**,
 paste `API_KEY` into **Sync API key**, keep **Server URL** at `/api`, and enable
 the toggle. sync sends the separate `API_KEY`, not the login token; the login
-token, sync config (`enabled`, `apiKey`, `apiBaseUrl`), and sync progress are
-stored per device in the browser's `localStorage`, never on the server; see the
+token, sync config (`enabled`, `apiKey`, `apiBaseUrl`), and sync progress
+(revision cursor + server epoch) are stored per device in the browser's `localStorage`,
+while clear markers live in the device-local IndexedDB `syncState` store, never on the
+server as device state; see the
 root [`README.md`](../README.md#enable-sync-optional) for the full setup flow and
 [`../docs/DATA.md`](../docs/DATA.md#frontend-sync-client) for the client cycle.
 
 server storage is one table per entity (`moods`, `scale_metrics`, `check_ins`,
 `tags`, `tag_groups`, `app_settings`). each table has `id TEXT PRIMARY KEY`,
 `updated_at INTEGER NOT NULL`, `is_deleted INTEGER NOT NULL DEFAULT 0`, a
-`data TEXT NOT NULL` JSON column, and an `idx_<table>_updated_at` index. a
-singleton `sync_meta` table stores the global `cleared_at` clear marker.
-migrations create tables/indexes idempotently. see
+`data TEXT NOT NULL` JSON column and a server-assigned `rev INTEGER` change revision,
+with indexes on `updated_at` and `rev`. a singleton `sync_meta` table stores the global
+`cleared_at` clear marker, `seq` (latest revision / pull cursor) and `epoch` (stable
+database id for reset detection). migrations create/upgrade tables and indexes
+idempotently, backfilling `rev` for existing rows. see
 [`../docs/DATA.md`](../docs/DATA.md) for the full record and payload schema.
 
 ```bash

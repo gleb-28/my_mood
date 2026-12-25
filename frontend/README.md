@@ -75,22 +75,32 @@ equal values.
 - **frontend-only build:** sync settings are replaced by an unavailable
   placeholder; sync is disabled at build time and no `.env` tokens are needed.
 - **storage:** the sync config (`enabled`, `apiKey`, `apiBaseUrl`) is saved per
-  device in `localStorage` under `my_mood_sync_config`; sync progress (the
-  newest server timestamp pulled) and last-synced time live under `my_mood_sync_state`;
-  an unacknowledged **Clear all data** marker lives under `my_mood_pending_clear_at`;
-  the login token lives under `my_mood_auth_token`. none of these are synced or
-  included in backups.
-- **when it runs:** after startup hydration once signed in, on sign-in, on enable,
-  API key or server URL changes, on browser `online`, 1 second after local data
-  changes, and on **Sync now**; startup/sign-in/config/online/manual cycles are full
-  reconciliations, while local-change cycles pull `since=<cursor>` and push only
-  changed (`dirty`) records. it is not a periodic or closed-app background job.
-  disabled sync or a signed-out session is a no-op; signing out aborts an active
-  cycle and signing back in resumes sync when enabled.
-- **merge:** incremental or full pull → last-write-wins merge → apply clear marker →
-  push changed records (or full raw snapshot on reconciliation), including tombstones.
-  **Clear all data** sends a global `clearedAt` marker so other devices remove older
-  local records even if their ids differ and stale writes cannot resurrect them. see
+  device in `localStorage` under `my_mood_sync_config`; sync progress (server revision
+  cursor, server database epoch, and last-synced time) lives under
+  `my_mood_sync_state`; clear markers (`appliedClearAt`, `pendingClearAt`) live in the
+  device-local IndexedDB `syncState` store; the login token lives under
+  `my_mood_auth_token`. none of these are synced or included in backups (the legacy
+  `my_mood_pending_clear_at` localStorage key is migrated automatically).
+- **when it runs:** after startup hydration once signed in, on enable or API key /
+  server URL changes, and on **Sync now** as full reconciliations; on sign-in, on
+  browser `online`, and 1 second after local data changes as incremental cycles
+  (pull `since=<cursor>`, push only changed `dirty` records). it is not a periodic or
+  closed-app background job. disabled sync or a signed-out session is a no-op;
+  signing out aborts an active cycle and signing back in resumes sync when enabled.
+  the server assigns record revisions and a database epoch; a lower cursor or changed
+  epoch triggers a full re-sync, so clock skew or a reset backend database cannot hide
+  changes.
+- **merge & clear:** pull → apply clear marker (physical local clear when the marker
+  advances) → last-write-wins merge with delete-wins ties → remove records at/below the
+  marker → push changed records (or full raw snapshot on reconciliation), including
+  tombstones for ordinary deletes. **Clear all data** physically empties the six
+  IndexedDB stores and syncState marker in one transaction, then sends a global
+  `clearedAt` + `knownClearedAt` marker; the backend physically deletes all rows and
+  rejects stale pushes (`stale: true`, client re-pulls and retries), and other devices
+  physically clear their local stores before merging post-clear records. backup restore
+  is a global replacement too (physical local clear + advancing clear marker + fresh
+  restored records stamped after it) and preserves the Daylio `imported` flag; clear-all
+  and restore attempt an immediate full sync when enabled. see
   [`../docs/DATA.md`](../docs/DATA.md#frontend-sync-client) for sync progress,
   validation, tombstone, clear-marker, and error behavior and the root
   [`README.md`](../README.md#enable-sync-optional) for end-user setup steps.

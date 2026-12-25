@@ -35,100 +35,154 @@ func NewSyncRepository(db *gorm.DB) *SyncRepository {
 	return &SyncRepository{db: db}
 }
 
+type syncMetaRow struct {
+	ClearedAt int64  `gorm:"column:cleared_at"`
+	Seq       int64  `gorm:"column:seq"`
+	Epoch     string `gorm:"column:epoch"`
+}
+
 // Apply validates and upserts all records in payload in a single transaction.
 func (r *SyncRepository) Apply(ctx context.Context, payload models.SyncPayload) error {
+	_, err := r.ApplyWithResult(ctx, payload)
+	return err
+}
+
+// ApplyWithResult validates and applies payload, reporting whether the write
+// was ignored because the client had not seen a newer global clear marker.
+//
+// Every accepted write receives a new server revision. When payload.ClearedAt
+// advances the global clear marker, all rows already stored on the server are
+// physically deleted: they existed on the server when the clear happened, so
+// clock skew must not let them survive. A push from a client that has not seen
+// that clear marker yet is treated as stale and ignored (the client re-pulls
+// the marker and retries) so an offline/clock-ahead device cannot resurrect
+// cleared records.
+func (r *SyncRepository) ApplyWithResult(
+	ctx context.Context,
+	payload models.SyncPayload,
+) (bool, error) {
 	normalizePayload(&payload)
 
 	if payload.ClearedAt < 0 {
-		return &ValidationError{Message: "clearedAt must not be negative"}
+		return false, &ValidationError{Message: "clearedAt must not be negative"}
+	}
+	if payload.KnownClearedAt < 0 {
+		return false, &ValidationError{Message: "knownClearedAt must not be negative"}
 	}
 	if err := validateRecords(models.TableMoods, payload.Moods); err != nil {
-		return err
+		return false, err
 	}
 	if err := validateRecords(models.TableScaleMetrics, payload.ScaleMetrics); err != nil {
-		return err
+		return false, err
 	}
 	if err := validateRecords(models.TableCheckIns, payload.CheckIns); err != nil {
-		return err
+		return false, err
 	}
 	if err := validateRecords(models.TableTags, payload.Tags); err != nil {
-		return err
+		return false, err
 	}
 	if err := validateRecords(models.TableTagGroups, payload.TagGroups); err != nil {
-		return err
+		return false, err
 	}
 	if err := validateRecords(models.TableAppSettings, payload.AppSettings); err != nil {
-		return err
+		return false, err
 	}
 
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		clearedAt, err := readClearedAt(tx)
+	stale := false
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		meta, err := readMeta(tx)
 		if err != nil {
 			return err
 		}
+		clearedAt := meta.ClearedAt
+		seq := meta.Seq
+
 		if payload.ClearedAt > clearedAt {
-			if err := tx.Table("sync_meta").
-				Where("id = ?", 1).
-				Update("cleared_at", payload.ClearedAt).Error; err != nil {
-				return fmt.Errorf("update cleared_at: %w", err)
-			}
 			clearedAt = payload.ClearedAt
+			for _, table := range models.SyncTables {
+				query := fmt.Sprintf(`DELETE FROM %q`, table)
+				if err := tx.Exec(query).Error; err != nil {
+					return fmt.Errorf("clear %s: %w", table, err)
+				}
+			}
 		}
 
-		if err := upsertTable(tx, models.TableMoods, payload.Moods, clearedAt); err != nil {
-			return err
+		// A client that has not seen the server's current clear marker cannot
+		// contribute writes unless it is issuing a newer clear itself.
+		stale = payload.KnownClearedAt < meta.ClearedAt && payload.ClearedAt <= meta.ClearedAt
+		if !stale {
+			if seq, err = upsertTable(tx, models.TableMoods, payload.Moods, clearedAt, seq); err != nil {
+				return err
+			}
+			if seq, err = upsertTable(tx, models.TableScaleMetrics, payload.ScaleMetrics, clearedAt, seq); err != nil {
+				return err
+			}
+			if seq, err = upsertTable(tx, models.TableCheckIns, payload.CheckIns, clearedAt, seq); err != nil {
+				return err
+			}
+			if seq, err = upsertTable(tx, models.TableTags, payload.Tags, clearedAt, seq); err != nil {
+				return err
+			}
+			if seq, err = upsertTable(tx, models.TableTagGroups, payload.TagGroups, clearedAt, seq); err != nil {
+				return err
+			}
+			if seq, err = upsertTable(tx, models.TableAppSettings, payload.AppSettings, clearedAt, seq); err != nil {
+				return err
+			}
 		}
-		if err := upsertTable(tx, models.TableScaleMetrics, payload.ScaleMetrics, clearedAt); err != nil {
-			return err
-		}
-		if err := upsertTable(tx, models.TableCheckIns, payload.CheckIns, clearedAt); err != nil {
-			return err
-		}
-		if err := upsertTable(tx, models.TableTags, payload.Tags, clearedAt); err != nil {
-			return err
-		}
-		if err := upsertTable(tx, models.TableTagGroups, payload.TagGroups, clearedAt); err != nil {
-			return err
-		}
-		if err := upsertTable(tx, models.TableAppSettings, payload.AppSettings, clearedAt); err != nil {
-			return err
+
+		if clearedAt != meta.ClearedAt || seq != meta.Seq {
+			err := tx.Table("sync_meta").
+				Where("id = ?", 1).
+				Updates(map[string]any{
+					"cleared_at": clearedAt,
+					"seq":        seq,
+				}).Error
+			if err != nil {
+				return fmt.Errorf("update sync_meta: %w", err)
+			}
 		}
 		return nil
 	})
+	if err != nil {
+		return false, err
+	}
+	return stale, nil
 }
 
-// ListSince returns all records with updatedAt > since, grouped by entity.
-// Records at or before the global clear marker are omitted (the marker itself
-// is returned so clients wipe older local copies, including unknown ids).
+// ListSince returns every record whose server revision is greater than since
+// and which is not hidden by the global clear marker, grouped by entity. The
+// response carries the latest server cursor, clear marker and database epoch
+// so clients can advance their cursor, wipe cleared records and detect a reset
+// server database.
 func (r *SyncRepository) ListSince(ctx context.Context, since int64) (models.SyncPayload, error) {
 	var payload models.SyncPayload
 
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		clearedAt, err := readClearedAt(tx)
+		meta, err := readMeta(tx)
 		if err != nil {
 			return err
 		}
-		payload.ClearedAt = clearedAt
-		if clearedAt > since {
-			since = clearedAt
-		}
+		payload.ClearedAt = meta.ClearedAt
+		payload.Cursor = meta.Seq
+		payload.Epoch = meta.Epoch
 
-		if payload.Moods, err = listTable[models.MoodEntry](tx, models.TableMoods, since); err != nil {
+		if payload.Moods, err = listTable[models.MoodEntry](tx, models.TableMoods, since, meta.ClearedAt); err != nil {
 			return err
 		}
-		if payload.ScaleMetrics, err = listTable[models.ScaleMetric](tx, models.TableScaleMetrics, since); err != nil {
+		if payload.ScaleMetrics, err = listTable[models.ScaleMetric](tx, models.TableScaleMetrics, since, meta.ClearedAt); err != nil {
 			return err
 		}
-		if payload.CheckIns, err = listTable[models.CheckIn](tx, models.TableCheckIns, since); err != nil {
+		if payload.CheckIns, err = listTable[models.CheckIn](tx, models.TableCheckIns, since, meta.ClearedAt); err != nil {
 			return err
 		}
-		if payload.Tags, err = listTable[models.Tag](tx, models.TableTags, since); err != nil {
+		if payload.Tags, err = listTable[models.Tag](tx, models.TableTags, since, meta.ClearedAt); err != nil {
 			return err
 		}
-		if payload.TagGroups, err = listTable[models.TagGroup](tx, models.TableTagGroups, since); err != nil {
+		if payload.TagGroups, err = listTable[models.TagGroup](tx, models.TableTagGroups, since, meta.ClearedAt); err != nil {
 			return err
 		}
-		if payload.AppSettings, err = listTable[models.AppSettings](tx, models.TableAppSettings, since); err != nil {
+		if payload.AppSettings, err = listTable[models.AppSettings](tx, models.TableAppSettings, since, meta.ClearedAt); err != nil {
 			return err
 		}
 		return nil
@@ -140,17 +194,15 @@ func (r *SyncRepository) ListSince(ctx context.Context, since int64) (models.Syn
 	return payload, nil
 }
 
-func readClearedAt(tx *gorm.DB) (int64, error) {
-	var row struct {
-		ClearedAt int64 `gorm:"column:cleared_at"`
-	}
+func readMeta(tx *gorm.DB) (syncMetaRow, error) {
+	var row syncMetaRow
 	if err := tx.Table("sync_meta").
-		Select("cleared_at").
+		Select("cleared_at, seq, epoch").
 		Where("id = ?", 1).
 		Take(&row).Error; err != nil {
-		return 0, fmt.Errorf("read clear marker: %w", err)
+		return syncMetaRow{}, fmt.Errorf("read sync meta: %w", err)
 	}
-	return row.ClearedAt, nil
+	return row, nil
 }
 
 func normalizePayload(payload *models.SyncPayload) {
@@ -201,40 +253,60 @@ func validateRecords[T syncable](table string, records []T) error {
 	return nil
 }
 
-func upsertTable[T syncable](tx *gorm.DB, table string, records []T, clearedAt int64) error {
-	if len(records) == 0 {
-		return nil
-	}
-
-	query := fmt.Sprintf(`INSERT INTO %q (id, updated_at, is_deleted, data)
-		VALUES (?, ?, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET
-			updated_at = excluded.updated_at,
-			is_deleted = excluded.is_deleted,
-			data = excluded.data
-		WHERE excluded.updated_at >= %q.updated_at`, table, table)
-
+// upsertTable applies valid records with last-write-wins semantics and returns
+// the next server revision. Deletes win ties against active writes: an incoming
+// active record at the same timestamp as a stored tombstone is rejected, while
+// an incoming tombstone at the same timestamp replaces an active record.
+func upsertTable[T syncable](tx *gorm.DB, table string, records []T, clearedAt, seq int64) (int64, error) {
 	for _, record := range records {
-		// A stale active write from a device that has not seen the latest clear
-		// marker must not resurrect a cleared record.
-		if !record.GetIsDeleted() && record.GetUpdatedAt() <= clearedAt {
+		// Records at or before the global clear marker are already covered by
+		// the marker on every client and cannot affect visible state.
+		if record.GetUpdatedAt() <= clearedAt {
 			continue
 		}
 		data, err := json.Marshal(record)
 		if err != nil {
-			return fmt.Errorf("encode %s record %q: %w", table, record.GetID(), err)
+			return seq, fmt.Errorf("encode %s record %q: %w", table, record.GetID(), err)
 		}
-		if err := tx.Exec(
+
+		nextRev := seq + 1
+		query := upsertQuery(table, record.GetIsDeleted())
+		result := tx.Exec(
 			query,
 			record.GetID(),
 			record.GetUpdatedAt(),
 			record.GetIsDeleted(),
 			string(data),
-		).Error; err != nil {
-			return fmt.Errorf("upsert %s record %q: %w", table, record.GetID(), err)
+			nextRev,
+		)
+		if result.Error != nil {
+			return seq, fmt.Errorf("upsert %s record %q: %w", table, record.GetID(), result.Error)
+		}
+		if result.RowsAffected > 0 {
+			seq = nextRev
 		}
 	}
-	return nil
+	return seq, nil
+}
+
+func upsertQuery(table string, tombstone bool) string {
+	condition := fmt.Sprintf(
+		"excluded.updated_at > %q.updated_at OR (excluded.updated_at = %q.updated_at AND %q.is_deleted = 0)",
+		table,
+		table,
+		table,
+	)
+	if tombstone {
+		condition = fmt.Sprintf("excluded.updated_at >= %q.updated_at", table)
+	}
+	return fmt.Sprintf(`INSERT INTO %q (id, updated_at, is_deleted, data, rev)
+		VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT(id) DO UPDATE SET
+			updated_at = excluded.updated_at,
+			is_deleted = excluded.is_deleted,
+			data = excluded.data,
+			rev = excluded.rev
+		WHERE %s`, table, condition)
 }
 
 type rawRow struct {
@@ -244,12 +316,12 @@ type rawRow struct {
 	Data      string `gorm:"column:data"`
 }
 
-func listTable[T any](tx *gorm.DB, table string, since int64) ([]T, error) {
+func listTable[T any](tx *gorm.DB, table string, since, clearedAt int64) ([]T, error) {
 	var rows []rawRow
 	if err := tx.Table(table).
 		Select("id, updated_at, is_deleted, data").
-		Where("updated_at > ?", since).
-		Order("updated_at ASC").
+		Where("rev > ? AND updated_at > ?", since, clearedAt).
+		Order("rev ASC").
 		Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("query %s: %w", table, err)
 	}

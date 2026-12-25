@@ -47,10 +47,21 @@ export interface MoodTrackerDBSchema extends DBSchema {
       'by-order': number;
     };
   };
+  /** Device-local sync bookkeeping (clear markers), not synchronized. */
+  syncState: {
+    key: string;
+    value: SyncStateRecord;
+  };
+}
+
+/** Single numeric value stored in the device-local syncState store. */
+export interface SyncStateRecord {
+  key: string;
+  value: number;
 }
 
 const DB_NAME = 'my_mood';
-const DB_VERSION = 7;
+const DB_VERSION = 8;
 
 const SYNC_STORE_NAMES = [
   'moods',
@@ -94,12 +105,18 @@ export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
           const groupStore = db.createObjectStore('tagGroups', { keyPath: 'id' });
           groupStore.createIndex('by-order', 'order');
         }
+        if (!raw.objectStoreNames.contains('syncState')) {
+          db.createObjectStore('syncState', { keyPath: 'key' });
+        }
 
         // v5/v6: backfill sync metadata on all pre-existing records. v6 re-runs
         // the repair because the original v5 migration did not actually write
         // to records (it used raw cursor callbacks on idb's wrapped transaction).
         // v7: add the timezone-independent `day` key to existing moods.
-        if (oldVersion > 0 && oldVersion < 7) {
+        // v8: mark all existing records dirty so the first incremental sync
+        // uploads local data that predates the dirty-flag protocol, and add the
+        // device-local syncState store for atomic clear markers.
+        if (oldVersion > 0 && oldVersion < 8) {
           backfillRecords(unwrap(transaction) as IDBTransaction, oldVersion < 6);
         }
       },
@@ -115,7 +132,8 @@ export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
  * meaningful modification time; other stores use the migration time.
  *
  * Also adds the timezone-independent `day` key to mood entries (v7), deriving
- * it from the local calendar date of their stored timestamp.
+ * it from the local calendar date of their stored timestamp, and marks every
+ * pre-v8 record `dirty` so it is uploaded by an incremental sync.
  *
  * Must receive the native IDBTransaction (via `unwrap`), because idb's wrapped
  * store turns `openCursor()` into a Promise instead of an IDBRequest.
@@ -123,7 +141,6 @@ export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
 function backfillRecords(tx: IDBTransaction, syncMeta: boolean): void {
   const now = Date.now();
   for (const storeName of SYNC_STORE_NAMES) {
-    if (!syncMeta && storeName !== 'moods') continue;
     const store = tx.objectStore(storeName);
     const request = store.openCursor();
     request.onsuccess = () => {
@@ -144,8 +161,9 @@ function backfillRecords(tx: IDBTransaction, syncMeta: boolean): void {
             : now;
         value = normalizeSyncMeta(original, now, fallback);
       }
+      value = { ...(value as Record<string, unknown>), dirty: true };
       if (storeName === 'moods') {
-        value = normalizeMoodEntry(value as MoodEntry);
+        value = normalizeMoodEntry(value as unknown as MoodEntry);
       }
 
       if (value !== original) {

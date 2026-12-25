@@ -12,11 +12,12 @@ import {
   ScaleMetricInput,
 } from '@features/scale-metrics/data/scale-metrics.models';
 import { AppSettingsState } from './app-settings.state';
-import { SyncMeta, stampActive } from '@core/data/sync.models';
+import { SyncMeta } from '@core/data/sync.models';
 import { BACKUP_VERSION, BackupData } from './backup.models';
 import { BackupRepository } from './backup.repository';
 import { buildEntriesCsv } from './export-csv';
 import { DaylioScale, daylioRowsToEntries, parseDaylioCsv } from './daylio-import';
+import { SyncService } from '@core/services/sync.service';
 
 export interface ImportSummary {
   entries: number;
@@ -59,6 +60,7 @@ export class BackupService {
   private appSettingsState = inject(AppSettingsState);
   private backupRepo = inject(BackupRepository);
   private document = inject(DOCUMENT);
+  private syncService = inject(SyncService);
 
   /** Builds a snapshot of all persisted data. */
   buildBackup(): BackupData {
@@ -180,44 +182,47 @@ export class BackupService {
   /**
    * Replaces all persisted data with the contents of the backup.
    *
-   * A restore is a deliberate replacement, so every restored record is stamped
-   * as a fresh active write. That makes it win last-write-wins against existing
-   * server records/tombstones and lets other devices pick it up through their
-   * incremental pulls. The Daylio-only `imported` marker is dropped: restored
-   * entries display like normal entries, while only entries added by the Daylio
-   * CSV importer keep the "imported" label.
+   * A restore is a deliberate global replacement: local rows/tombstones are
+   * physically removed, the clear marker advances, and every restored record is
+   * stamped as a fresh active write strictly after that marker. That makes the
+   * restored data override existing server rows/tombstones (and survive an
+   * earlier server clear) and lets other devices adopt it on their next sync.
+   * The Daylio-only `imported` marker is preserved, so entries originally added
+   * by the Daylio CSV importer keep showing "imported" after an export/restore
+   * round trip.
    *
    * The write runs in one IndexedDB transaction, so a failure leaves the
-   * previous data (and in-memory state) untouched.
+   * previous data (and in-memory state) untouched. An immediate sync attempt is
+   * made when sync is enabled; otherwise the pending replacement syncs later.
    */
   async importBackup(backup: BackupData): Promise<ImportSummary> {
     const summary = this.summarize(backup);
-    const now = Date.now();
-    const entries = backup.entries.map(({ imported: _imported, ...entry }) => {
-      const record = normalizeMoodEntry({
+    const entries = backup.entries.map((entry) =>
+      normalizeMoodEntry({
         ...entry,
         loggedAt: entry.loggedAt ?? entry.timestamp,
-      });
-      return stampActive(record, now);
-    });
+      }),
+    );
 
     await this.backupRepo.replaceAll({
       entries,
-      scaleMetrics: backup.scaleMetrics.map((metric) => stampActive(metric, now)),
-      checkIns: backup.checkIns.map((checkIn) => stampActive(checkIn, now)),
-      tagGroups: backup.tagGroups.map((group) => stampActive(group, now)),
-      tags: backup.tags.map((tag) => stampActive(tag, now)),
-      appSettings: stampActive({ ...backup.appSettings, id: 'singleton' as const }, now),
+      scaleMetrics: backup.scaleMetrics,
+      checkIns: backup.checkIns,
+      tagGroups: backup.tagGroups,
+      tags: backup.tags,
+      appSettings: { ...backup.appSettings, id: 'singleton' as const },
     });
     await this.reloadStates();
+    void this.syncService.syncNow();
 
     return summary;
   }
 
-  /** Soft-deletes all records and resets all settings to defaults atomically. */
+  /** Physically deletes all records and resets all settings to defaults atomically. */
   async clearAllData(): Promise<void> {
     await this.backupRepo.clearAll();
     await this.reloadStates();
+    void this.syncService.syncNow();
   }
 
   /** Re-hydrates every state signal from IndexedDB after a cross-store write. */

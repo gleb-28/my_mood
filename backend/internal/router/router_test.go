@@ -189,6 +189,9 @@ func TestSyncPushPullFlow(t *testing.T) {
 	if len(full.Tags) != 1 || full.Tags[0].Label != "Work" {
 		t.Errorf("GET full tags = %+v", full.Tags)
 	}
+	if full.Cursor != 2 {
+		t.Errorf("GET full cursor = %d, want 2", full.Cursor)
+	}
 	for _, group := range []struct {
 		name string
 		null bool
@@ -205,34 +208,57 @@ func TestSyncPushPullFlow(t *testing.T) {
 		}
 	}
 
-	rec = pull("/api/sync?since=100")
+	rec = pull("/api/sync?since=2")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("GET since=100 status = %d, want %d", rec.Code, http.StatusOK)
+		t.Fatalf("GET since=2 status = %d, want %d", rec.Code, http.StatusOK)
 	}
-	var sincePayload models.SyncPayload
-	if err := json.Unmarshal(rec.Body.Bytes(), &sincePayload); err != nil {
+	var upToDate models.SyncPayload
+	if err := json.Unmarshal(rec.Body.Bytes(), &upToDate); err != nil {
 		t.Fatalf("decode GET since response: %v", err)
 	}
-	if len(sincePayload.Moods) != 0 {
-		t.Errorf("GET since=100 should not return updatedAt=100 mood: %+v", sincePayload.Moods)
+	if upToDate.Cursor != 2 {
+		t.Errorf("GET since=2 cursor = %d, want 2", upToDate.Cursor)
 	}
-	if len(sincePayload.Tags) != 0 {
-		t.Errorf("GET since=100 should not return updatedAt=90 tag: %+v", sincePayload.Tags)
+	if len(upToDate.Moods) != 0 {
+		t.Errorf("GET since=2 should not return mood-1 revision 1: %+v", upToDate.Moods)
+	}
+	if len(upToDate.Tags) != 0 {
+		t.Errorf("GET since=2 should not return tag-1 revision 2: %+v", upToDate.Tags)
 	}
 
-	rec = pull("/api/sync?since=90")
+	rec = pull("/api/sync?since=1")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("GET since=90 status = %d, want %d", rec.Code, http.StatusOK)
+		t.Fatalf("GET since=1 status = %d, want %d", rec.Code, http.StatusOK)
 	}
-	var after90 models.SyncPayload
-	if err := json.Unmarshal(rec.Body.Bytes(), &after90); err != nil {
-		t.Fatalf("decode GET since=90 response: %v", err)
+	var afterRev1 models.SyncPayload
+	if err := json.Unmarshal(rec.Body.Bytes(), &afterRev1); err != nil {
+		t.Fatalf("decode GET since=1 response: %v", err)
 	}
-	if len(after90.Moods) != 1 || after90.Moods[0].ID != "mood-1" {
-		t.Errorf("GET since=90 moods = %+v, want mood-1", after90.Moods)
+	if len(afterRev1.Moods) != 0 {
+		t.Errorf("GET since=1 moods = %+v, want none (mood-1 is rev 1)", afterRev1.Moods)
 	}
-	if len(after90.Tags) != 0 {
-		t.Errorf("GET since=90 tags = %+v, want none (strict >)", after90.Tags)
+	if len(afterRev1.Tags) != 1 || afterRev1.Tags[0].ID != "tag-1" {
+		t.Errorf("GET since=1 tags = %+v, want tag-1 at rev 2", afterRev1.Tags)
+	}
+
+	// A record with an older client timestamp still gets a newer server
+	// revision, so incremental pull returns it.
+	if rec := push(`{"moods":[{"id":"mood-skew","updatedAt":50,"note":"old clock"}]}`); rec.Code != http.StatusOK {
+		t.Fatalf("POST mood-skew status = %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	rec = pull("/api/sync?since=2")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET since=2 after skew status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	var afterSkew models.SyncPayload
+	if err := json.Unmarshal(rec.Body.Bytes(), &afterSkew); err != nil {
+		t.Fatalf("decode GET after skew response: %v", err)
+	}
+	if afterSkew.Cursor != 3 {
+		t.Errorf("GET after skew cursor = %d, want 3", afterSkew.Cursor)
+	}
+	if len(afterSkew.Moods) != 1 || afterSkew.Moods[0].ID != "mood-skew" {
+		t.Errorf("GET since=2 should include mood-skew: %+v", afterSkew.Moods)
 	}
 
 	// Global clear marker round-trips through push and hides older records.
@@ -252,6 +278,44 @@ func TestSyncPushPullFlow(t *testing.T) {
 	}
 	if len(cleared.Moods) != 0 || len(cleared.Tags) != 0 {
 		t.Errorf("GET after clear should omit pre-clear records: %+v", cleared)
+	}
+
+	if full.Epoch == "" {
+		t.Error("GET full epoch is empty, want stable server database id")
+	}
+
+	// A stale client that has not seen the clear marker is told to retry
+	// instead of resurrecting records.
+	rec = push(`{"moods":[{"id":"mood-stale","updatedAt":900,"note":"stale"}]}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST mood-stale status = %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	var staleBody struct {
+		Status string `json:"status"`
+		Stale  bool   `json:"stale"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &staleBody); err != nil {
+		t.Fatalf("decode stale POST response: %v", err)
+	}
+	if staleBody.Status != "ok" || !staleBody.Stale {
+		t.Errorf("stale POST response = %+v, want status ok and stale true", staleBody)
+	}
+
+	// Records newer than the clear marker sync normally again once the client
+	// has seen the clear marker.
+	if rec := push(`{"knownClearedAt":500,"moods":[{"id":"mood-after","updatedAt":600,"note":"after"}]}`); rec.Code != http.StatusOK {
+		t.Fatalf("POST mood-after status = %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	rec = pull("/api/sync?since=3")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET since=3 after clear status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	var afterClear models.SyncPayload
+	if err := json.Unmarshal(rec.Body.Bytes(), &afterClear); err != nil {
+		t.Fatalf("decode GET after clear response: %v", err)
+	}
+	if len(afterClear.Moods) != 1 || afterClear.Moods[0].ID != "mood-after" {
+		t.Errorf("GET after clear incremental moods = %+v, want mood-after", afterClear.Moods)
 	}
 }
 

@@ -2,10 +2,9 @@ import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from '@core/services/auth.service';
 import { LocalStorageService } from '@core/services/local-storage.service';
-import { SyncClearService } from '@core/services/sync-clear.service';
 import { SyncTriggerService } from '@core/services/sync-trigger.service';
 import { SyncRepository } from '@core/data/sync.repository';
-import { SyncMeta } from '@core/data/sync.models';
+import { observeSyncTimestamp } from '@core/data/sync.models';
 import { environment } from '../../../environments/environment';
 import { SyncPayload, parseSyncPayload } from '@core/data/sync.payload';
 import { MoodState } from '@features/moods/data/mood.state';
@@ -32,11 +31,21 @@ export type SyncStatus = 'disabled' | 'idle' | 'syncing' | 'error';
 
 const SYNC_CONFIG_KEY = 'my_mood_sync_config';
 const SYNC_STATE_KEY = 'my_mood_sync_state';
+const LEGACY_PENDING_CLEAR_KEY = 'my_mood_pending_clear_at';
+const SYNC_STATE_VERSION = 3;
 const LOCAL_CHANGE_SYNC_DELAY_MS = 1000;
 
 interface SyncCursorState {
+  version: number;
+  /** Latest server change revision incorporated locally. */
   cursor: number;
   lastSyncedAt: number | null;
+  /** Stable epoch of the server database the cursor belongs to. */
+  epoch: string;
+}
+
+function defaultCursorState(): SyncCursorState {
+  return { version: SYNC_STATE_VERSION, cursor: 0, lastSyncedAt: null, epoch: '' };
 }
 
 function normalizeApiBaseUrl(value: unknown): string {
@@ -66,24 +75,6 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
-function maxUpdatedAt(payload: SyncPayload): number {
-  const groups: readonly (readonly SyncMeta[])[] = [
-    payload.moods,
-    payload.scaleMetrics,
-    payload.checkIns,
-    payload.tags,
-    payload.tagGroups,
-    payload.appSettings,
-  ];
-  let max = 0;
-  for (const records of groups) {
-    for (const record of records) {
-      if (record.updatedAt > max) max = record.updatedAt;
-    }
-  }
-  return max;
-}
-
 function hasAnyRecords(payload: SyncPayload): boolean {
   return (
     payload.moods.length > 0 ||
@@ -98,16 +89,20 @@ function hasAnyRecords(payload: SyncPayload): boolean {
 /**
  * Local-first sync client for `/api/sync`.
  *
- * Full reconciliation cycles (startup, sign-in, enable/config change, online,
- * manual Sync now) pull the complete server snapshot and push every local
- * record. Routine cycles triggered by local edits pull incrementally with
- * `since=<cursor>` and push only locally modified records. Full pulls prevent
- * older records from another device (for example imported history) from being
- * skipped by an already-advanced cursor, while incremental cycles avoid
- * transferring the whole dataset for every entry update.
+ * Routine cycles (local edits, sign-in, reconnect) are incremental: they pull
+ * server revisions after the stored cursor and push only dirty local records,
+ * so editing one entry transfers one record, not the whole dataset. Revisions
+ * are assigned by the server, so records uploaded later with older client
+ * timestamps (clock skew) are never skipped. The server database epoch detects
+ * a reset/replaced backend database even if its revision counter already moved.
+ *
+ * Full reconciliation cycles (startup, manual Sync now, enabling/changing sync
+ * config) pull everything and push a complete snapshot to repair both sides.
  *
  * A global clear marker (`clearedAt`) propagates "Clear all data" across
- * devices, including records this device has never seen.
+ * devices, including records this device has never seen. The marker is stored
+ * in IndexedDB together with local records, and the backend physically deletes
+ * cleared rows and rejects pushes from clients that have not seen the marker.
  *
  * All operations are no-ops while sync is disabled.
  */
@@ -116,7 +111,6 @@ export class SyncService {
   private storage = inject(LocalStorageService);
   private auth = inject(AuthService);
   private syncRepository = inject(SyncRepository);
-  private syncClear = inject(SyncClearService);
   private syncTrigger = inject(SyncTriggerService);
   private document = inject(DOCUMENT);
   private destroyRef = inject(DestroyRef);
@@ -150,6 +144,8 @@ export class SyncService {
   private syncTimer: ReturnType<typeof setTimeout> | undefined;
   private lastSeenChange = 0;
   private lastAuthState = this.auth.isAuthenticated();
+  private serverEpoch = '';
+  private legacyMigration: Promise<void> = Promise.resolve();
 
   constructor() {
     if (!environment.syncEnabled) return;
@@ -159,7 +155,23 @@ export class SyncService {
     this._config.set(config);
     this._cursor.set(state.cursor);
     this._lastSyncedAt.set(state.lastSyncedAt);
+    this.serverEpoch = state.epoch;
     this._status.set(config.enabled ? 'idle' : 'disabled');
+
+    // Migrate the pre-IDB pending-clear key (if any) and raise the logical
+    // clock above any stored clear marker so new edits sort after it.
+    const legacyPending = this.takeLegacyPendingClear();
+    if (legacyPending > 0) {
+      observeSyncTimestamp(legacyPending);
+      this.legacyMigration = this.syncRepository
+        .markLocalClear(legacyPending)
+        .then(() => undefined)
+        .catch(() => undefined);
+    }
+    void this.syncRepository
+      .getClearState()
+      .then((clear) => observeSyncTimestamp(Math.max(clear.appliedClearAt, clear.pendingClearAt)))
+      .catch(() => undefined);
 
     this.lastSeenChange = this.syncTrigger.version();
     effect(() => {
@@ -183,13 +195,13 @@ export class SyncService {
       }
       if (this._config().enabled) {
         this._status.set('idle');
-        void this.syncNow();
+        void this.startSync(false);
       }
     });
 
     const window = this.document.defaultView;
     const handleOnline = () => {
-      void this.syncNow();
+      void this.startSync(false);
     };
     window?.addEventListener('online', handleOnline);
 
@@ -204,7 +216,7 @@ export class SyncService {
 
   /**
    * Updates device-local sync config. Enabling sync, or changing the API key /
-   * base URL, aborts any in-flight request and starts a fresh sync when valid.
+   * base URL, aborts any in-flight request and starts a full sync when valid.
    * Changing the server URL resets the stored cursor state for the new server.
    */
   updateConfig(patch: Partial<SyncConfig>): void {
@@ -223,7 +235,7 @@ export class SyncService {
     this.storage.setJSON(SYNC_CONFIG_KEY, next);
 
     if (endpointChanged) {
-      this.setCursorState(0, null);
+      this.setCursorState(0, null, '');
     }
 
     if (!next.enabled) {
@@ -243,9 +255,14 @@ export class SyncService {
     }
   }
 
-  /** Immediately runs a full pull-merge-push reconciliation (coalesced if one is active). */
+  /** Runs a full pull-merge-push reconciliation (manual repair / config change). */
   syncNow(): Promise<boolean> {
     return this.startSync(true);
+  }
+
+  /** Runs the lightweight incremental cycle used after app startup hydration. */
+  syncAfterStartup(): Promise<boolean> {
+    return this.startSync(false);
   }
 
   private startSync(full: boolean): Promise<boolean> {
@@ -314,60 +331,77 @@ export class SyncService {
     this.activeController = controller;
     this._status.set('syncing');
     this._error.set(null);
+    let effectiveFull = full;
 
     const isCurrent = () => generation === this.generation && !controller.signal.aborted;
 
     try {
-      const endpoint = `${config.apiBaseUrl}/sync`;
-      // Full reconciliation pulls the complete server snapshot so older records
-      // from another device are never skipped by an advanced cursor. Routine
-      // edit-triggered cycles only request records changed since the cursor.
-      const pullUrl = full ? endpoint : `${endpoint}?since=${this._cursor()}`;
-      const pullResponse = await this.request(
-        pullUrl,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${config.apiKey}`,
-            Accept: 'application/json',
-          },
-        },
-        controller.signal,
-      );
-
-      let raw: unknown;
-      try {
-        raw = await pullResponse.json();
-      } catch (error) {
-        if (isAbortError(error)) throw error;
-        throw new Error('invalid sync response');
-      }
-      const payload = parseSyncPayload(raw);
+      await this.legacyMigration;
       if (!isCurrent()) return false;
 
-      const pulledMax = maxUpdatedAt(payload);
-      const merged = await this.syncRepository.mergeRemote(payload);
-      if (isCurrent() && pulledMax > this._cursor()) {
-        this.persistCursor(pulledMax);
+      const endpoint = `${config.apiBaseUrl}/sync`;
+      const requestedSince = effectiveFull ? null : this._cursor();
+      let payload = await this.fetchPayload(endpoint, requestedSince, config, controller.signal);
+      if (!isCurrent()) return false;
+
+      // A lower server revision or a different server epoch means the backend
+      // database was reset/replaced. Re-pull everything and push a full local
+      // snapshot so neither side silently loses data.
+      if (!effectiveFull) {
+        const responseEpoch = payload.epoch ?? '';
+        const epochChanged = responseEpoch !== '' && responseEpoch !== this.serverEpoch;
+        if (payload.cursor! < (requestedSince ?? 0) || epochChanged) {
+          effectiveFull = true;
+          payload = await this.fetchPayload(endpoint, null, config, controller.signal);
+          if (!isCurrent()) return false;
+        }
       }
-      // Apply the global clear marker after merging so older records pulled
-      // just now (including ones this device never had) are wiped too. A local
-      // pending clear applies immediately, before the server acknowledges it.
-      const clearAt = Math.max(payload.clearedAt ?? 0, this.syncClear.getPendingAt());
-      const cleared = await this.syncRepository.applyClearMarker(clearAt);
-      if (merged || cleared) await this.reloadStates();
+      const responseEpoch = payload.epoch || this.serverEpoch;
+      this.serverEpoch = responseEpoch;
+
+      // Apply a new global clear marker before merging: this wipes every local
+      // record (including clock-ahead records unknown to the clearing device),
+      // while legitimate post-clear records in the pull response are merged
+      // back afterwards. The threshold pass then removes any stale pulled
+      // record at or before the active marker.
+      const serverClearedAt = payload.clearedAt ?? 0;
+      const clear = await this.syncRepository.applyClearMarker(serverClearedAt);
+      if (!isCurrent()) return false;
+
+      // If this device has a pending clear/restore marker newer than the
+      // server's marker, the server snapshot still contains rows from before
+      // that local replacement. Ignore them and let the push below clear the
+      // server first; otherwise stale pulled rows could merge back after the
+      // local wipe (and clock-ahead rows would survive the threshold).
+      const serverHasPendingClear = serverClearedAt >= clear.clearState.pendingClearAt;
+      const merged = serverHasPendingClear ? await this.syncRepository.mergeRemote(payload) : false;
+      if (!isCurrent()) return false;
+
+      const thresholdCleared = await this.syncRepository.deleteAtOrBelow(clear.clearAt);
+      if (!isCurrent()) return false;
+
+      const changed = clear.changed || merged || thresholdCleared;
+      this.persistCursor(payload.cursor ?? 0, responseEpoch);
+      if (changed) await this.reloadStates();
       if (!isCurrent()) return false;
 
       // Routine cycles push only dirty local records; full reconciliation
       // pushes the complete snapshot.
-      const local = await this.syncRepository.snapshot(!full);
+      const local = await this.syncRepository.snapshot(!effectiveFull);
       if (!isCurrent()) return false;
 
-      const clearAtToSend = this.syncClear.getPendingAt();
-      const pushPayload: SyncPayload =
-        clearAtToSend > 0 ? { ...local, clearedAt: clearAtToSend } : local;
-      if (hasAnyRecords(local) || clearAtToSend > 0) {
-        await this.request(
+      const clearState = await this.syncRepository.getClearState();
+      if (!isCurrent()) return false;
+      const clearAtToSend = clearState.pendingClearAt;
+      const knownClearedAt = Math.max(clear.clearAt, clearState.appliedClearAt);
+      const shouldPush = hasAnyRecords(local) || clearAtToSend > 0;
+      if (shouldPush) {
+        const pushPayload: SyncPayload = {
+          ...local,
+          knownClearedAt,
+          ...(clearAtToSend > 0 ? { clearedAt: clearAtToSend } : {}),
+        };
+        const response = await this.request(
           endpoint,
           {
             method: 'POST',
@@ -380,30 +414,74 @@ export class SyncService {
           },
           controller.signal,
         );
-      }
-      if (!isCurrent()) return false;
-      if (hasAnyRecords(local) || clearAtToSend > 0) {
+        if (!isCurrent()) return false;
+
+        if (await this.isStalePushResponse(response)) {
+          if (!isCurrent()) return false;
+          // Keep dirty flags/pending clear intact and immediately re-pull the
+          // newer clear marker before retrying the push.
+          this.syncAgain = true;
+          return false;
+        }
+
         await this.syncRepository.markPushed(local);
-        if (clearAtToSend > 0) this.syncClear.clearPending(clearAtToSend);
+        if (clearAtToSend > 0) {
+          await this.syncRepository.clearPendingClear(clearAtToSend);
+        }
+        if (!isCurrent()) return false;
       }
 
       const syncedAt = Date.now();
       this._lastSyncedAt.set(syncedAt);
-      this.storage.setJSON(SYNC_STATE_KEY, {
-        cursor: this._cursor(),
-        lastSyncedAt: syncedAt,
-      } satisfies SyncCursorState);
+      this.writeCursorState(this._cursor(), syncedAt, this.serverEpoch);
       this._status.set('idle');
       return true;
     } catch (error) {
       if (isAbortError(error) || !isCurrent()) return false;
-      if (full) this.pendingFullSync = true;
+      if (effectiveFull) this.pendingFullSync = true;
       this._error.set(error instanceof Error ? error.message : 'sync failed');
       this._status.set('error');
       return false;
     } finally {
       if (this.activeController === controller) this.activeController = null;
     }
+  }
+
+  private async isStalePushResponse(response: Response): Promise<boolean> {
+    try {
+      const body = (await response.json()) as { stale?: unknown } | null;
+      return body !== null && typeof body === 'object' && body.stale === true;
+    } catch {
+      return false;
+    }
+  }
+
+  private async fetchPayload(
+    endpoint: string,
+    since: number | null,
+    config: SyncConfig,
+    signal: AbortSignal,
+  ): Promise<SyncPayload> {
+    const url = since === null ? endpoint : `${endpoint}?since=${since}`;
+    const response = await this.request(
+      url,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          Accept: 'application/json',
+        },
+      },
+      signal,
+    );
+    let raw: unknown;
+    try {
+      raw = await response.json();
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      throw new Error('invalid sync response');
+    }
+    return parseSyncPayload(raw);
   }
 
   private async request(url: string, init: RequestInit, signal: AbortSignal): Promise<Response> {
@@ -448,31 +526,49 @@ export class SyncService {
 
   private loadCursorState(): SyncCursorState {
     const stored = this.storage.getJSON<Partial<SyncCursorState> | null>(SYNC_STATE_KEY, null);
+    if (stored?.version !== SYNC_STATE_VERSION) {
+      return defaultCursorState();
+    }
     const cursor =
-      typeof stored?.cursor === 'number' && Number.isFinite(stored.cursor) && stored.cursor > 0
+      typeof stored.cursor === 'number' && Number.isFinite(stored.cursor) && stored.cursor > 0
         ? stored.cursor
         : 0;
-    const last = stored?.lastSyncedAt;
+    const last = stored.lastSyncedAt;
     const lastSyncedAt =
       typeof last === 'number' && Number.isFinite(last) && last > 0 ? last : null;
-    return { cursor, lastSyncedAt };
+    const epoch = typeof stored.epoch === 'string' ? stored.epoch : '';
+    return { version: SYNC_STATE_VERSION, cursor, lastSyncedAt, epoch };
   }
 
-  private persistCursor(cursor: number): void {
-    this._cursor.set(cursor);
+  private writeCursorState(
+    cursor: number,
+    lastSyncedAt: number | null,
+    epoch = this.serverEpoch,
+  ): void {
     this.storage.setJSON(SYNC_STATE_KEY, {
-      cursor,
-      lastSyncedAt: this._lastSyncedAt(),
-    } satisfies SyncCursorState);
-  }
-
-  private setCursorState(cursor: number, lastSyncedAt: number | null): void {
-    this._cursor.set(cursor);
-    this._lastSyncedAt.set(lastSyncedAt);
-    this.storage.setJSON(SYNC_STATE_KEY, {
+      version: SYNC_STATE_VERSION,
       cursor,
       lastSyncedAt,
+      epoch,
     } satisfies SyncCursorState);
+  }
+
+  private persistCursor(cursor: number, epoch: string): void {
+    this._cursor.set(cursor);
+    this.writeCursorState(cursor, this._lastSyncedAt(), epoch);
+  }
+
+  private setCursorState(cursor: number, lastSyncedAt: number | null, epoch: string): void {
+    this._cursor.set(cursor);
+    this._lastSyncedAt.set(lastSyncedAt);
+    this.serverEpoch = epoch;
+    this.writeCursorState(cursor, lastSyncedAt, epoch);
+  }
+
+  private takeLegacyPendingClear(): number {
+    const value = this.storage.getJSON<unknown>(LEGACY_PENDING_CLEAR_KEY, 0);
+    this.storage.remove(LEGACY_PENDING_CLEAR_KEY);
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
   }
 
   private invalidateActiveSync(): void {
