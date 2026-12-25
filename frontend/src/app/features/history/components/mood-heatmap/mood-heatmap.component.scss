@@ -173,14 +173,16 @@
   justify-content: flex-start;
   gap: 10px;
   margin-top: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.65rem;
   color: var(--text-secondary);
+  flex-wrap: wrap;
 
   .heatmap-legend-item {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 4px;
+    white-space: nowrap;
   }
 
   .legend-label {
