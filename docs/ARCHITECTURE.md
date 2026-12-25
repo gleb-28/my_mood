@@ -376,11 +376,15 @@ see [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   metrics, check-ins, tags, app settings), **import from Daylio** (CSV merge — only missing
   days are added, existing days are kept; Daylio activities become tags in the
   `activities` group, scales become scale metrics — `Stress`/`Energy` map to the built-in
-  presets, others create custom trackers; imported entries are flagged `imported`), and
-  **clear all** (entries + reset settings). backup restore and clear-all run in a single
-  cross-store IndexedDB transaction (`BackupRepository`), so failures leave existing data
-  untouched; Daylio import batches new tag/group and metric writes through
-  `TagsState.addMany()` / `ScaleMetricsState.addMany()`.
+  presets, others create custom trackers; entries added by the Daylio importer are the
+  only ones flagged `imported`), and **clear all** (entries + reset settings). backup
+  restore stamps every restored record as a fresh active write at import time so the
+  restored data overrides server tombstones and is pulled by other devices on their next
+  sync; it also drops the Daylio-only `imported` marker so restored entries display normal
+  log times. backup restore and clear-all run in a single cross-store IndexedDB
+  transaction (`BackupRepository`), so failures leave existing data untouched; Daylio
+  import batches new tag/group and metric writes through `TagsState.addMany()` /
+  `ScaleMetricsState.addMany()`.
   business logic lives in `features/settings/data/backup.service.ts` (`BackupService`) and
   `features/settings/data/daylio-import.ts`; the component only handles confirm dialogs and
   feedback.

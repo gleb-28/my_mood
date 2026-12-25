@@ -73,14 +73,15 @@ interface MoodEntry extends SyncMeta {
   scaleMetrics: ScaleMetricValue[];
   checkIns: string[]; // CheckIn ids
   tags: string[]; // Tag ids
-  imported?: boolean; // true for entries brought in from an external import (e.g. Daylio)
+  imported?: boolean; // true only for entries added by the Daylio CSV importer
 }
 ```
 
 - `timestamp` vs `loggedAt`: an entry is keyed to a **day** (`timestamp`) but may
   be created/edited later (`loggedAt`). the `loggedAt` pipe shows just the time
-  when both fall on the same day, otherwise a full `Mon D · HH:mm`. for
-  `imported` entries the card shows `imported` instead of a log time.
+  when both fall on the same day, otherwise a full `Mon D · HH:mm`. for entries
+  added by the Daylio CSV importer, the card shows `imported` instead of a log time;
+  entries restored from a JSON backup drop that flag and display like default entries.
 - `MOOD_SCALE` maps a score to `{ icon, color, label }` (Terrible → Great) using
   the `--mood-N` CSS variables.
 
@@ -495,14 +496,18 @@ interface BackupData {
 - **import** — `parseBackup(file)` validates the current-format shape (matching
   `BACKUP_VERSION` with all required fields), `summarize(backup)` produces counts for
   the confirm dialog, and `importBackup(backup)` replaces the data. all stores are
-  replaced, and original timestamps are preserved. older v2 backups without sync
-  metadata are accepted and normalized (moods use `loggedAt`, other stores use import
-  time). the replacement runs in one IndexedDB transaction via `BackupRepository` (all
-  stores), so a failure aborts the write and leaves the existing data untouched; state
-  signals are re-hydrated from IndexedDB after the transaction commits. active records
-  absent from the backup become tombstones rather than being physically cleared, and
-  pre-existing tombstones are kept, so removals can still sync. legacy entries-only
-  (v1) files are rejected.
+  replaced: each restored record is written as a fresh active record stamped with the
+  import time (`updatedAt = now`, `isDeleted = false`) so it wins last-write-wins
+  against older server records/tombstones and other devices receive it through their
+  incremental pulls. `loggedAt`, the canonical `day`, and timestamps are normalized and
+  preserved for display, but the Daylio-only `imported` marker is dropped, so restored
+  entries look like default entries (only entries added by the Daylio CSV importer show
+  `imported` in the logged-at label). the replacement runs in one IndexedDB transaction
+  via `BackupRepository` (all stores), so a failure aborts the write and leaves the
+  existing data untouched; state signals are re-hydrated from IndexedDB after the
+  transaction commits. active records absent from the backup become tombstones rather
+  than being physically cleared, and pre-existing tombstones are kept, so removals can
+  still sync. legacy entries-only (v1) files are rejected.
 - **clear all** — `BackupService.clearAllData()` soft-deletes every active record in
   all stores in one IndexedDB transaction (tombstones remain for sync) and resets
   settings to defaults in memory after reloading.

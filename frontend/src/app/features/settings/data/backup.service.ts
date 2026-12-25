@@ -12,7 +12,7 @@ import {
   ScaleMetricInput,
 } from '@features/scale-metrics/data/scale-metrics.models';
 import { AppSettingsState } from './app-settings.state';
-import { normalizeSyncMeta } from '@core/data/sync.models';
+import { stampActive } from '@core/data/sync.models';
 import { BACKUP_VERSION, BackupData } from './backup.models';
 import { BackupRepository } from './backup.repository';
 import { buildEntriesCsv } from './export-csv';
@@ -174,27 +174,34 @@ export class BackupService {
   /**
    * Replaces all persisted data with the contents of the backup.
    *
+   * A restore is a deliberate replacement, so every restored record is stamped
+   * as a fresh active write. That makes it win last-write-wins against existing
+   * server records/tombstones and lets other devices pick it up through their
+   * incremental pulls. The Daylio-only `imported` marker is dropped: restored
+   * entries display like normal entries, while only entries added by the Daylio
+   * CSV importer keep the "imported" label.
+   *
    * The write runs in one IndexedDB transaction, so a failure leaves the
    * previous data (and in-memory state) untouched.
    */
   async importBackup(backup: BackupData): Promise<ImportSummary> {
     const summary = this.summarize(backup);
     const now = Date.now();
-    const entries = backup.entries.map((entry) => {
+    const entries = backup.entries.map(({ imported: _imported, ...entry }) => {
       const record = normalizeMoodEntry({
         ...entry,
         loggedAt: entry.loggedAt ?? entry.timestamp,
       });
-      return normalizeSyncMeta(record, now, record.loggedAt);
+      return stampActive(record, now);
     });
 
     await this.backupRepo.replaceAll({
       entries,
-      scaleMetrics: backup.scaleMetrics.map((metric) => normalizeSyncMeta(metric, now)),
-      checkIns: backup.checkIns.map((checkIn) => normalizeSyncMeta(checkIn, now)),
-      tagGroups: backup.tagGroups.map((group) => normalizeSyncMeta(group, now)),
-      tags: backup.tags.map((tag) => normalizeSyncMeta(tag, now)),
-      appSettings: normalizeSyncMeta({ ...backup.appSettings, id: 'singleton' as const }, now),
+      scaleMetrics: backup.scaleMetrics.map((metric) => stampActive(metric, now)),
+      checkIns: backup.checkIns.map((checkIn) => stampActive(checkIn, now)),
+      tagGroups: backup.tagGroups.map((group) => stampActive(group, now)),
+      tags: backup.tags.map((tag) => stampActive(tag, now)),
+      appSettings: stampActive({ ...backup.appSettings, id: 'singleton' as const }, now),
     });
     await this.reloadStates();
 
