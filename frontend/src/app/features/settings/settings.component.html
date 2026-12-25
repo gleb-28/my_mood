@@ -36,7 +36,7 @@
           <h3>Sync with server</h3>
           <p>
             Mirror your data to your self-hosted backend. Off by default — data stays on this device
-            until enabled.
+            until enabled. Paste your API key and hit enable toggle :)
           </p>
         </div>
         <app-toggle
@@ -56,7 +56,7 @@
             [value]="apiKeyDraft()"
             (input)="onApiKeyInput($event)"
             (blur)="saveSyncSettings()"
-            placeholder="API_KEY from .env (different from login token)"
+            placeholder="API_KEY from .env"
           />
         </div>
         <div class="g-form-group">
