@@ -102,6 +102,10 @@ export class MoodHeatmapComponent {
     return MOOD_SCALE[score].color;
   }
 
+  protected moodLabel(score: MoodScore): string {
+    return MOOD_SCALE[score].label;
+  }
+
   protected cellColor(cell: HeatmapCell): string | null {
     return cell.moodScore ? MOOD_SCALE[cell.moodScore].color : null;
   }

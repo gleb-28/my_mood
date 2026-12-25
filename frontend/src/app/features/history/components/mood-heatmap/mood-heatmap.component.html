@@ -70,10 +70,16 @@
   }
 
   <div class="heatmap-legend">
-    <span class="legend-label">no mood</span>
-    <span class="legend-cell empty"></span>
+    <div class="heatmap-legend-item">
+      <span class="legend-cell empty"></span>
+      <span class="legend-label">no mood</span>
+    </div>
+
     @for (score of scores; track score) {
-      <span class="legend-cell" [style.background]="moodColor(score)"></span>
+      <div class="heatmap-legend-item">
+        <span class="legend-cell" [style.background]="moodColor(score)"></span>
+        <span class="legend-label">{{ moodLabel(score) }}</span>
+    </div>
     }
   </div>
 </div>
