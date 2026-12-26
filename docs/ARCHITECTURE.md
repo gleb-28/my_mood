@@ -209,8 +209,11 @@ renders its prompt through `ModalComponent`.
   and `day-entry-modal`.
 - `MoodEntryCardComponent` takes `entry` plus **already-resolved** display data
   (`scaleMetrics`, `checkIns`, `tags`) from its parent — it never reads the stores
-  itself. parents resolve via `scaleMetricsState.resolve(...)`,
-  `checkInsState.resolve(...)`, `tagsState.resolve(...)`.
+  itself and owns no edit/delete button markup or state. parents resolve via
+  `scaleMetricsState.resolve(...)`, `checkInsState.resolve(...)`,
+  `tagsState.resolve(...)`, render their own labels (such as "Today's Mood"), and pass
+  any edit/delete button as an `actionButton` `<ng-template>`; the card only positions
+  that action slot.
 - feature pages own the data access and pass it down; styling for UI components lives
   in each component's own `.scss` (not the global stylesheet).
 
@@ -573,7 +576,7 @@ and available across devices.
 | item                          | location                         | notes                                                                                                                                                                                                           |
 | ----------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ModalComponent`              | `shared/ui/modal`                | Dumb modal shell wrapping Angular CDK `Dialog`. Inputs: `open`, `title`, `size` (`'default'` \| `'wide'`); output: `closed` (backdrop click / ESC). Body projected with `<ng-content>`. Used by all feature modals. |
-| `MoodEntryCardComponent`      | `shared/ui/card`                 | Dumb card for a mood entry; `size` `'s'`/`'m'`; takes entry + resolved metrics/check-ins/tags. Used by Log and History. |
+| `MoodEntryCardComponent`      | `shared/ui/card`                 | Dumb card for a mood entry; `size` `'s'`/`'m'`; takes entry, resolved metrics/check-ins/tags, and an optional parent-supplied `actionButton` template (edit/delete button). Used by Log and History. |
 | `AccordionComponent`          | `shared/ui/accordion`            | Collapsible section (`[open]`, `(toggle)`, header/body slots). Used by History graphs. |
 | `ToggleComponent`             | `shared/ui/toggle`               | iOS-style switch (`[checked]`, `[disabled]`, `(checkedChange)`). Used by settings sync/preset toggles. |
 | `RangePickerComponent`        | `shared/ui/range-picker`         | Native range slider bound to a `ScaleMetric` config + value.                                                                                                                                                    |

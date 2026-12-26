@@ -7,17 +7,27 @@
   <section class="log-view">
     <!-- Today's Entry View (shown if already logged) -->
     @if (todayEntry(); as entry) {
-      <app-mood-entry-card
-        class="mood-card"
-        size="m"
-        [header]="true"
-        [editing]="isEditing()"
-        [entry]="entry"
-        [scaleMetrics]="todayScaleMetrics()"
-        [checkIns]="todayCheckIns()"
-        [tags]="todayTags()"
-        (edit)="toggleEdit()"
-      />
+      <section class="today-entry">
+        <ng-template #editButton>
+          <button
+            class="g-btn-edit"
+            (click)="toggleEdit()"
+            [attr.aria-label]="isEditing() ? 'Cancel edit' : 'Edit mood'"
+          >
+            <span class="material-icons">{{ isEditing() ? 'close' : 'edit' }}</span>
+          </button>
+        </ng-template>
+
+        <app-mood-entry-card
+          class="mood-card"
+          size="m"
+          [actionButton]="editButton"
+          [entry]="entry"
+          [scaleMetrics]="todayScaleMetrics()"
+          [checkIns]="todayCheckIns()"
+          [tags]="todayTags()"
+        />
+      </section>
     }
 
     <!-- Mood Selection Form (shown when no entry or editing) -->

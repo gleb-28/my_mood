@@ -43,7 +43,8 @@
               <strong>{{ MOOD_SCALE[entry.score].label }}</strong>
             </div>
           </div>
-
+          
+          <div class="entry-content">
           @let activeScaleMetrics = scaleMetricsState.resolve(entry.scaleMetrics);
 
           @if (activeScaleMetrics && activeScaleMetrics.length > 0) {
@@ -125,6 +126,7 @@
               <span class="material-icons">edit</span>
               <span>Edit</span>
             </button>
+          </div>
           </div>
         }
       </div>

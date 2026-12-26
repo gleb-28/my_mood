@@ -7,14 +7,19 @@
   <ul class="mood-list">
     @for (entry of entries(); track entry.id) {
       <li class="mood-list-item">
+        <ng-template #deleteButton>
+          <button class="g-btn-delete" (click)="remove.emit(entry)" aria-label="Delete entry">
+            <span class="material-icons">delete</span>
+          </button>
+        </ng-template>
+
         <app-mood-entry-card
           size="s"
           [entry]="entry"
           [scaleMetrics]="resolveScaleMetrics(entry)"
           [checkIns]="resolveCheckIns(entry)"
           [tags]="resolveTags(entry)"
-          [removable]="true"
-          (remove)="remove.emit(entry)"
+          [actionButton]="deleteButton"
         />
       </li>
     }

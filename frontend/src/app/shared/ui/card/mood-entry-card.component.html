@@ -1,28 +1,12 @@
 @switch (size()) {
   @case ('m') {
     <div class="mood-card mood-card--m" [style.--mood-color]="moodColor()">
-      @if (header()) {
-        <div class="card-header-row">
-          <div class="card-header-label">
-            <span class="material-icons">check_circle</span>
-            <span>Today's Mood</span>
-          </div>
-          <button
-            class="g-btn-edit"
-            (click)="edit.emit()"
-            [attr.aria-label]="editing() ? 'Cancel edit' : 'Edit mood'"
-          >
-            <span class="material-icons">{{ editing() ? 'close' : 'edit' }}</span>
-          </button>
-        </div>
-      }
-
       <div class="card-content-row">
         <span class="material-icons mood-icon-large" [style.color]="moodColor()">
           {{ moodIcon() }}
         </span>
         <div class="card-info">
-          <strong>{{ moodLabel() }}</strong>
+          <span class="card-date">{{ moodLabel() }}</span>
           <span class="card-time">
             @if (entry().imported) {
               imported
@@ -31,6 +15,12 @@
             }
           </span>
         </div>
+
+        @if (actionButton(); as action) {
+          <div class="card-action">
+            <ng-container *ngTemplateOutlet="action" />
+          </div>
+        }
       </div>
 
       <ng-container *ngTemplateOutlet="body" />
@@ -43,23 +33,25 @@
           {{ moodIcon() }}
         </span>
         <div class="card-details">
-          <span class="card-date">{{ relativeDate() }}</span>
-          <span class="card-time">
-            @if (entry().imported) {
-              imported
-            } @else {
-              Logged at {{ entry() | loggedAt }}
-            }
-          </span>
+          <div class="card-info">
+            <span class="card-date">{{ relativeDate() }}</span>
+            <span class="card-time">
+              @if (entry().imported) {
+                imported
+              } @else {
+                Logged at {{ entry() | loggedAt }}
+              }
+            </span>
+          </div>
 
           <ng-container *ngTemplateOutlet="body" />
         </div>
       </div>
 
-      @if (removable()) {
-        <button class="g-btn-delete card-delete" (click)="remove.emit()" aria-label="Delete entry">
-          <span class="material-icons">delete</span>
-        </button>
+      @if (actionButton(); as action) {
+        <div class="card-action">
+          <ng-container *ngTemplateOutlet="action" />
+        </div>
       }
     </div>
   }

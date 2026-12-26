@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, TemplateRef, computed, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MOOD_SCALE, MoodEntry } from '@features/moods/data/mood.models';
 import { ResolvedScaleMetric } from '@features/scale-metrics/data/scale-metrics.state';
@@ -16,13 +16,14 @@ export interface ResolvedTag {
 }
 
 /**
- * Reusable, presentation-only mood entry card. It does not read any stores —
- * the parent resolves and passes in all display data.
+ * Reusable, presentation-only mood entry card. It does not read any stores or
+ * own action button semantics — the parent resolves display data and supplies
+ * any edit/delete button as an `actionButton` template.
  *
  * - `size="s"` (default): compact row used in the History log list —
- *   mood icon + date/logged-at, chips, note, optional delete button.
+ *   mood icon + date/logged-at, chips, note, optional trailing action.
  * - `size="m"`: larger card used on the Log page for today's entry —
- *   labeled header with edit toggle, big mood icon, chips, note.
+ *   big mood icon, chips, note, optional trailing action.
  */
 @Component({
   selector: 'app-mood-entry-card',
@@ -42,15 +43,8 @@ export class MoodEntryCardComponent {
   /** Resolved tags for the entry (tag + owning group). */
   tags = input<ResolvedTag[]>([]);
 
-  /** Show the "Today's Mood" header (size m) + edit button. */
-  header = input<boolean>(false);
-  /** Show a delete button (size s). */
-  removable = input<boolean>(false);
-  /** Label the status as "edit" vs "cancel edit" for the edit button. */
-  editing = input<boolean>(false);
-
-  edit = output<void>();
-  remove = output<void>();
+  /** Optional parent-defined action button (edit, delete, …) rendered at the trailing edge. */
+  actionButton = input<TemplateRef<unknown>>();
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
 

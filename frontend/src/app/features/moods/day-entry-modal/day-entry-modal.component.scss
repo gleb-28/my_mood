@@ -50,8 +50,10 @@
     }
   }
 
-  .note {
-    padding: 0.75rem;
+  .entry-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
   }
 
   app-mood-entry-fields {
