@@ -29,11 +29,12 @@ Fill in `deploy/deploy.env`:
 
 ## Server runtime configuration
 
-Docker Compose reads the root `.env` file on the server (see
-[`.env.example`](../.env.example)). The deploy script checks that a local root
-`.env` exists, but the server `$VPS_PATH/.env` is preserved and never
-overwritten. Create it on the server separately (for example
-`cp .env.example .env` in `$VPS_PATH`) and set the tokens there.
+For full-stack deploys, Docker Compose reads the root `.env` file on the server
+(see [`.env.example`](../.env.example)). The deploy script checks that a local
+root `.env` exists before syncing and requires `$VPS_PATH/.env` on the server,
+but it never uploads or overwrites the server file. Create it on the server
+separately (`cp .env.example .env` in `$VPS_PATH`, then edit it) and set the
+tokens there. Frontend-only deploys need no `.env` file locally or on the server.
 
 To customize host port, API tokens, SQLite path, data directory, or Gin mode on
 the server, create or edit `$VPS_PATH/.env` before deploying. `AUTH_TOKEN` (app
@@ -66,19 +67,21 @@ The script:
 1. Validates `deploy/deploy.env`, required project files, `ssh`/`rsync`, SSH
    access, and Docker Compose on the VPS.
 2. Creates `VPS_PATH` if needed.
-3. Requires the server `$VPS_PATH/.env` and preserves it untouched. Syncs
-   `docker-compose.yaml` / `docker-compose.frontend.yaml` from the repository
-   (so local compose changes are uploaded) and syncs the rest of the runtime
+3. For full-stack deploys, requires the server `$VPS_PATH/.env` and preserves
+   it untouched (frontend-only deploys skip this). Syncs `docker-compose.yaml` /
+   `docker-compose.frontend.yaml`, `.env.example`, and the rest of the runtime
    and build files with `rsync --delete`, excluding `.git`, `.github`,
-   `.vscode`, `.idea`, `.angular`, `.prettierrc`, dotfiles, Markdown, `docs`,
-   `deploy`, `Makefile`, `.env`, `node_modules`, `frontend/dist`,
-   `backend/data`, and `backend/bin`. Remote `backend/data` is preserved, and
-   stale editor/tool cache files are removed on the server.
-4. Requires a local root `.env`; on the server, verifies that `AUTH_TOKEN` and
-   `API_KEY` are set, non-empty, and different for full-stack deploys.
-5. Runs `docker compose -f <compose file> down`, `build --no-cache`, and
-   `up -d --remove-orphans` using `docker-compose.yaml`, or
-   `docker-compose.frontend.yaml` when `FRONTEND_ONLY=true`.
+   `.vscode`, `.idea`, `.angular`, `.prettierrc`, `.editorconfig`, `.gitignore`,
+   Markdown, `docs`, `deploy`, `Makefile`, `.env`, `node_modules`,
+   `frontend/dist`, `backend/data`, and `backend/bin`. Remote `backend/data` is
+   preserved, and stale editor/tool cache files are removed on the server.
+4. Requires a local root `.env` and validates server `AUTH_TOKEN` and `API_KEY`
+   (set, non-empty, and different) for full-stack deploys; frontend-only deploys
+   skip all `.env` checks.
+5. Builds images with `docker compose -f <compose file> build --pull` while the
+   existing containers keep running (a failed build leaves the current stack up),
+   then starts/recreates services with `up -d --remove-orphans`. Docker layer
+   caching is preserved between deploys.
 
 ## Frontend-only deployment
 
@@ -93,11 +96,12 @@ curl http://localhost:8877/healthz   # ok
 docker compose -f docker-compose.frontend.yaml down
 ```
 
-`docker-compose.frontend.yaml` needs no backend and no `.env` tokens; it builds
-the Angular app with the `frontend-only` configuration (auth disabled, sync
-controls replaced by an unavailable placeholder) and uses `FRONTEND_PORT` from
-the root `.env` if present. `/api/*` requests return `502` until a backend is
-available, while local data works normally.
+`docker-compose.frontend.yaml` needs no backend and no `.env` tokens; the deploy
+script skips all `.env` checks in this mode. It builds the Angular app with the
+`frontend-only` configuration (auth disabled, sync controls replaced by an
+unavailable placeholder) and uses `FRONTEND_PORT` from the root `.env` if
+present. Nginx still forwards `/api/*` (returning `502` until a backend is
+available), while local data works normally.
 
 ## Verify and operate
 
@@ -109,6 +113,13 @@ curl http://127.0.0.1:8877/api/health   # {"status":"ok"}
 docker compose ps
 docker compose logs -f backend frontend
 ```
+
+Compose configures `json-file` log rotation for every service (`max-size: 10m`,
+`max-file: 3`), so container logs stay bounded on the VPS. Nginx caps API
+request bodies at 10 MiB to match the backend sync limit, serves gzip-compressed
+assets/API responses, sends basic security headers, and never long-caches
+unhashed PWA runtime files (`ngsw-worker.js`, `ngsw.json`, `index.html`, the
+manifest).
 
 Open `http://<VPS_HOST>:8877` in a browser (or the configured `FRONTEND_PORT`)
 and sign in with the `AUTH_TOKEN` stored in `$VPS_PATH/.env`

@@ -2,5 +2,7 @@
 .env
 bin
 data
+api
+*.db*
 *.md
 Makefile

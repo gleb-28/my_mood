@@ -1,5 +1,12 @@
 name: my_mood_frontend
 
+# Keep container logs bounded on long-running VPS deployments.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
 # Frontend-only deployment: serves the Angular PWA with Nginx and no backend.
 # Builds with auth disabled and a sync placeholder; /api/* returns 502 and the
 # app remains local-first in IndexedDB.
@@ -12,6 +19,7 @@ services:
       args:
         BUILD_CONFIGURATION: frontend-only
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - '${FRONTEND_PORT:-8877}:80'
     healthcheck:

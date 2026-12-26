@@ -11,7 +11,7 @@ mirror records to `/api/sync` when enabled (sync is off by default).
 
 ## requirements
 
-- node.js 20+ (matches the `node:20-alpine` docker build image)
+- node.js 24+ (matches the `node:24-alpine` docker build image)
 - npm 10+ (`packageManager` is pinned to npm 10; `package-lock.json` is checked in)
 - optional: docker for building/running the container image
 - optional: the Go backend running on `localhost:8080` for `/api` endpoints
@@ -158,11 +158,17 @@ frontend/
     (`200 ok`, no backend needed);
   - SPA fallback to `index.html` for all routes;
   - reverse proxy `/api/` to `backend:${BACKEND_PORT}` (substituted by the
-    official nginx entrypoint, default `8080`); `backend` is resolved at request
-    time via Docker DNS (`127.0.0.11`), so the frontend can run standalone and
+    official nginx entrypoint, default `8080`), with `client_max_body_size 10m`
+    to match the backend sync payload cap; `backend` is resolved at request time
+    via Docker DNS (`127.0.0.11`), so the frontend can run standalone and
     `/api/*` returns `502` until a backend exists;
+  - gzip compression for text assets/JSON and basic security headers
+    (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+    `Permissions-Policy`);
   - one-year immutable caching for hashed static assets and `no-cache,
-    no-store, must-revalidate` for `index.html` / `ngsw.json`.
+    no-store, must-revalidate` for `index.html`, `ngsw.json`, the web manifest,
+    and unhashed service-worker runtime scripts (`ngsw-worker.js`,
+    `safety-worker.js`, `worker-basic.min.js`).
 - **`ngsw-config.json` + `scripts/patch-ngsw-shell.mjs`** — PWA offline shell and
   eager/lazy chunk caching. the postbuild script moves entry chunks referenced
   by `index.html` (main, styles, modulepreloaded shared chunks) into the
@@ -183,8 +189,9 @@ curl http://localhost:8080/healthz
 
 the multi-stage [`Dockerfile`](Dockerfile) runs `npm ci`, builds the bundle
 selected by build arg `BUILD_CONFIGURATION` (`production` by default or
-`frontend-only`) to `/app/dist/my_mood/browser`, then copies it into
-`nginx:alpine` with `nginx.conf` as an nginx config template. `BACKEND_PORT`
+`frontend-only`) on `node:24-alpine` to `/app/dist/my_mood/browser`, then copies
+it into a pinned stable Nginx image (`nginx:1.30.9-alpine` with its multi-arch
+digest) with `nginx.conf` as an nginx config template. `BACKEND_PORT`
 defaults to `8080` and can be overridden at runtime (`docker run -e
 BACKEND_PORT=...`) to match the backend upstream port. to run the frontend
 together with the backend and SQLite volume, use the root compose setup described

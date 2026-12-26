@@ -543,33 +543,39 @@ and available across devices.
 - **nginx** (`frontend/nginx.conf`) — production template with `try_files` SPA fallback
   to `index.html`; `location = /healthz` returns `200 ok` directly from Nginx (no backend
   needed); `/api/` is proxied to `backend:${BACKEND_PORT}` where `${BACKEND_PORT}` is
-  substituted by the official nginx entrypoint (default `8080`). `backend` is resolved at
-  request time via Docker's DNS resolver (`127.0.0.11`), so the frontend container can run
-  standalone and `/api/*` returns `502` until a backend exists. hashed assets get
-  `Cache-Control: public, immutable` for one year; `index.html` and `ngsw.json` get
-  `no-cache, no-store, must-revalidate`.
+  substituted by the official nginx entrypoint (default `8080`) and accepts bodies up
+  to 10 MiB to match the backend sync cap. `backend` is resolved at request time via
+  Docker's DNS resolver (`127.0.0.11`), so the frontend container can run standalone
+  and `/api/*` returns `502` until a backend exists. hashed assets get
+  `Cache-Control: public, immutable` for one year; `index.html`, `ngsw.json`, the
+  manifest, and unhashed service-worker runtime scripts get
+  `no-cache, no-store, must-revalidate`. gzip compression and basic security headers
+  are enabled.
 - **docker images** — `frontend/Dockerfile` runs `npm ci` and the build selected by
   build arg `BUILD_CONFIGURATION` (`production` by default, `frontend-only` for the
-  local-only build) on `node:20-alpine`, then copies output into `nginx:alpine` as a
-  config template with `BACKEND_PORT=8080`. `backend/Dockerfile` builds a static binary
-  (`CGO_ENABLED=0`, `-trimpath -ldflags="-s -w"`) on `golang:1.27-alpine` and runs it on
-  `alpine:3.22` with `ca-certificates`, `tzdata`, `/app/data` and port `8080`.
+  local-only build) on `node:24-alpine`, then copies output into pinned
+  `nginx:1.30.9-alpine` (multi-arch digest) as a config template with `BACKEND_PORT=8080`.
+  `backend/Dockerfile` builds a static binary (`CGO_ENABLED=0`, `-trimpath -ldflags="-s -w"`)
+  on `golang:1.27-alpine` and runs it on `alpine:3.22` with `ca-certificates`, `tzdata`,
+  `/app/data` and port `8080`.
 - **compose** — root `.env` (copy from `.env.example`) configures both files.
   `docker-compose.yaml` runs the full stack: SQLite persisted via
   `BACKEND_DATA_DIR` (default `./backend/data`) mounted at `/app/data`; backend
   healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes
-  `FRONTEND_PORT` (default `8877`) and healthchecks its own `/healthz`.
-  `docker-compose.frontend.yaml` runs only the frontend built with
+  `FRONTEND_PORT` (default `8877`) and healthchecks its own `/healthz`. both compose
+  files configure `json-file` log rotation (`max-size: 10m`, `max-file: 3`) per
+  service. `docker-compose.frontend.yaml` runs only the frontend built with
   `BUILD_CONFIGURATION=frontend-only`: auth is disabled, sync controls show a
   placeholder, no `.env` tokens are needed, `/healthz` stays healthy, and `/api/*`
   returns `502`.
-- **deploy** — [`../deploy/deploy.sh`](../deploy/deploy.sh) syncs the repo to a VPS over
-  SSH, preserves remote `.env`/SQLite data, and runs Compose with
-  `docker-compose.yaml` or, when `FRONTEND_ONLY=true` in `deploy/deploy.env`,
-  `docker-compose.frontend.yaml`. see [`../deploy/README.md`](../deploy/README.md).
+- **deploy** — [`../deploy/deploy.sh`](../deploy/deploy.sh) syncs the repo (including
+  `.env.example` but never `.env`) to a VPS over SSH, preserves remote `.env`/SQLite
+  data, builds with `build --pull` before recreating containers with
+  `up -d --remove-orphans`, and skips `.env` checks when `FRONTEND_ONLY=true` in
+  `deploy/deploy.env`. see [`../deploy/README.md`](../deploy/README.md).
 - **CI** (`.github/workflows/ci.yml`) — backend job runs `go vet ./...`,
   `go test ./...`, `go build ./cmd/api`; frontend job runs `npm ci`,
-  `npm run build` and `npm run build:frontend-only` on Node 20.
+  `npm run build` and `npm run build:frontend-only` on Node 24.
 
 ## shared building blocks
 

@@ -13,9 +13,7 @@
 
 ## Backlog
 
-- docker & deployment
 - readme update(polishing + pictures + desc on github)
-- Node.js 20 is deprecated
 - release prep
 
 ### P1 — critical
@@ -35,6 +33,7 @@
 
 ## Done
 
+- [x] docker & deployment polish: Nginx `/api/` 10 MiB body cap matching backend, no-cache for unhashed PWA/service-worker runtime files, gzip + basic security headers, pinned `nginx:1.30.9-alpine` multi-arch digest, Node 24 in frontend image/CI/docs, Compose `json-file` log rotation (10m × 3), deploy script syncs `.env.example`, skips `.env` checks for frontend-only, builds before recreating containers with `--pull` and cache preserved, backend `.dockerignore` ignores local `api`/`*.db*`, docs updated
 - [x] backend polishing refactor: split migration schema/versioning helpers, hardened JSON handling (reject `null`/array/trailing documents, return `413` for >10 MiB bodies), constant-time SHA-256 token checks, trusted-proxy disabled + `no-store`/`nosniff` API headers, cleaner sync repository helpers/query reuse, handler tests, `make check`, docs updated
 - [x] frontend auth gate: separate `.env` `AUTH_TOKEN` login (distinct from sync `API_KEY`) verified via `GET /api/auth/verify`, route guards, lazy authenticated shell and feature/history routes so no feature chunks load before login, device-local cached token for offline unlock after first sign-in, sign out in Settings, frontend-only build with no auth gate and a sync placeholder, service-worker `app-chunks` with lazy update mode, docs updated
 - [x] generatig api keys on creating .env(added instruction to README)

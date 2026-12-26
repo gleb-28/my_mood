@@ -20,10 +20,6 @@ if [ ! -f "$SCRIPT_DIR/deploy.env" ]; then
     die "deploy.env not found! Copy deploy.env.example to deploy.env and fill it in."
 fi
 
-if [ ! -f "$PROJECT_ROOT/.env" ]; then
-    die ".env not found! Copy .env.example to .env and fill it in before deploying."
-fi
-
 set -a
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/deploy.env"
@@ -48,6 +44,9 @@ if [ "$FRONTEND_ONLY" = "true" ]; then
     COMPOSE_FILE="docker-compose.frontend.yaml"
 else
     COMPOSE_FILE="docker-compose.yaml"
+    if [ ! -f "$PROJECT_ROOT/.env" ]; then
+        die ".env not found! Copy .env.example to .env and fill it in before deploying."
+    fi
 fi
 
 for file in "$COMPOSE_FILE" ".env.example" "frontend/package.json" "frontend/package-lock.json"; do
@@ -74,10 +73,13 @@ if ! ssh "$SSH_TARGET" "mkdir -p $(printf '%q' "$VPS_PATH")"; then
    install -d -o $VPS_USER -g $VPS_USER $(printf '%q' "$VPS_PATH")"
 fi
 
-# Require the server runtime .env; it is preserved and never overwritten.
-if ! ssh "$SSH_TARGET" "test -f $(printf '%q' "$VPS_PATH/.env")"; then
-    die "Server .env not found at $VPS_PATH/.env.
+# Full-stack deploys need the server runtime .env; it is preserved and never
+# overwritten. Frontend-only deploys need no tokens or .env file.
+if [ "$FRONTEND_ONLY" != "true" ]; then
+    if ! ssh "$SSH_TARGET" "test -f $(printf '%q' "$VPS_PATH/.env")"; then
+        die "Server .env not found at $VPS_PATH/.env.
    Create it on the VPS (copy .env.example to .env) and set strong, different AUTH_TOKEN and API_KEY values."
+    fi
 fi
 
 # ===== Sync files =====
@@ -93,7 +95,6 @@ rsync -avz --delete \
   --exclude '.gitignore' \
   --exclude '*.md' \
   --exclude '.env' \
-  --exclude '.env.example' \
   --exclude 'deploy/deploy.env' \
   --exclude 'node_modules' \
   --exclude 'frontend/node_modules' \
@@ -131,11 +132,13 @@ fi
 [ -f "$COMPOSE_FILE" ] || fail "Compose file not found on server: $VPS_PATH/$COMPOSE_FILE"
 [ -f .env.example ] || fail ".env.example not found on server: $VPS_PATH/.env.example"
 
-# Check the server runtime env file before building.
-[ -f .env ] || fail "Server .env not found: $VPS_PATH/.env"
-echo "✓ Using server .env: $VPS_PATH/.env"
+if [ "$FRONTEND_ONLY" = "true" ]; then
+  echo "✓ Frontend-only deploy: server .env not required."
+else
+  # Check the server runtime env file before building.
+  [ -f .env ] || fail "Server .env not found: $VPS_PATH/.env"
+  echo "✓ Using server .env: $VPS_PATH/.env"
 
-if [ "$FRONTEND_ONLY" != "true" ]; then
   env_value() {
     { grep -E "^[[:space:]]*${1}=" .env || true; } \
       | tail -n 1 | cut -d= -f2- | tr -d '\r' \
@@ -162,9 +165,10 @@ if [ "$FRONTEND_ONLY" != "true" ]; then
   echo "✓ Server .env has AUTH_TOKEN and API_KEY."
 fi
 
-echo "🐳 Building & starting containers..."
-docker compose -f "$COMPOSE_FILE" down || true
-docker compose -f "$COMPOSE_FILE" build --no-cache
+echo "🐳 Building images..."
+docker compose -f "$COMPOSE_FILE" build --pull
+
+echo "🚀 Starting containers..."
 docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 
 echo "✅ VPS deployment finished!"
