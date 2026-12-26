@@ -83,7 +83,7 @@
             [class.is-disabled]="sync.status() === 'disabled'"
           >
             <span class="status-dot" aria-hidden="true"></span>
-            <div class="status-text">
+            <div class="status-text selectable">
               <span>{{ syncStatusText() }}</span>
               <small>{{ lastSyncedLabel() }}</small>
             </div>
