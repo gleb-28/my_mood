@@ -120,7 +120,7 @@ part of the repository:
 ## structure
 
 ```text
-frontend/   # Angular 21 PWA (Node/npm project)
+frontend/   # Angular 22 PWA (Node/npm project)
 backend/    # Go API (Gin + GORM + SQLite)
 deploy/     # Docker Compose/VPS deploy script, config and docs
 docs/       # architecture and data documentation
@@ -129,7 +129,7 @@ docker-compose.yaml  # local/self-hosted full-stack compose file
 
 ## tech
 
-Angular 21 · standalone components · signals · IndexedDB (`idb`) · chartist ·
+Angular 22 · standalone components · signals · IndexedDB (`idb`) · chartist ·
 Angular CDK + service worker (PWA) · Go + Gin + GORM + SQLite.
 
 ## feature highlights

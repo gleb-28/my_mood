@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 const MONTH_LABELS = Array.from({ length: 12 }, (_, month) =>
   new Date(2024, month, 1).toLocaleDateString(undefined, { month: 'short' }),
@@ -12,6 +12,7 @@ const MONTH_LABELS = Array.from({ length: 12 }, (_, month) =>
   selector: 'app-monthly-activity-bar-graph',
   standalone: true,
   templateUrl: './monthly-activity-bar-graph.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './monthly-activity-bar-graph.component.scss',
 })
 export class MonthlyActivityBarGraphComponent {

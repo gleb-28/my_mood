@@ -1,4 +1,4 @@
-import { Component, input, computed, signal, inject } from '@angular/core';
+import { Component, input, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Tag, TagGroup, EXPANDED_TAGS_STORAGE_KEY } from '@features/tags/data/tag.models';
 import { MoodEntry } from '@features/moods/data/mood.models';
 import { LocalStorageService } from '@core/services/local-storage.service';
@@ -10,6 +10,7 @@ import { HistoryRange } from '@features/history/data/history.models';
   selector: 'app-tag-group-stats',
   imports: [TagStatsCardComponent],
   templateUrl: './tag-group-stats.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './tag-group-stats.component.scss',
 })
 export class TagGroupStatsComponent {

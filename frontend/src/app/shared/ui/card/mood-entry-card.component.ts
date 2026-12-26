@@ -1,4 +1,4 @@
-import { Component, TemplateRef, computed, input } from '@angular/core';
+import { Component, TemplateRef, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MOOD_SCALE, MoodEntry } from '@features/moods/data/mood.models';
 import { ResolvedScaleMetric } from '@features/scale-metrics/data/scale-metrics.state';
@@ -30,6 +30,7 @@ export interface ResolvedTag {
   standalone: true,
   imports: [CommonModule, LoggedAtPipe],
   templateUrl: './mood-entry-card.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './mood-entry-card.component.scss',
 })
 export class MoodEntryCardComponent {

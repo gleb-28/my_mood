@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { LocalStorageService } from '@core/services/local-storage.service';
 import {
   SegmentedToggleComponent,
@@ -41,6 +41,7 @@ import { HistoryLogComponent } from '@features/history/components/history-log/hi
     SegmentedToggleComponent,
   ],
   templateUrl: './year-view.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './year-view.component.scss',
 })
 export class YearViewComponent {
@@ -64,7 +65,7 @@ export class YearViewComponent {
 
   protected readonly heatmapLayoutOptions: readonly SegmentedToggleOption<HeatmapLayout>[] = [
     { id: 'weeks', label: 'weeks', icon: 'vertical_distribute' },
-    { id: 'months', label: 'months', icon: 'horizontal_distribute' }, 
+    { id: 'months', label: 'months', icon: 'horizontal_distribute' },
   ];
 
   protected heatmapLayout = signal<HeatmapLayout>(this.readHeatmapLayout());

@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { MoodEntry } from '@features/moods/data/mood.models';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
@@ -16,6 +16,7 @@ import { SpinnerComponent } from '@shared/ui/spinner/spinner.component';
   standalone: true,
   imports: [MoodEntryCardComponent, LoadOnViewportDirective, SpinnerComponent],
   templateUrl: './history-log.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './history-log.component.scss',
 })
 export class HistoryLogComponent {

@@ -6,6 +6,7 @@ import {
   input,
   output,
   viewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { MOOD_SCALE, MoodScore } from '@features/moods/data/mood.models';
 import { CalendarDay, HeatmapCell, HeatmapLayout, YearHeatmap } from '../../data/history.models';
@@ -30,6 +31,7 @@ interface VerticalHeatmap {
   selector: 'app-mood-heatmap',
   standalone: true,
   templateUrl: './mood-heatmap.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './mood-heatmap.component.scss',
 })
 export class MoodHeatmapComponent {

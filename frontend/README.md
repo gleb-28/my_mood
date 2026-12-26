@@ -1,6 +1,6 @@
 # my_mood frontend
 
-angular 21 progressive web app (PWA) for `my_mood`: a mobile-first, local-first
+angular 22 progressive web app (PWA) for `my_mood`: a mobile-first, local-first
 mood tracker. all user data lives in the browser (IndexedDB), so the app works offline after
 the first sign-in. it is built to static files and served by Nginx, which
 reverse-proxies `/api/` requests to the Go backend in

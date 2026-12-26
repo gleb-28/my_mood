@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 /** One choice in a {@link SegmentedToggleComponent}. */
@@ -26,6 +26,7 @@ export interface SegmentedToggleOption<T extends string | number = string> {
   standalone: true,
   imports: [RouterLink],
   templateUrl: './segmented-toggle.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './segmented-toggle.component.scss',
 })
 export class SegmentedToggleComponent<T extends string | number = string> {

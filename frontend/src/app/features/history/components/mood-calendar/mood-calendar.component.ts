@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { MOOD_SCALE } from '@features/moods/data/mood.models';
 import { CalendarDay } from '../../data/history.models';
 
@@ -11,6 +11,7 @@ import { CalendarDay } from '../../data/history.models';
   selector: 'app-mood-calendar',
   standalone: true,
   templateUrl: './mood-calendar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './mood-calendar.component.scss',
 })
 export class MoodCalendarComponent {

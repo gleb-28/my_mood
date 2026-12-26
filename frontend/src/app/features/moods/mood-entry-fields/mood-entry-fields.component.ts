@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MOOD_SCALE, MoodScore } from '@features/moods/data/mood.models';
 import { MoodEntryForm } from '@features/moods/data/mood-entry-form';
@@ -14,6 +14,7 @@ import { TextareaAutoResizeDirective } from '@shared/directives/textarea-auto-re
   standalone: true,
   imports: [FormsModule, RangePickerComponent, TextareaAutoResizeDirective],
   templateUrl: './mood-entry-fields.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './mood-entry-fields.component.scss',
 })
 export class MoodEntryFieldsComponent {

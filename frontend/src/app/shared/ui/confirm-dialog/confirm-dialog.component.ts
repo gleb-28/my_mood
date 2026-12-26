@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ModalComponent } from '@shared/ui/modal/modal.component';
 
 export interface ConfirmDialogData {
@@ -18,6 +18,7 @@ export interface ConfirmDialogData {
   standalone: true,
   imports: [ModalComponent],
   templateUrl: './confirm-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './confirm-dialog.component.scss',
 })
 export class ConfirmDialogComponent {

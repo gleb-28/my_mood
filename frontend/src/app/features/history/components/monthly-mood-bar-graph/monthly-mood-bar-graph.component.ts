@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { moodColorForAverage, MoodEntry } from '@features/moods/data/mood.models';
 import { buildMonthlyAverageMood, MonthlyMoodAverage } from '../../data/history.stats';
 
@@ -10,6 +10,7 @@ import { buildMonthlyAverageMood, MonthlyMoodAverage } from '../../data/history.
   selector: 'app-monthly-mood-bar-graph',
   standalone: true,
   templateUrl: './monthly-mood-bar-graph.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './monthly-mood-bar-graph.component.scss',
 })
 export class MonthlyMoodBarGraphComponent {

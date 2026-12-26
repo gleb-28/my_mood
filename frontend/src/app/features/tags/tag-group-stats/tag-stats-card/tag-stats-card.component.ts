@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { TagGroup, TagWithStats } from '@features/tags/data/tag.models';
 import { HistoryRange } from '@features/history/data/history.models';
@@ -10,6 +10,7 @@ import { isSameDate } from '@shared/helpers/date.helpers';
   selector: 'app-tag-stats-card',
   imports: [DatePipe, MonthlyActivityBarGraphComponent],
   templateUrl: './tag-stats-card.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './tag-stats-card.component.scss',
 })
 export class TagStatsCardComponent {

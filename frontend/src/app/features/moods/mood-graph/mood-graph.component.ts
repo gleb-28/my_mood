@@ -6,6 +6,7 @@ import {
   viewChild,
   OnDestroy,
   effect,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MoodEntry, MOOD_SCALE, MoodScore } from '@features/moods/data/mood.models';
@@ -18,6 +19,7 @@ import { lineChart } from 'chartist';
   standalone: true,
   imports: [DecimalPipe],
   templateUrl: './mood-graph.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './mood-graph.component.scss',
 })
 export class MoodGraphComponent implements OnDestroy {

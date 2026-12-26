@@ -8,6 +8,7 @@ import {
   viewChild,
   OnDestroy,
   inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { Subscription } from 'rxjs';
@@ -31,6 +32,7 @@ export type ModalSize = 'default' | 'wide';
   styleUrl: './modal.component.scss',
   // CDK renders the overlay shell outside this component's DOM, so the root
   // modal classes (backdrop, overlay container) must not be emulated-scoped.
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class ModalComponent implements OnDestroy {

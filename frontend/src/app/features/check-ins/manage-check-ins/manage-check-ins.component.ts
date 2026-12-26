@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { CHECK_IN_COLORS, CheckIn } from '@features/check-ins/data/check-in.models';
@@ -10,6 +10,7 @@ import { ModalComponent } from '@shared/ui/modal/modal.component';
   selector: 'app-manage-check-ins',
   imports: [FormsModule, ModalComponent],
   templateUrl: './manage-check-ins.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './manage-check-ins.component.scss',
 })
 export class ManageCheckInsComponent {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { moodColorForAverage, MoodEntry } from '@features/moods/data/mood.models';
 import { AppSettingsState } from '@features/settings/data/app-settings.state';
 import { buildWeekdayAverageMood, WeekdayMoodAverage } from '../../data/history.stats';
@@ -11,6 +11,7 @@ import { buildWeekdayAverageMood, WeekdayMoodAverage } from '../../data/history.
   selector: 'app-weekday-mood-bar-graph',
   standalone: true,
   templateUrl: './weekday-mood-bar-graph.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './weekday-mood-bar-graph.component.scss',
 })
 export class WeekdayMoodBarGraphComponent {

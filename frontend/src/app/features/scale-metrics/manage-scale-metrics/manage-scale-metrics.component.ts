@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import {
@@ -16,6 +16,7 @@ import { ModalComponent } from '@shared/ui/modal/modal.component';
   imports: [FormsModule, ToggleComponent, ModalComponent],
   templateUrl: './manage-scale-metrics.component.html',
   styleUrl: './manage-scale-metrics.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class ManageScaleMetricsComponent {

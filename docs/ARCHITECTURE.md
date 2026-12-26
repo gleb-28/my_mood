@@ -25,7 +25,7 @@ records are backed up in SQLite and shared across devices.
 
 | concern     | choice                                                                       |
 | ----------- | ---------------------------------------------------------------------------- |
-| Framework   | Angular 21 (standalone components, signals)                                  |
+| Framework   | Angular 22 (standalone components, signals)                                  |
 | Routing     | `@angular/router`, lazy `loadComponent` per page                             |
 | State       | Angular **signals** inside `providedIn: 'root'` state services               |
 | Persistence | **IndexedDB** via [`idb`](https://github.com/jakearchibald/idb)              |
@@ -39,7 +39,7 @@ records are backed up in SQLite and shared across devices.
 ## repository layout
 
 ```text
-frontend/    # angular 21 PWA (Node/npm project)
+frontend/    # angular 22 PWA (Node/npm project)
 backend/     # go API (Gin + GORM + SQLite, no CGO)
 deploy/      # docker Compose/VPS deploy script, config and docs
 docs/        # architecture and data documentation

@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * iOS-style on/off switch.
@@ -10,6 +10,7 @@ import { Component, input, output } from '@angular/core';
   selector: 'app-toggle',
   standalone: true,
   templateUrl: './toggle.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './toggle.component.scss',
 })
 export class ToggleComponent {

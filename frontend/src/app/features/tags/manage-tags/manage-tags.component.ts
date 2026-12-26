@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TagsState } from '@features/tags/data/tag.state';
 import { Tag, TAG_GROUP_COLORS, TagGroup } from '@features/tags/data/tag.models';
@@ -10,6 +10,7 @@ import { ModalComponent } from '@shared/ui/modal/modal.component';
   selector: 'app-manage-tags',
   imports: [FormsModule, ModalComponent],
   templateUrl: './manage-tags.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './manage-tags.component.scss',
 })
 export class ManageTagsComponent {

@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MoodState } from '@features/moods/data/mood.state';
@@ -13,13 +13,9 @@ import { ModalComponent } from '@shared/ui/modal/modal.component';
 
 @Component({
   selector: 'app-day-entry-modal',
-  imports: [
-    CommonModule,
-    FormsModule,
-    MoodEntryFieldsComponent,
-    ModalComponent,
-  ],
+  imports: [CommonModule, FormsModule, MoodEntryFieldsComponent, ModalComponent],
   templateUrl: './day-entry-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './day-entry-modal.component.scss',
 })
 export class DayEntryModalComponent {

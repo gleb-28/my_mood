@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MoodState } from '@features/moods/data/mood.state';
@@ -14,6 +14,7 @@ import { MoodEntryCardComponent } from '@shared/ui/card/mood-entry-card.componen
   standalone: true,
   imports: [CommonModule, FormsModule, MoodEntryFieldsComponent, MoodEntryCardComponent],
   templateUrl: './log.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './log.component.scss',
 })
 export class LogComponent {

@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Dumb period navigation: previous chevron, centered label, next chevron.
@@ -9,6 +9,7 @@ import { Component, input, output } from '@angular/core';
   selector: 'app-period-nav',
   standalone: true,
   templateUrl: './period-nav.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './period-nav.component.scss',
 })
 export class PeriodNavComponent {

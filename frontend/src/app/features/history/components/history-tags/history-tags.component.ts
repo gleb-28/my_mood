@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { MoodEntry } from '@features/moods/data/mood.models';
 import { Tag, TagGroup } from '@features/tags/data/tag.models';
 import { TagGroupStatsComponent } from '@features/tags/tag-group-stats/tag-group-stats.component';
@@ -11,6 +11,7 @@ import { HistoryRange } from '../../data/history.models';
   selector: 'app-history-tags',
   standalone: true,
   imports: [TagGroupStatsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (groups().length > 0) {
       <app-tag-group-stats

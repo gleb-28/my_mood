@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 export type SpinnerSize = 'sm' | 'md' | 'lg';
 
@@ -22,6 +22,7 @@ export type SpinnerSize = 'sm' | 'md' | 'lg';
       >autorenew</span
     >
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     :host {
       display: inline-flex;

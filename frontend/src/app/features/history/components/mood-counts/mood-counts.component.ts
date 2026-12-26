@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { MOOD_SCALE, MoodEntry, MoodScore } from '@features/moods/data/mood.models';
 import { countPercentage, moodCounts } from '../../data/history.stats';
 
@@ -10,6 +10,7 @@ import { countPercentage, moodCounts } from '../../data/history.stats';
   selector: 'app-mood-counts',
   standalone: true,
   templateUrl: './mood-counts.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './mood-counts.component.scss',
 })
 export class MoodCountsComponent {

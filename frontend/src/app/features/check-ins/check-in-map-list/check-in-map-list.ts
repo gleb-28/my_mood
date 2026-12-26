@@ -1,4 +1,4 @@
-import { Component, input, computed } from '@angular/core';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CheckIn } from '@features/check-ins/data/check-in.models';
 import { MoodEntry } from '@features/moods/data/mood.models';
 import { HistoryRange } from '@features/history/data/history.models';
@@ -10,6 +10,7 @@ import { HistoryRangePipe } from '@features/history/pipes/history-range.pipe';
   selector: 'app-check-in-map-list',
   imports: [HistoryRangePipe, MonthlyActivityBarGraphComponent],
   templateUrl: './check-in-map-list.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './check-in-map-list.scss',
 })
 export class CheckInMapList {

@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Collapsible accordion section. Renders a header (via projected content)
@@ -14,6 +14,7 @@ import { Component, input, output } from '@angular/core';
   selector: 'app-accordion',
   standalone: true,
   templateUrl: './accordion.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './accordion.component.scss',
 })
 export class AccordionComponent {

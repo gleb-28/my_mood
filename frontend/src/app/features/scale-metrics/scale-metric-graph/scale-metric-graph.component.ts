@@ -6,6 +6,7 @@ import {
   viewChild,
   OnDestroy,
   effect,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { lineChart } from 'chartist';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
@@ -20,6 +21,7 @@ import { HistoryRange } from '@features/history/data/history.models';
   selector: 'app-scale-metric-graph',
   standalone: true,
   templateUrl: './scale-metric-graph.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './scale-metric-graph.component.scss',
 })
 export class ScaleMetricGraphComponent implements OnDestroy {

@@ -1,9 +1,10 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
 
 @Component({
   selector: 'app-range-picker',
   templateUrl: './range-picker.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './range-picker.component.scss',
 })
 export class RangePickerComponent {

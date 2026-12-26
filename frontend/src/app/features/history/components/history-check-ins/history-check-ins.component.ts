@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { CheckIn } from '@features/check-ins/data/check-in.models';
 import { MoodEntry } from '@features/moods/data/mood.models';
 import { HistoryRange } from '../../data/history.models';
@@ -25,6 +25,7 @@ import { CheckInMapList } from '@features/check-ins/check-in-map-list/check-in-m
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .custom-graphs-section {
       display: flex;

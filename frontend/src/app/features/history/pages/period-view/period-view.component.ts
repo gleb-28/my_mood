@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
@@ -35,6 +35,7 @@ const RANGE_META: Record<HistoryRange, { icon: string; emptyLog: string }> = {
     HistoryTagsComponent,
     HistoryLogComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './period-view.component.html',
 })
 export class HistoryPeriodViewComponent {

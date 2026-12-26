@@ -7,6 +7,7 @@ import {
   input,
   output,
   viewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { ModalComponent } from '@shared/ui/modal/modal.component';
 import { HistoryPeriodOption, HistoryRange } from '@features/history/data/history.models';
@@ -20,6 +21,7 @@ import { HistoryPeriodOption, HistoryRange } from '@features/history/data/histor
   standalone: true,
   imports: [ModalComponent],
   templateUrl: './period-picker.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './period-picker.component.scss',
 })
 export class PeriodPickerComponent implements OnDestroy {
@@ -72,10 +74,13 @@ export class PeriodPickerComponent implements OnDestroy {
 
   private scheduleScroll(run: number, key: string, attempt: number): void {
     this.clearScrollTimer();
-    this.scrollTimer = setTimeout(() => {
-      this.scrollTimer = null;
-      this.scrollToSelected(run, key, attempt);
-    }, attempt === 0 ? 0 : 16);
+    this.scrollTimer = setTimeout(
+      () => {
+        this.scrollTimer = null;
+        this.scrollToSelected(run, key, attempt);
+      },
+      attempt === 0 ? 0 : 16,
+    );
   }
 
   /** Wait for the mounted overlay list, then center + focus the active option. */

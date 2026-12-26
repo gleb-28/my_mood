@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { MoodEntry } from '@features/moods/data/mood.models';
 import { HistoryRange } from '../../data/history.models';
 import { ScaleMetric } from '@features/scale-metrics/data/scale-metrics.models';
@@ -23,6 +23,7 @@ import { AccordionComponent } from '@shared/ui/accordion/accordion.component';
     AccordionComponent,
   ],
   templateUrl: './history-graphs.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './history-graphs.component.scss',
 })
 export class HistoryGraphsComponent {
