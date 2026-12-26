@@ -1,2 +1,3 @@
-// Package models contains the GORM models persisted by the backend.
+// Package models defines the sync payload and record shapes exchanged with
+// /api/sync.
 package models

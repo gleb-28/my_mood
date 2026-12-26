@@ -2,6 +2,7 @@
 package middleware
 
 import (
+	"crypto/sha256"
 	"crypto/subtle"
 	"net/http"
 	"strings"
@@ -11,31 +12,42 @@ import (
 
 const bearerPrefix = "Bearer "
 
-// RequireAPIKey protects routes with Authorization: Bearer <API_KEY>.
-func RequireAPIKey(apiKey string) gin.HandlerFunc {
-	expected := []byte(apiKey)
+// RequireAPIKey protects routes with Authorization: Bearer <token>.
+func RequireAPIKey(token string) gin.HandlerFunc {
+	expectedHash := sha256.Sum256([]byte(token))
 
 	return func(c *gin.Context) {
-		if len(expected) == 0 {
+		if token == "" {
 			unauthorized(c)
 			return
 		}
 
-		header := c.GetHeader("Authorization")
-		if len(header) <= len(bearerPrefix) ||
-			!strings.EqualFold(header[:len(bearerPrefix)], bearerPrefix) {
+		provided, ok := bearerToken(c.GetHeader("Authorization"))
+		if !ok {
 			unauthorized(c)
 			return
 		}
 
-		token := strings.TrimSpace(header[len(bearerPrefix):])
-		if subtle.ConstantTimeCompare([]byte(token), expected) != 1 {
+		providedHash := sha256.Sum256([]byte(provided))
+		if subtle.ConstantTimeCompare(providedHash[:], expectedHash[:]) != 1 {
 			unauthorized(c)
 			return
 		}
 
 		c.Next()
 	}
+}
+
+func bearerToken(header string) (string, bool) {
+	if len(header) <= len(bearerPrefix) ||
+		!strings.EqualFold(header[:len(bearerPrefix)], bearerPrefix) {
+		return "", false
+	}
+	token := strings.TrimSpace(header[len(bearerPrefix):])
+	if token == "" {
+		return "", false
+	}
+	return token, true
 }
 
 func unauthorized(c *gin.Context) {

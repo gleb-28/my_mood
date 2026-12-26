@@ -1,4 +1,4 @@
-.PHONY: run build test vet tidy fmt
+.PHONY: run build test vet tidy fmt check
 
 run:
 	go run ./cmd/api
@@ -17,3 +17,8 @@ tidy:
 
 fmt:
 	gofmt -w .
+
+check:
+	@test -z "$$(gofmt -l .)" || (echo "gofmt needed; run 'make fmt'" >&2; gofmt -l .; exit 1)
+	go vet ./...
+	go test ./...

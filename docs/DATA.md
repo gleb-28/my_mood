@@ -541,7 +541,9 @@ interface SyncPayload {
   tokens return `401` with `WWW-Authenticate: Bearer`. `AUTH_TOKEN` must be set and
   must differ from `API_KEY`.
 - **`POST /api/sync`** — requires `Authorization: Bearer <API_KEY>`. request body
-  is limited to 10 MiB and must be one strict JSON object. every record needs a
+  is limited to 10 MiB and must be one JSON object with no trailing documents
+  (`null`, arrays, malformed JSON and extra documents return `400`; oversized bodies
+  return `413`). every record needs a
   non-empty `id` and `updatedAt > 0`, and duplicate ids within one table are rejected
   as malformed; validation failures return `400`. the whole
   request is applied atomically in one SQLite transaction:

@@ -52,6 +52,12 @@ func TestHealth(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
+	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Errorf("Cache-Control = %q, want %q", got, "no-store")
+	}
+	if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Errorf("X-Content-Type-Options = %q, want %q", got, "nosniff")
+	}
 
 	var body map[string]string
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
@@ -332,6 +338,12 @@ func TestSyncPushValidationErrors(t *testing.T) {
 
 	if rec := post(`{invalid`); rec.Code != http.StatusBadRequest {
 		t.Errorf("invalid JSON status = %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+	if rec := post(`null`); rec.Code != http.StatusBadRequest {
+		t.Errorf("null JSON status = %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+	if rec := post(`{} {}`); rec.Code != http.StatusBadRequest {
+		t.Errorf("multiple JSON documents status = %d, want %d", rec.Code, http.StatusBadRequest)
 	}
 	if rec := post(`{"moods":[{"id":"","updatedAt":10}]}`); rec.Code != http.StatusBadRequest {
 		t.Errorf("missing id status = %d, want %d", rec.Code, http.StatusBadRequest)

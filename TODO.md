@@ -13,7 +13,6 @@
 
 ## Backlog
 
-- backend refactor
 - docker & deployment
 - readme update(polishing + pictures + desc on github)
 - Node.js 20 is deprecated
@@ -36,6 +35,7 @@
 
 ## Done
 
+- [x] backend polishing refactor: split migration schema/versioning helpers, hardened JSON handling (reject `null`/array/trailing documents, return `413` for >10 MiB bodies), constant-time SHA-256 token checks, trusted-proxy disabled + `no-store`/`nosniff` API headers, cleaner sync repository helpers/query reuse, handler tests, `make check`, docs updated
 - [x] frontend auth gate: separate `.env` `AUTH_TOKEN` login (distinct from sync `API_KEY`) verified via `GET /api/auth/verify`, route guards, lazy authenticated shell and feature/history routes so no feature chunks load before login, device-local cached token for offline unlock after first sign-in, sign out in Settings, frontend-only build with no auth gate and a sync placeholder, service-worker `app-chunks` with lazy update mode, docs updated
 - [x] generatig api keys on creating .env(added instruction to README)
 - [x] Settings sync UI: enable/disable toggle (requires API key), password API key + server base URL fields, live status/error + last-synced label, Sync now button, Toggle disabled support, privacy copy updated; docs updated

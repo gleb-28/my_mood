@@ -16,6 +16,8 @@ import (
 
 const maxSyncBodyBytes = 10 << 20 // 10 MiB
 
+var errEmptyJSONBody = errors.New("empty JSON body")
+
 // SyncHandler handles push and pull sync requests.
 type SyncHandler struct {
 	repo *repository.SyncRepository
@@ -28,17 +30,9 @@ func NewSyncHandler(repo *repository.SyncRepository) *SyncHandler {
 
 // Push handles POST /api/sync.
 func (h *SyncHandler) Push(c *gin.Context) {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxSyncBodyBytes)
-
-	var payload models.SyncPayload
-	decoder := json.NewDecoder(c.Request.Body)
-	if err := decoder.Decode(&payload); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
-		return
-	}
-	var extra any
-	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+	payload, err := decodeSyncPayload(c)
+	if err != nil {
+		respondDecodeError(c, err)
 		return
 	}
 
@@ -46,39 +40,85 @@ func (h *SyncHandler) Push(c *gin.Context) {
 	if err != nil {
 		var validationErr *repository.ValidationError
 		if errors.As(err, &validationErr) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": validationErr.Message})
+			writeError(c, http.StatusBadRequest, validationErr.Message)
 			return
 		}
-		log.Printf("sync push failed: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		respondInternalError(c, "sync push failed", err)
 		return
 	}
 
+	response := gin.H{"status": "ok"}
 	if stale {
-		c.JSON(http.StatusOK, gin.H{"status": "ok", "stale": true})
-		return
+		response["stale"] = true
 	}
-	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	c.JSON(http.StatusOK, response)
 }
 
 // Pull handles GET /api/sync?since=<revision>.
 func (h *SyncHandler) Pull(c *gin.Context) {
-	since := int64(0)
-	if raw, ok := c.GetQuery("since"); ok {
-		parsed, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil || parsed < 0 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid since parameter"})
-			return
-		}
-		since = parsed
+	since, ok := parseSince(c)
+	if !ok {
+		writeError(c, http.StatusBadRequest, "invalid since parameter")
+		return
 	}
 
 	payload, err := h.repo.ListSince(c.Request.Context(), since)
 	if err != nil {
-		log.Printf("sync pull failed: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		respondInternalError(c, "sync pull failed", err)
 		return
 	}
 
 	c.JSON(http.StatusOK, payload)
+}
+
+func decodeSyncPayload(c *gin.Context) (models.SyncPayload, error) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxSyncBodyBytes)
+
+	var payload *models.SyncPayload
+	decoder := json.NewDecoder(c.Request.Body)
+	if err := decoder.Decode(&payload); err != nil {
+		return models.SyncPayload{}, err
+	}
+	if payload == nil {
+		return models.SyncPayload{}, errEmptyJSONBody
+	}
+
+	var extra any
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return models.SyncPayload{}, errors.New("multiple JSON documents")
+		}
+		return models.SyncPayload{}, err
+	}
+	return *payload, nil
+}
+
+func parseSince(c *gin.Context) (int64, bool) {
+	raw, ok := c.GetQuery("since")
+	if !ok {
+		return 0, true
+	}
+	parsed, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || parsed < 0 {
+		return 0, false
+	}
+	return parsed, true
+}
+
+func respondDecodeError(c *gin.Context, err error) {
+	var maxBytesErr *http.MaxBytesError
+	if errors.As(err, &maxBytesErr) {
+		writeError(c, http.StatusRequestEntityTooLarge, "request body too large")
+		return
+	}
+	writeError(c, http.StatusBadRequest, "invalid request body")
+}
+
+func respondInternalError(c *gin.Context, action string, err error) {
+	log.Printf("%s: %v", action, err)
+	writeError(c, http.StatusInternalServerError, "internal server error")
+}
+
+func writeError(c *gin.Context, status int, message string) {
+	c.JSON(status, gin.H{"error": message})
 }

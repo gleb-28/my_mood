@@ -12,7 +12,8 @@ import (
 // New builds the Gin engine and registers HTTP routes.
 func New(db *gorm.DB, apiKey, authToken string) *gin.Engine {
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery())
+	_ = r.SetTrustedProxies(nil)
+	r.Use(gin.Logger(), gin.Recovery(), apiHeaders())
 
 	// Health check stays unversioned and unauthenticated so Nginx and Docker
 	// can always reach it.
@@ -28,4 +29,14 @@ func New(db *gorm.DB, apiKey, authToken string) *gin.Engine {
 
 	// Future feature endpoints belong in an "/api/v1" route group.
 	return r
+}
+
+// apiHeaders keeps API responses out of browser/proxy caches and prevents
+// content-type sniffing on JSON bodies.
+func apiHeaders() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Next()
+	}
 }

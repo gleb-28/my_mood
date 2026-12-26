@@ -62,35 +62,13 @@ func (r *SyncRepository) ApplyWithResult(
 	payload models.SyncPayload,
 ) (bool, error) {
 	normalizePayload(&payload)
-
-	if payload.ClearedAt < 0 {
-		return false, &ValidationError{Message: "clearedAt must not be negative"}
-	}
-	if payload.KnownClearedAt < 0 {
-		return false, &ValidationError{Message: "knownClearedAt must not be negative"}
-	}
-	if err := validateRecords(models.TableMoods, payload.Moods); err != nil {
-		return false, err
-	}
-	if err := validateRecords(models.TableScaleMetrics, payload.ScaleMetrics); err != nil {
-		return false, err
-	}
-	if err := validateRecords(models.TableCheckIns, payload.CheckIns); err != nil {
-		return false, err
-	}
-	if err := validateRecords(models.TableTags, payload.Tags); err != nil {
-		return false, err
-	}
-	if err := validateRecords(models.TableTagGroups, payload.TagGroups); err != nil {
-		return false, err
-	}
-	if err := validateRecords(models.TableAppSettings, payload.AppSettings); err != nil {
+	if err := validatePayload(payload); err != nil {
 		return false, err
 	}
 
 	stale := false
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		meta, err := readMeta(tx)
+		meta, err := readSyncMeta(tx)
 		if err != nil {
 			return err
 		}
@@ -99,11 +77,8 @@ func (r *SyncRepository) ApplyWithResult(
 
 		if payload.ClearedAt > clearedAt {
 			clearedAt = payload.ClearedAt
-			for _, table := range models.SyncTables {
-				query := fmt.Sprintf(`DELETE FROM %q`, table)
-				if err := tx.Exec(query).Error; err != nil {
-					return fmt.Errorf("clear %s: %w", table, err)
-				}
+			if err := clearEntities(tx); err != nil {
+				return err
 			}
 		}
 
@@ -111,34 +86,18 @@ func (r *SyncRepository) ApplyWithResult(
 		// contribute writes unless it is issuing a newer clear itself.
 		stale = payload.KnownClearedAt < meta.ClearedAt && payload.ClearedAt <= meta.ClearedAt
 		if !stale {
-			if seq, err = upsertTable(tx, models.TableMoods, payload.Moods, clearedAt, seq); err != nil {
-				return err
-			}
-			if seq, err = upsertTable(tx, models.TableScaleMetrics, payload.ScaleMetrics, clearedAt, seq); err != nil {
-				return err
-			}
-			if seq, err = upsertTable(tx, models.TableCheckIns, payload.CheckIns, clearedAt, seq); err != nil {
-				return err
-			}
-			if seq, err = upsertTable(tx, models.TableTags, payload.Tags, clearedAt, seq); err != nil {
-				return err
-			}
-			if seq, err = upsertTable(tx, models.TableTagGroups, payload.TagGroups, clearedAt, seq); err != nil {
-				return err
-			}
-			if seq, err = upsertTable(tx, models.TableAppSettings, payload.AppSettings, clearedAt, seq); err != nil {
+			if seq, err = upsertPayload(tx, payload, clearedAt, seq); err != nil {
 				return err
 			}
 		}
 
 		if clearedAt != meta.ClearedAt || seq != meta.Seq {
-			err := tx.Table("sync_meta").
+			if err := tx.Table("sync_meta").
 				Where("id = ?", 1).
 				Updates(map[string]any{
 					"cleared_at": clearedAt,
 					"seq":        seq,
-				}).Error
-			if err != nil {
+				}).Error; err != nil {
 				return fmt.Errorf("update sync_meta: %w", err)
 			}
 		}
@@ -159,7 +118,7 @@ func (r *SyncRepository) ListSince(ctx context.Context, since int64) (models.Syn
 	var payload models.SyncPayload
 
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		meta, err := readMeta(tx)
+		meta, err := readSyncMeta(tx)
 		if err != nil {
 			return err
 		}
@@ -167,25 +126,7 @@ func (r *SyncRepository) ListSince(ctx context.Context, since int64) (models.Syn
 		payload.Cursor = meta.Seq
 		payload.Epoch = meta.Epoch
 
-		if payload.Moods, err = listTable[models.MoodEntry](tx, models.TableMoods, since, meta.ClearedAt); err != nil {
-			return err
-		}
-		if payload.ScaleMetrics, err = listTable[models.ScaleMetric](tx, models.TableScaleMetrics, since, meta.ClearedAt); err != nil {
-			return err
-		}
-		if payload.CheckIns, err = listTable[models.CheckIn](tx, models.TableCheckIns, since, meta.ClearedAt); err != nil {
-			return err
-		}
-		if payload.Tags, err = listTable[models.Tag](tx, models.TableTags, since, meta.ClearedAt); err != nil {
-			return err
-		}
-		if payload.TagGroups, err = listTable[models.TagGroup](tx, models.TableTagGroups, since, meta.ClearedAt); err != nil {
-			return err
-		}
-		if payload.AppSettings, err = listTable[models.AppSettings](tx, models.TableAppSettings, since, meta.ClearedAt); err != nil {
-			return err
-		}
-		return nil
+		return listPayload(tx, &payload, since, meta.ClearedAt)
 	})
 	if err != nil {
 		return models.SyncPayload{}, err
@@ -194,7 +135,7 @@ func (r *SyncRepository) ListSince(ctx context.Context, since int64) (models.Syn
 	return payload, nil
 }
 
-func readMeta(tx *gorm.DB) (syncMetaRow, error) {
+func readSyncMeta(tx *gorm.DB) (syncMetaRow, error) {
 	var row syncMetaRow
 	if err := tx.Table("sync_meta").
 		Select("cleared_at, seq, epoch").
@@ -203,6 +144,41 @@ func readMeta(tx *gorm.DB) (syncMetaRow, error) {
 		return syncMetaRow{}, fmt.Errorf("read sync meta: %w", err)
 	}
 	return row, nil
+}
+
+func validatePayload(payload models.SyncPayload) error {
+	if payload.ClearedAt < 0 {
+		return &ValidationError{Message: "clearedAt must not be negative"}
+	}
+	if payload.KnownClearedAt < 0 {
+		return &ValidationError{Message: "knownClearedAt must not be negative"}
+	}
+
+	if err := validateRecords(models.TableMoods, payload.Moods); err != nil {
+		return err
+	}
+	if err := validateRecords(models.TableScaleMetrics, payload.ScaleMetrics); err != nil {
+		return err
+	}
+	if err := validateRecords(models.TableCheckIns, payload.CheckIns); err != nil {
+		return err
+	}
+	if err := validateRecords(models.TableTags, payload.Tags); err != nil {
+		return err
+	}
+	if err := validateRecords(models.TableTagGroups, payload.TagGroups); err != nil {
+		return err
+	}
+	return validateRecords(models.TableAppSettings, payload.AppSettings)
+}
+
+func clearEntities(tx *gorm.DB) error {
+	for _, table := range models.SyncTables {
+		if err := tx.Exec(fmt.Sprintf(`DELETE FROM %q`, table)).Error; err != nil {
+			return fmt.Errorf("clear %s: %w", table, err)
+		}
+	}
+	return nil
 }
 
 func normalizePayload(payload *models.SyncPayload) {
@@ -260,6 +236,52 @@ func validateRecords[T syncable](table string, records []T) error {
 	return nil
 }
 
+func upsertPayload(tx *gorm.DB, payload models.SyncPayload, clearedAt, seq int64) (int64, error) {
+	var err error
+	if seq, err = upsertTable(tx, models.TableMoods, payload.Moods, clearedAt, seq); err != nil {
+		return seq, err
+	}
+	if seq, err = upsertTable(tx, models.TableScaleMetrics, payload.ScaleMetrics, clearedAt, seq); err != nil {
+		return seq, err
+	}
+	if seq, err = upsertTable(tx, models.TableCheckIns, payload.CheckIns, clearedAt, seq); err != nil {
+		return seq, err
+	}
+	if seq, err = upsertTable(tx, models.TableTags, payload.Tags, clearedAt, seq); err != nil {
+		return seq, err
+	}
+	if seq, err = upsertTable(tx, models.TableTagGroups, payload.TagGroups, clearedAt, seq); err != nil {
+		return seq, err
+	}
+	if seq, err = upsertTable(tx, models.TableAppSettings, payload.AppSettings, clearedAt, seq); err != nil {
+		return seq, err
+	}
+	return seq, nil
+}
+
+func listPayload(tx *gorm.DB, payload *models.SyncPayload, since, clearedAt int64) error {
+	var err error
+	if payload.Moods, err = listTable[models.MoodEntry](tx, models.TableMoods, since, clearedAt); err != nil {
+		return err
+	}
+	if payload.ScaleMetrics, err = listTable[models.ScaleMetric](tx, models.TableScaleMetrics, since, clearedAt); err != nil {
+		return err
+	}
+	if payload.CheckIns, err = listTable[models.CheckIn](tx, models.TableCheckIns, since, clearedAt); err != nil {
+		return err
+	}
+	if payload.Tags, err = listTable[models.Tag](tx, models.TableTags, since, clearedAt); err != nil {
+		return err
+	}
+	if payload.TagGroups, err = listTable[models.TagGroup](tx, models.TableTagGroups, since, clearedAt); err != nil {
+		return err
+	}
+	if payload.AppSettings, err = listTable[models.AppSettings](tx, models.TableAppSettings, since, clearedAt); err != nil {
+		return err
+	}
+	return nil
+}
+
 // upsertTable applies valid records with last-write-wins semantics and returns
 // the next server revision. Deletes win ties against active writes: an incoming
 // active record at the same timestamp as a stored tombstone is rejected, while
@@ -268,7 +290,15 @@ func validateRecords[T syncable](table string, records []T) error {
 // Replays are idempotent: writing the exact same active record (same timestamp
 // and data) or the same tombstone again is a no-op and does not consume a
 // revision, so retried pushes and startup reconciliation do not churn cursors.
-func upsertTable[T syncable](tx *gorm.DB, table string, records []T, clearedAt, seq int64) (int64, error) {
+func upsertTable[T syncable](
+	tx *gorm.DB,
+	table string,
+	records []T,
+	clearedAt, seq int64,
+) (int64, error) {
+	activeQuery := upsertQuery(table, false)
+	tombstoneQuery := upsertQuery(table, true)
+
 	for _, record := range records {
 		// Records at or before the global clear marker are already covered by
 		// the marker on every client and cannot affect visible state.
@@ -281,7 +311,10 @@ func upsertTable[T syncable](tx *gorm.DB, table string, records []T, clearedAt, 
 		}
 
 		nextRev := seq + 1
-		query := upsertQuery(table, record.GetIsDeleted())
+		query := activeQuery
+		if record.GetIsDeleted() {
+			query = tombstoneQuery
+		}
 		result := tx.Exec(
 			query,
 			record.GetID(),
@@ -341,16 +374,14 @@ func upsertQuery(table string, tombstone bool) string {
 }
 
 type rawRow struct {
-	ID        string `gorm:"column:id"`
-	UpdatedAt int64  `gorm:"column:updated_at"`
-	IsDeleted bool   `gorm:"column:is_deleted"`
-	Data      string `gorm:"column:data"`
+	ID   string `gorm:"column:id"`
+	Data string `gorm:"column:data"`
 }
 
 func listTable[T any](tx *gorm.DB, table string, since, clearedAt int64) ([]T, error) {
 	var rows []rawRow
 	if err := tx.Table(table).
-		Select("id, updated_at, is_deleted, data").
+		Select("id, data").
 		Where("rev > ? AND updated_at > ?", since, clearedAt).
 		Order("rev ASC").
 		Scan(&rows).Error; err != nil {

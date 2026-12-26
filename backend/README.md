@@ -94,7 +94,8 @@ curl http://localhost:8080/api/health
 `GET /api/health` is open and unauthenticated. the login verification endpoint
 requires `Authorization: Bearer <AUTH_TOKEN>`, while both sync endpoints require
 `Authorization: Bearer <API_KEY>` (constant-time compare; missing or wrong tokens
-return `401` with `WWW-Authenticate: Bearer`):
+return `401` with `WWW-Authenticate: Bearer`). every API response is sent with
+`Cache-Control: no-store` and `X-Content-Type-Options: nosniff`:
 
 - `GET /api/auth/verify` returns `200 {"status":"ok"}` for the valid
   `AUTH_TOKEN`. the frontend login screen calls it before caching the login token
@@ -103,8 +104,10 @@ return `401` with `WWW-Authenticate: Bearer`):
 - `POST /api/sync` accepts a grouped JSON payload with arrays `moods`,
   `scaleMetrics`, `checkIns`, `tags`, `tagGroups`, `appSettings` and optional
   `clearedAt` (global clear-all timestamp) and `knownClearedAt` (highest clear marker
-  the pushing client has applied). the body is capped at 10 MiB and must be one strict
-  JSON document. every record must include `id` (non-empty) and `updatedAt` (positive
+  the pushing client has applied). the body is capped at 10 MiB and must be one JSON
+  object with no trailing documents (`null`, arrays, malformed JSON and extra documents
+  return `400`; bodies over 10 MiB return `413 {"error":"request body too large"}`).
+  every record must include `id` (non-empty) and `updatedAt` (positive
   Unix milliseconds); ids must be unique within each table, and optional
   `isDeleted: true` marks a soft-deleted tombstone.
   validation errors return `400 {"error":"..."}`. the request is applied atomically in
@@ -204,6 +207,8 @@ stack with Nginx, the frontend-only compose file and VPS deployment, see
 go test ./...
 go vet ./...
 make build
+# or all formatting/vet/test checks at once:
+make check
 ```
 
 `SIGINT`/`SIGTERM` triggers a graceful HTTP shutdown with a 10-second timeout
