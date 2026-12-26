@@ -61,7 +61,9 @@ export interface SyncStateRecord {
 }
 
 const DB_NAME = 'my_mood';
-const DB_VERSION = 8;
+// v9 re-runs the idempotent upgrade to repair databases that reached v8
+// without the syncState store (e.g. an interrupted/partial v8 upgrade).
+const DB_VERSION = 9;
 
 const SYNC_STORE_NAMES = [
   'moods',
@@ -116,6 +118,8 @@ export function getDB(): Promise<IDBPDatabase<MoodTrackerDBSchema>> {
         // v8: mark all existing records dirty so the first incremental sync
         // uploads local data that predates the dirty-flag protocol, and add the
         // device-local syncState store for atomic clear markers.
+        // v9: re-run only the idempotent store/index repair above (no backfill)
+        // so any database that reached v8 without syncState gets it created.
         if (oldVersion > 0 && oldVersion < 8) {
           backfillRecords(unwrap(transaction) as IDBTransaction, oldVersion < 6);
         }

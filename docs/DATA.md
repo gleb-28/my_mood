@@ -183,7 +183,7 @@ these are UI-only and never persisted to IndexedDB.
 
 ## indexeddb schema
 
-defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). version **8**.
+defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). version **9**.
 
 | store          | key path | indexes                         | value                                        |
 | -------------- | -------- | ------------------------------- | -------------------------------------------- |
@@ -438,7 +438,7 @@ stripped before sending/exporting and never stored by the backend.
 
 ## indexeddb schema version & history
 
-the database is **`my_mood`**, schema version **8** (`core/data/idb.ts`). `getDB()`
+the database is **`my_mood`**, schema version **9** (`core/data/idb.ts`). `getDB()`
 opens the connection and, on upgrade, idempotently creates any missing stores/indexes
 for the current schema. legacy migrations (copying from the old `mood-tracker-db`
 database or from `mood_tracker*` localStorage keys, and normalizing embedded
@@ -461,6 +461,8 @@ metric/check-in objects) have been removed.
 - **v8** — adds the `syncState` store for device-local clear markers and marks every
   pre-existing record `dirty` so the first incremental sync uploads local data that
   predates the dirty-flag protocol.
+- **v9** — re-runs the idempotent store/index creation without data backfill so a
+  database that reached v8 without `syncState` gets the missing store and sync works.
 
 ## backend sync storage (sqlite)
 

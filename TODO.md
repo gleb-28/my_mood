@@ -15,6 +15,7 @@
 
 - readme update(polishing + pictures + desc on github)
 - release prep
+- [] drop old migration schemas
 
 ### P1 — critical
 
@@ -33,7 +34,7 @@
 
 ## Done
 
-- [x] dependency refresh: frontend on Angular 22 (`@angular/*` 22.3.x, CDK 22.3.5) with TypeScript 6.0 (Angular 22 peer range), Fontsource 6 (Material Icons asset path updated), latest Prettier/RxJS/tslib and Angular 22 migrations applied; backend Go modules updated (Gin 1.13, pure-Go SQLite 1.64, validator, QUIC and x/* packages), `go mod tidy`, backend checks and both Angular builds pass
+- [x] dependency refresh: frontend on Angular 22 (`@angular/*` 22.3.x, CDK 22.3.5) with TypeScript 6.0 (Angular 22 peer range), Fontsource 6 (Material Icons asset path updated), latest Prettier/RxJS/tslib and Angular 22 migrations applied; backend Go modules updated (Gin 1.13, pure-Go SQLite 1.64, validator, QUIC and x/\* packages), `go mod tidy`, backend checks and both Angular builds pass
 - [x] docker & deployment polish: Nginx `/api/` 10 MiB body cap matching backend, no-cache for unhashed PWA/service-worker runtime files, gzip + basic security headers, pinned `nginx:1.30.9-alpine` multi-arch digest, Node 24 in frontend image/CI/docs, Compose `json-file` log rotation (10m × 3), deploy script syncs `.env.example`, skips `.env` checks for frontend-only, builds before recreating containers with `--pull` and cache preserved, backend `.dockerignore` ignores local `api`/`*.db*`, docs updated
 - [x] backend polishing refactor: split migration schema/versioning helpers, hardened JSON handling (reject `null`/array/trailing documents, return `413` for >10 MiB bodies), constant-time SHA-256 token checks, trusted-proxy disabled + `no-store`/`nosniff` API headers, cleaner sync repository helpers/query reuse, handler tests, `make check`, docs updated
 - [x] frontend auth gate: separate `.env` `AUTH_TOKEN` login (distinct from sync `API_KEY`) verified via `GET /api/auth/verify`, route guards, lazy authenticated shell and feature/history routes so no feature chunks load before login, device-local cached token for offline unlock after first sign-in, sign out in Settings, frontend-only build with no auth gate and a sync placeholder, service-worker `app-chunks` with lazy update mode, docs updated
@@ -83,7 +84,7 @@
 - [x] make note strict peoperty
 - [x] reuse scss classes (g- prefixed global classes + shared ui components: accordion, toggle, notification/snackbar)
 - [x] in-app notifications
-- [x] short import paths (@core/_, @features/_, @shared/*)
+- [x] short import paths (@core/_, @features/_, @shared/\*)
 - [x] reuse modal component (dumb CDK-backed <app-modal>)
 - [x] Daylio CSV import done — adds missing days only
 - [x] lazy loading log entries — history log list shows 10 entries, next page loads when the spinner footer scrolls into view (reusable `appLoadOnViewport` directive + `app-spinner` component + global `.g-spinner`)
