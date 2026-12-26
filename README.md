@@ -21,7 +21,7 @@ my_mood is a private space to reflect on your day. log one mood a day, with opti
 - 📱 **installable PWA:** offline-ready service worker, non-blocking update banner, initial full-page loader, route progress bar and smooth mobile-first page transitions.
 - 💾 **portable data:** full JSON backup export/import, human-readable CSV export and Daylio CSV import (merges missing days only).
 - 🔐 **private access:** lock the app behind a login on the full-stack deployment; the session stays on that device and keeps working offline after the first sign-in.
-- 🔄 **optional self-hosted sync:** mirror all records to your own SQLite backend with last-write-wins merge, soft-delete tombstones, and automatic background sync; off unless enabled and configured in Settings.
+- 🔄 **optional self-hosted sync:** mirror all records to your own SQLite backend with last-write-wins merge, soft-delete tombstones, and automatic sync while the app is open; off unless enabled and configured in Settings.
 - 🔒 **100% private:** zero tracking; everything is stored locally in your browser (IndexedDB) unless you enable sync to your own server.
 
 ## quick installation
@@ -94,33 +94,11 @@ available across devices.
 7. repeat steps 4–6 on each device with the same backend URL, `AUTH_TOKEN` to
    sign in, and `API_KEY` for sync.
 
-the login token (`my_mood_auth_token`), server URL / sync settings including the
-sync `API_KEY` (`my_mood_sync_config`), sync progress (server revision cursor +
-server database epoch) and last-synced time (`my_mood_sync_state`) are stored only
-in that device's `localStorage`, never in synced settings or backup files. clear
-markers live in the device-local IndexedDB `syncState` store so they commit
-atomically with local data. after the first online unlock the cached login token
-lets the app open offline. sync runs automatically on app startup after hydration
-while signed in, when sync is enabled or its server URL changes, and on manual
-**Sync now** as full reconciliations; sign-in, browser `online`, and the 1-second
-debounce after a local data change run incremental cycles (pull `rev > cursor`, push
-only changed `dirty` records), so editing one entry does not transfer the whole
-dataset. the server assigns revisions, so clock skew or older timestamps cannot make
-incremental pulls miss changes, and the server epoch triggers a full re-sync after a
-database reset. it is not a periodic background job, so changes made while the app is
-closed sync on the next startup or manual cycle. turning sync off or signing out
-aborts any in-flight request and leaves local data, server data, sync config, and
-sync progress untouched; signing back in resumes sync when enabled. ordinary deletes
-are kept as tombstones and conflicts resolve by newest `updatedAt` (deletes win ties);
-**Clear all data** physically deletes all local and server rows and propagates a
-global `clearedAt` marker so every synced device clears too, even when record ids
-differ, and stale pushes from devices that missed the clear are rejected and retried.
-**Restore backup** is also a global replacement: it clears local rows and advances
-the clear marker, then uploads the restored dataset so it replaces server data and
-survives earlier clears. restore preserves the Daylio `imported` flag, so entries
-imported from Daylio still show `imported` after export/restore. both restore and
-clear-all attempt an immediate sync when sync is enabled (see `docs/DATA.md` for the
-exact merge, clear-marker, and sync-progress rules).
+that completes setup. sync is not a periodic background job: changes made while
+the app is closed sync on the next startup or manual cycle. see
+[`docs/DATA.md`](docs/DATA.md#frontend-sync-client) for the sync protocol, storage,
+merge/conflict, clear-marker, and retry details, and
+[`frontend/README.md`](frontend/README.md#sync) for developer notes.
 
 ## feedback
 
@@ -137,7 +115,7 @@ part of the repository:
 - [backend/README.md](backend/README.md) — Go/Gin/GORM API setup, `.env` configuration, checks, graceful shutdown and Docker image.
 - [deploy/README.md](deploy/README.md) — Docker Compose full-stack run and VPS deployment via `deploy/deploy.sh`.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the app is structured, pages, data flow, styling.
-- [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, schema history, CSV/backup formats.
+- [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, sync protocol, schema history, CSV/backup formats.
 
 ## structure
 

@@ -567,3 +567,122 @@ func TestApplyRejectsInvalidPayloadAtomically(t *testing.T) {
 		t.Fatalf("Apply() with negative knownClearedAt error = %v, want *ValidationError", err)
 	}
 }
+
+func TestApplyIdenticalReplaysDoNotAdvanceRevisions(t *testing.T) {
+	repo := newTestRepository(t)
+	ctx := context.Background()
+
+	payload := models.SyncPayload{
+		Moods: []models.MoodEntry{
+			{
+				SyncMeta:  models.SyncMeta{ID: "mood-1", UpdatedAt: 200},
+				Timestamp: 1000,
+				Score:     4,
+				Note:      "same",
+			},
+		},
+	}
+	if err := repo.Apply(ctx, payload); err != nil {
+		t.Fatalf("Apply(initial) error = %v", err)
+	}
+	initial, err := repo.ListSince(ctx, 0)
+	if err != nil {
+		t.Fatalf("ListSince() error = %v", err)
+	}
+	if initial.Cursor == 0 {
+		t.Fatal("initial push did not assign a revision")
+	}
+
+	// Retrying the exact same active payload is a no-op: no new revision, no
+	// change returned to other clients.
+	if err := repo.Apply(ctx, payload); err != nil {
+		t.Fatalf("Apply(replay) error = %v", err)
+	}
+	afterReplay, err := repo.ListSince(ctx, initial.Cursor)
+	if err != nil {
+		t.Fatalf("ListSince(replay) error = %v", err)
+	}
+	if afterReplay.Cursor != initial.Cursor {
+		t.Errorf("Cursor after identical replay = %d, want %d", afterReplay.Cursor, initial.Cursor)
+	}
+	if len(afterReplay.Moods) != 0 {
+		t.Errorf("identical replay re-emitted records: %+v", afterReplay.Moods)
+	}
+
+	// Equal active timestamp with changed data is still LWW-accepted and bumps
+	// the revision so other clients see the update.
+	changed := models.SyncPayload{
+		Moods: []models.MoodEntry{
+			{
+				SyncMeta:  models.SyncMeta{ID: "mood-1", UpdatedAt: 200},
+				Timestamp: 1000,
+				Score:     4,
+				Note:      "changed",
+			},
+		},
+	}
+	if err := repo.Apply(ctx, changed); err != nil {
+		t.Fatalf("Apply(changed) error = %v", err)
+	}
+	afterChange, err := repo.ListSince(ctx, initial.Cursor)
+	if err != nil {
+		t.Fatalf("ListSince(changed) error = %v", err)
+	}
+	if afterChange.Cursor != initial.Cursor+1 {
+		t.Errorf("Cursor after equal-timestamp change = %d, want %d", afterChange.Cursor, initial.Cursor+1)
+	}
+	if len(afterChange.Moods) != 1 || afterChange.Moods[0].Note != "changed" {
+		t.Errorf("equal-timestamp change = %+v, want changed note", afterChange.Moods)
+	}
+
+	// Replaying the same tombstone is also a no-op.
+	tombstone := models.SyncPayload{
+		Moods: []models.MoodEntry{
+			{
+				SyncMeta:  models.SyncMeta{ID: "mood-1", UpdatedAt: 300, IsDeleted: true},
+				Timestamp: 1000,
+				Score:     4,
+			},
+		},
+	}
+	if err := repo.Apply(ctx, tombstone); err != nil {
+		t.Fatalf("Apply(tombstone) error = %v", err)
+	}
+	afterDelete, err := repo.ListSince(ctx, 0)
+	if err != nil {
+		t.Fatalf("ListSince(tombstone) error = %v", err)
+	}
+	if err := repo.Apply(ctx, tombstone); err != nil {
+		t.Fatalf("Apply(tombstone replay) error = %v", err)
+	}
+	afterDeleteReplay, err := repo.ListSince(ctx, 0)
+	if err != nil {
+		t.Fatalf("ListSince(tombstone replay) error = %v", err)
+	}
+	if afterDeleteReplay.Cursor != afterDelete.Cursor {
+		t.Errorf("Cursor after tombstone replay = %d, want %d", afterDeleteReplay.Cursor, afterDelete.Cursor)
+	}
+}
+
+func TestApplyRejectsDuplicateIDsWithinTable(t *testing.T) {
+	repo := newTestRepository(t)
+	ctx := context.Background()
+
+	err := repo.Apply(ctx, models.SyncPayload{
+		Moods: []models.MoodEntry{
+			{SyncMeta: models.SyncMeta{ID: "dup", UpdatedAt: 10}, Note: "first"},
+			{SyncMeta: models.SyncMeta{ID: "dup", UpdatedAt: 20}, Note: "second"},
+		},
+	})
+	var validationErr *ValidationError
+	if !errors.As(err, &validationErr) {
+		t.Fatalf("Apply(duplicate ids) error = %v, want *ValidationError", err)
+	}
+	result, listErr := repo.ListSince(ctx, 0)
+	if listErr != nil {
+		t.Fatalf("ListSince() error = %v", listErr)
+	}
+	if len(result.Moods) != 0 || result.Cursor != 0 {
+		t.Errorf("duplicate batch should not write anything: moods=%+v cursor=%d", result.Moods, result.Cursor)
+	}
+}

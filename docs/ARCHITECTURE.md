@@ -435,8 +435,10 @@ backend/
   than the stored clear marker (and isn't issuing a newer clear) is rejected as stale
   with `{"status":"ok","stale":true}` and writes nothing; otherwise valid records newer
   than the clear marker are upserted with server-assigned `rev` revisions and LWW
-  (delete wins equal-timestamp ties, equal active writes overwrite). invalid payloads
-  return `400`, successful pushes return `{"status":"ok"}`.
+  (delete wins equal-timestamp ties, equal active writes with different data
+  overwrite, identical replays are no-ops that keep the existing `rev`). invalid
+  payloads, including empty/duplicate ids per table, return `400`; successful
+  pushes return `{"status":"ok"}`.
 - **pull (`GET /api/sync?since=<revision>`)** — returns every record with
   `rev > since` and `updated_at > cleared_at` (default `0`; invalid/negative values
   return `400`), grouped in the same payload shape plus current `cursor` (`seq`),
@@ -481,8 +483,14 @@ cycle runs when sync is enabled and the user is signed in:
 - on the Settings **Sync now** button (`syncNow()`) — full.
 
 writes while sync is disabled stay local and are pushed on the next enable/startup
-cycle. calls during an active cycle set `syncAgain`, so the loop runs another pass
-instead of dropping the change. there is no periodic/focus/background trigger when
+cycle. cycles are single-flight and coalesced: a trigger arriving during an active
+cycle sets a pending request (and optional full flag) that the running drain loop
+picks up as another pass, and a request arriving as the loop finishes starts a fresh
+drain, so triggers are never dropped or run concurrently. transient failures
+(network errors, HTTP 408/425/429, 5xx) retry automatically with capped exponential
+backoff and jitter (2 s base, 60 s cap), reset by success, manual sync, config changes,
+or `online`; permanent failures (400, 401/403, invalid response) wait for the next
+trigger. there is no periodic/focus/background trigger when
 the app is closed. the device-local config (`enabled`, `apiKey`, `apiBaseUrl`
 persisted under `my_mood_sync_config`), revision cursor + server epoch + last-synced
 time (`my_mood_sync_state`), and login token (`my_mood_auth_token`) live in

@@ -34,6 +34,9 @@ const SYNC_STATE_KEY = 'my_mood_sync_state';
 const LEGACY_PENDING_CLEAR_KEY = 'my_mood_pending_clear_at';
 const SYNC_STATE_VERSION = 3;
 const LOCAL_CHANGE_SYNC_DELAY_MS = 1000;
+const RETRY_BASE_DELAY_MS = 2000;
+const RETRY_MAX_DELAY_MS = 60000;
+const RETRY_JITTER_RATIO = 0.2;
 
 interface SyncCursorState {
   version: number;
@@ -42,6 +45,30 @@ interface SyncCursorState {
   lastSyncedAt: number | null;
   /** Stable epoch of the server database the cursor belongs to. */
   epoch: string;
+}
+
+interface PullResult {
+  payload: SyncPayload;
+  full: boolean;
+}
+
+/** Error raised by the sync transport; `transient` controls automatic retry. */
+class SyncRequestError extends Error {
+  constructor(
+    message: string,
+    readonly transient: boolean,
+  ) {
+    super(message);
+    this.name = 'SyncRequestError';
+  }
+}
+
+/** Internal control-flow signal thrown when an in-flight cycle was invalidated. */
+class SyncCancelledError extends Error {
+  constructor() {
+    super('sync cancelled');
+    this.name = 'SyncCancelledError';
+  }
 }
 
 function defaultCursorState(): SyncCursorState {
@@ -75,6 +102,10 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
+function isRetryableStatus(status: number): boolean {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
 function hasAnyRecords(payload: SyncPayload): boolean {
   return (
     payload.moods.length > 0 ||
@@ -103,6 +134,12 @@ function hasAnyRecords(payload: SyncPayload): boolean {
  * devices, including records this device has never seen. The marker is stored
  * in IndexedDB together with local records, and the backend physically deletes
  * cleared rows and rejects pushes from clients that have not seen the marker.
+ *
+ * Cycles are single-flight and coalesced: requests arriving during a run are
+ * folded into another pass instead of overlapping IDB/network work. Transient
+ * failures (network errors, timeouts, rate limits, 5xx) retry automatically
+ * with capped exponential backoff and jitter; permanent failures (bad key,
+ * malformed payload) wait for the next trigger or a config change.
  *
  * All operations are no-ops while sync is disabled.
  */
@@ -136,12 +173,14 @@ export class SyncService {
   readonly isSyncing = computed(() => this._status() === 'syncing');
 
   private activeSync: Promise<boolean> | null = null;
-  private syncAgain = false;
+  private syncRequested = false;
   private pendingFullSync = false;
   private activeController: AbortController | null = null;
   private generation = 0;
   private destroyed = false;
   private syncTimer: ReturnType<typeof setTimeout> | undefined;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  private retryAttempt = 0;
   private lastSeenChange = 0;
   private lastAuthState = this.auth.isAuthenticated();
   private serverEpoch = '';
@@ -201,13 +240,15 @@ export class SyncService {
 
     const window = this.document.defaultView;
     const handleOnline = () => {
+      if (!this.canSync()) return;
+      this.retryAttempt = 0;
+      this.clearRetryTimer();
       void this.startSync(false);
     };
     window?.addEventListener('online', handleOnline);
 
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
-      this.syncAgain = false;
       this.invalidateActiveSync();
       this.clearSyncTimer();
       window?.removeEventListener('online', handleOnline);
@@ -257,12 +298,9 @@ export class SyncService {
 
   /** Runs a full pull-merge-push reconciliation (manual repair / config change). */
   syncNow(): Promise<boolean> {
+    this.retryAttempt = 0;
+    this.clearRetryTimer();
     return this.startSync(true);
-  }
-
-  /** Runs the lightweight incremental cycle used after app startup hydration. */
-  syncAfterStartup(): Promise<boolean> {
-    return this.startSync(false);
   }
 
   private startSync(full: boolean): Promise<boolean> {
@@ -277,19 +315,31 @@ export class SyncService {
       return Promise.resolve(false);
     }
 
+    this.clearSyncTimer();
+    this.clearRetryTimer();
     if (full) this.pendingFullSync = true;
+    this.syncRequested = true;
 
-    if (this.activeSync) {
-      this.syncAgain = true;
-      return this.activeSync;
+    if (!this.activeSync) this.activeSync = this.drainSync();
+    return this.activeSync;
+  }
+
+  /** Processes requests until no trigger arrived during the previous pass. */
+  private async drainSync(): Promise<boolean> {
+    // Yield once so `activeSync` is assigned before this promise can settle.
+    await Promise.resolve();
+    let result = false;
+    try {
+      while (this.syncRequested && this.canSync()) {
+        this.syncRequested = false;
+        const full = this.pendingFullSync;
+        this.pendingFullSync = false;
+        result = await this.runSyncOnce(full);
+      }
+    } finally {
+      this.activeSync = null;
     }
-
-    let tracked!: Promise<boolean>;
-    tracked = this.runSyncLoop().finally(() => {
-      if (this.activeSync === tracked) this.activeSync = null;
-    });
-    this.activeSync = tracked;
-    return tracked;
+    return result;
   }
 
   /** Schedules a debounced incremental sync after local data changes. */
@@ -313,49 +363,30 @@ export class SyncService {
     );
   }
 
-  private async runSyncLoop(): Promise<boolean> {
-    let result = false;
-    do {
-      this.syncAgain = false;
-      const full = this.pendingFullSync;
-      this.pendingFullSync = false;
-      result = await this.runSyncOnce(full);
-    } while (this.syncAgain && this.canSync());
-    return result;
-  }
-
   private async runSyncOnce(full: boolean): Promise<boolean> {
     const config = this._config();
     const generation = this.generation;
     const controller = new AbortController();
     this.activeController = controller;
+    this.clearRetryTimer();
     this._status.set('syncing');
     this._error.set(null);
     let effectiveFull = full;
 
-    const isCurrent = () => generation === this.generation && !controller.signal.aborted;
-
     try {
       await this.legacyMigration;
-      if (!isCurrent()) return false;
+      this.assertCurrent(generation, controller.signal);
 
       const endpoint = `${config.apiBaseUrl}/sync`;
-      const requestedSince = effectiveFull ? null : this._cursor();
-      let payload = await this.fetchPayload(endpoint, requestedSince, config, controller.signal);
-      if (!isCurrent()) return false;
-
-      // A lower server revision or a different server epoch means the backend
-      // database was reset/replaced. Re-pull everything and push a full local
-      // snapshot so neither side silently loses data.
-      if (!effectiveFull) {
-        const responseEpoch = payload.epoch ?? '';
-        const epochChanged = responseEpoch !== '' && responseEpoch !== this.serverEpoch;
-        if (payload.cursor! < (requestedSince ?? 0) || epochChanged) {
-          effectiveFull = true;
-          payload = await this.fetchPayload(endpoint, null, config, controller.signal);
-          if (!isCurrent()) return false;
-        }
-      }
+      const pulled = await this.pullRemote(
+        endpoint,
+        config,
+        effectiveFull,
+        generation,
+        controller.signal,
+      );
+      effectiveFull = pulled.full;
+      const payload = pulled.payload;
       const responseEpoch = payload.epoch || this.serverEpoch;
       this.serverEpoch = responseEpoch;
 
@@ -364,81 +395,50 @@ export class SyncService {
       // while legitimate post-clear records in the pull response are merged
       // back afterwards. The threshold pass then removes any stale pulled
       // record at or before the active marker.
-      const serverClearedAt = payload.clearedAt ?? 0;
-      const clear = await this.syncRepository.applyClearMarker(serverClearedAt);
-      if (!isCurrent()) return false;
+      const changed = await this.applyRemote(payload, generation, controller.signal);
 
-      // If this device has a pending clear/restore marker newer than the
-      // server's marker, the server snapshot still contains rows from before
-      // that local replacement. Ignore them and let the push below clear the
-      // server first; otherwise stale pulled rows could merge back after the
-      // local wipe (and clock-ahead rows would survive the threshold).
-      const serverHasPendingClear = serverClearedAt >= clear.clearState.pendingClearAt;
-      const merged = serverHasPendingClear ? await this.syncRepository.mergeRemote(payload) : false;
-      if (!isCurrent()) return false;
-
-      const thresholdCleared = await this.syncRepository.deleteAtOrBelow(clear.clearAt);
-      if (!isCurrent()) return false;
-
-      const changed = clear.changed || merged || thresholdCleared;
       this.persistCursor(payload.cursor ?? 0, responseEpoch);
       if (changed) await this.reloadStates();
-      if (!isCurrent()) return false;
+      this.assertCurrent(generation, controller.signal);
 
-      // Routine cycles push only dirty local records; full reconciliation
-      // pushes the complete snapshot.
-      const local = await this.syncRepository.snapshot(!effectiveFull);
-      if (!isCurrent()) return false;
-
-      const clearState = await this.syncRepository.getClearState();
-      if (!isCurrent()) return false;
-      const clearAtToSend = clearState.pendingClearAt;
-      const knownClearedAt = Math.max(clear.clearAt, clearState.appliedClearAt);
-      const shouldPush = hasAnyRecords(local) || clearAtToSend > 0;
-      if (shouldPush) {
-        const pushPayload: SyncPayload = {
-          ...local,
-          knownClearedAt,
-          ...(clearAtToSend > 0 ? { clearedAt: clearAtToSend } : {}),
-        };
-        const response = await this.request(
-          endpoint,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${config.apiKey}`,
-              Accept: 'application/json',
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(pushPayload),
-          },
-          controller.signal,
-        );
-        if (!isCurrent()) return false;
-
-        if (await this.isStalePushResponse(response)) {
-          if (!isCurrent()) return false;
-          // Keep dirty flags/pending clear intact and immediately re-pull the
-          // newer clear marker before retrying the push.
-          this.syncAgain = true;
-          return false;
-        }
-
-        await this.syncRepository.markPushed(local);
-        if (clearAtToSend > 0) {
-          await this.syncRepository.clearPendingClear(clearAtToSend);
-        }
-        if (!isCurrent()) return false;
+      const pushResult = await this.pushLocal(
+        endpoint,
+        config,
+        effectiveFull,
+        generation,
+        controller.signal,
+      );
+      if (pushResult === 'stale') {
+        // Keep dirty flags/pending clear intact and immediately re-pull the
+        // newer clear marker before retrying the push.
+        this.syncRequested = true;
+        return false;
       }
+      this.assertCurrent(generation, controller.signal);
 
       const syncedAt = Date.now();
+      this.retryAttempt = 0;
+      this.clearRetryTimer();
       this._lastSyncedAt.set(syncedAt);
       this.writeCursorState(this._cursor(), syncedAt, this.serverEpoch);
       this._status.set('idle');
       return true;
     } catch (error) {
-      if (isAbortError(error) || !isCurrent()) return false;
+      if (
+        error instanceof SyncCancelledError ||
+        isAbortError(error) ||
+        generation !== this.generation ||
+        controller.signal.aborted
+      ) {
+        return false;
+      }
       if (effectiveFull) this.pendingFullSync = true;
+      if (error instanceof SyncRequestError && error.transient) {
+        this.scheduleRetry();
+      } else {
+        this.retryAttempt = 0;
+        this.clearRetryTimer();
+      }
       this._error.set(error instanceof Error ? error.message : 'sync failed');
       this._status.set('error');
       return false;
@@ -447,11 +447,145 @@ export class SyncService {
     }
   }
 
+  /** Pulls incremental deltas, or a full snapshot after server reset detection. */
+  private async pullRemote(
+    endpoint: string,
+    config: SyncConfig,
+    full: boolean,
+    generation: number,
+    signal: AbortSignal,
+  ): Promise<PullResult> {
+    const requestedSince = full ? null : this._cursor();
+    let payload = await this.fetchPayload(endpoint, requestedSince, config, signal);
+    this.assertCurrent(generation, signal);
+
+    if (!full) {
+      const responseEpoch = payload.epoch ?? '';
+      const epochChanged = responseEpoch !== '' && responseEpoch !== this.serverEpoch;
+      // A lower server revision or a different server epoch means the backend
+      // database was reset/replaced. Re-pull everything and push a full local
+      // snapshot so neither side silently loses data.
+      if ((payload.cursor ?? 0) < (requestedSince ?? 0) || epochChanged) {
+        full = true;
+        payload = await this.fetchPayload(endpoint, null, config, signal);
+        this.assertCurrent(generation, signal);
+      }
+    }
+    return { payload, full };
+  }
+
+  /** Applies pulled clear metadata and records to IndexedDB in order. */
+  private async applyRemote(
+    payload: SyncPayload,
+    generation: number,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    const serverClearedAt = payload.clearedAt ?? 0;
+    const clear = await this.syncRepository.applyClearMarker(serverClearedAt);
+    this.assertCurrent(generation, signal);
+
+    // If this device has a pending clear/restore marker newer than the
+    // server's marker, the server snapshot still contains rows from before
+    // that local replacement. Ignore them and let the push below clear the
+    // server first; otherwise stale pulled rows could merge back after the
+    // local wipe (and clock-ahead rows would survive the threshold).
+    const serverHasPendingClear = serverClearedAt >= clear.clearState.pendingClearAt;
+    const merged = serverHasPendingClear ? await this.syncRepository.mergeRemote(payload) : false;
+    this.assertCurrent(generation, signal);
+
+    const thresholdCleared = await this.syncRepository.deleteAtOrBelow(clear.clearAt);
+    this.assertCurrent(generation, signal);
+    return clear.changed || merged || thresholdCleared;
+  }
+
+  /**
+   * Pushes dirty records (incremental) or the complete snapshot (full), plus
+   * any pending local clear marker. Returns `stale` when the server rejected
+   * the write because this client missed a newer global clear.
+   */
+  private async pushLocal(
+    endpoint: string,
+    config: SyncConfig,
+    full: boolean,
+    generation: number,
+    signal: AbortSignal,
+  ): Promise<'ok' | 'stale'> {
+    const local = await this.syncRepository.snapshot(!full);
+    this.assertCurrent(generation, signal);
+
+    const clearState = await this.syncRepository.getClearState();
+    this.assertCurrent(generation, signal);
+    const clearAtToSend = clearState.pendingClearAt;
+    // `applyClearMarker` keeps appliedClearAt at or above the server marker
+    // and any local pending clear, so it is the highest marker this device has
+    // applied (including a clear that landed while this cycle was in flight).
+    const knownClearedAt = clearState.appliedClearAt;
+    const shouldPush = hasAnyRecords(local) || clearAtToSend > 0;
+    if (!shouldPush) return 'ok';
+
+    const pushPayload: SyncPayload = {
+      ...local,
+      knownClearedAt,
+      ...(clearAtToSend > 0 ? { clearedAt: clearAtToSend } : {}),
+    };
+    const response = await this.request(
+      endpoint,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(pushPayload),
+      },
+      signal,
+    );
+    this.assertCurrent(generation, signal);
+
+    if (await this.isStalePushResponse(response)) {
+      this.assertCurrent(generation, signal);
+      return 'stale';
+    }
+
+    await this.syncRepository.markPushed(local);
+    this.assertCurrent(generation, signal);
+    if (clearAtToSend > 0) {
+      await this.syncRepository.clearPendingClear(clearAtToSend);
+      this.assertCurrent(generation, signal);
+    }
+    return 'ok';
+  }
+
+  private assertCurrent(generation: number, signal: AbortSignal): void {
+    if (generation !== this.generation || signal.aborted) throw new SyncCancelledError();
+  }
+
+  /**
+   * Schedules the next automatic attempt for a transient failure using capped
+   * exponential backoff with jitter. Permanent failures are not retried.
+   */
+  private scheduleRetry(): void {
+    if (!this.canSync()) return;
+    this.retryAttempt = Math.min(this.retryAttempt + 1, 16);
+    const exponential = Math.min(
+      RETRY_MAX_DELAY_MS,
+      RETRY_BASE_DELAY_MS * 2 ** (this.retryAttempt - 1),
+    );
+    const jitter = Math.floor(exponential * RETRY_JITTER_RATIO * Math.random());
+    this.clearRetryTimer();
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined;
+      void this.startSync(false);
+    }, Math.min(RETRY_MAX_DELAY_MS, exponential + jitter));
+  }
+
   private async isStalePushResponse(response: Response): Promise<boolean> {
     try {
       const body = (await response.json()) as { stale?: unknown } | null;
       return body !== null && typeof body === 'object' && body.stale === true;
-    } catch {
+    } catch (error) {
+      if (isAbortError(error)) throw error;
       return false;
     }
   }
@@ -479,9 +613,13 @@ export class SyncService {
       raw = await response.json();
     } catch (error) {
       if (isAbortError(error)) throw error;
-      throw new Error('invalid sync response');
+      throw new SyncRequestError('invalid sync response', false);
     }
-    return parseSyncPayload(raw);
+    try {
+      return parseSyncPayload(raw);
+    } catch {
+      throw new SyncRequestError('invalid sync response', false);
+    }
   }
 
   private async request(url: string, init: RequestInit, signal: AbortSignal): Promise<Response> {
@@ -490,21 +628,25 @@ export class SyncService {
       response = await fetch(url, { ...init, signal, cache: 'no-store' });
     } catch (error) {
       if (isAbortError(error)) throw error;
-      throw new Error('could not reach sync server');
+      throw new SyncRequestError('could not reach sync server', true);
     }
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        throw new Error('sync unauthorized: check api key');
+        throw new SyncRequestError('sync unauthorized: check api key', false);
       }
       let detail = '';
       try {
         const body = (await response.json()) as { error?: unknown } | null;
         if (body && typeof body['error'] === 'string') detail = body['error'];
-      } catch {
+      } catch (error) {
+        if (isAbortError(error)) throw error;
         // Ignore non-JSON error bodies.
       }
-      throw new Error(detail ? `sync failed: ${detail}` : `sync failed (http ${response.status})`);
+      const message = detail
+        ? `sync failed: ${detail}`
+        : `sync failed (http ${response.status})`;
+      throw new SyncRequestError(message, isRetryableStatus(response.status));
     }
     return response;
   }
@@ -573,13 +715,24 @@ export class SyncService {
 
   private invalidateActiveSync(): void {
     this.generation++;
+    this.syncRequested = false;
+    this.pendingFullSync = false;
     this.activeController?.abort();
+    this.retryAttempt = 0;
+    this.clearRetryTimer();
   }
 
   private clearSyncTimer(): void {
     if (this.syncTimer !== undefined) {
       clearTimeout(this.syncTimer);
       this.syncTimer = undefined;
+    }
+  }
+
+  private clearRetryTimer(): void {
+    if (this.retryTimer !== undefined) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = undefined;
     }
   }
 }

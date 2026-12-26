@@ -238,12 +238,19 @@ func normalizePayload(payload *models.SyncPayload) {
 }
 
 func validateRecords[T syncable](table string, records []T) error {
+	seen := make(map[string]struct{}, len(records))
 	for i, record := range records {
 		if strings.TrimSpace(record.GetID()) == "" {
 			return &ValidationError{
 				Message: fmt.Sprintf("%s[%d]: id is required", table, i),
 			}
 		}
+		if _, duplicate := seen[record.GetID()]; duplicate {
+			return &ValidationError{
+				Message: fmt.Sprintf("%s[%d]: duplicate id %q", table, i, record.GetID()),
+			}
+		}
+		seen[record.GetID()] = struct{}{}
 		if record.GetUpdatedAt() <= 0 {
 			return &ValidationError{
 				Message: fmt.Sprintf("%s[%d]: updatedAt must be greater than 0", table, i),
@@ -257,6 +264,10 @@ func validateRecords[T syncable](table string, records []T) error {
 // the next server revision. Deletes win ties against active writes: an incoming
 // active record at the same timestamp as a stored tombstone is rejected, while
 // an incoming tombstone at the same timestamp replaces an active record.
+//
+// Replays are idempotent: writing the exact same active record (same timestamp
+// and data) or the same tombstone again is a no-op and does not consume a
+// revision, so retried pushes and startup reconciliation do not churn cursors.
 func upsertTable[T syncable](tx *gorm.DB, table string, records []T, clearedAt, seq int64) (int64, error) {
 	for _, record := range records {
 		// Records at or before the global clear marker are already covered by
@@ -290,14 +301,34 @@ func upsertTable[T syncable](tx *gorm.DB, table string, records []T, clearedAt, 
 }
 
 func upsertQuery(table string, tombstone bool) string {
-	condition := fmt.Sprintf(
-		"excluded.updated_at > %q.updated_at OR (excluded.updated_at = %q.updated_at AND %q.is_deleted = 0)",
-		table,
-		table,
-		table,
-	)
+	// Keep the LWW predicates in SQL so skipped/no-op writes never consume a
+	// revision. A newer timestamp always changes updated_at and is stored.
+	var condition string
 	if tombstone {
-		condition = fmt.Sprintf("excluded.updated_at >= %q.updated_at", table)
+		// Deletes win ties against active rows, but replaying an existing
+		// tombstone at the same timestamp is a no-op.
+		condition = fmt.Sprintf(
+			`excluded.updated_at > %q.updated_at
+			OR (excluded.updated_at = %q.updated_at AND %q.is_deleted = 0)`,
+			table,
+			table,
+			table,
+		)
+	} else {
+		// Active vs active at an equal timestamp is accepted only when the data
+		// actually differs; an identical replay keeps the server revision.
+		condition = fmt.Sprintf(
+			`excluded.updated_at > %q.updated_at
+			OR (
+				excluded.updated_at = %q.updated_at
+				AND %q.is_deleted = 0
+				AND excluded.data != %q.data
+			)`,
+			table,
+			table,
+			table,
+			table,
+		)
 	}
 	return fmt.Sprintf(`INSERT INTO %q (id, updated_at, is_deleted, data, rev)
 		VALUES (?, ?, ?, ?, ?)

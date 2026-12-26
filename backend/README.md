@@ -105,15 +105,17 @@ return `401` with `WWW-Authenticate: Bearer`):
   `clearedAt` (global clear-all timestamp) and `knownClearedAt` (highest clear marker
   the pushing client has applied). the body is capped at 10 MiB and must be one strict
   JSON document. every record must include `id` (non-empty) and `updatedAt` (positive
-  Unix milliseconds); optional `isDeleted: true` marks a soft-deleted tombstone.
+  Unix milliseconds); ids must be unique within each table, and optional
+  `isDeleted: true` marks a soft-deleted tombstone.
   validation errors return `400 {"error":"..."}`. the request is applied atomically in
   one SQLite transaction: an advancing `clearedAt` physically deletes every row in all
   entity tables; a client whose `knownClearedAt` is older than the stored clear marker
   (and is not issuing a newer clear) gets `200 {"status":"ok","stale":true}` and no
   rows are written; otherwise records newer than the clear marker are upserted with
   server-assigned `rev` revisions using last-write-wins (delete wins equal-timestamp
-  ties, equal active writes overwrite, stale older writes are ignored). `isDeleted:
-  true` stores a tombstone instead of physically removing the row. returns
+  ties, equal active writes with changed data overwrite, stale older writes are
+  ignored, and an identical replay is a no-op that does not consume a new `rev`).
+  `isDeleted: true` stores a tombstone instead of physically removing the row. returns
   `200 {"status":"ok"}`.
 - `GET /api/sync?since=<revision>` returns all records with
   `rev > since` and `updated_at > cleared_at` grouped in the same payload shape plus

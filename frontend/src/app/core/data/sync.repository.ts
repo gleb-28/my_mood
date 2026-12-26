@@ -137,9 +137,28 @@ export function shouldApplyRemote(local: SyncMeta | undefined, remote: SyncMeta)
   return local.dirty !== true;
 }
 
+/** Stable, key-sorted representation with local-only flags removed. */
+function canonicalRecord(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalRecord);
+  if (value === null || typeof value !== 'object') return value;
+  const canonical: Record<string, unknown> = {};
+  for (const key of Object.keys(value).sort()) {
+    if (key === 'dirty') continue;
+    const entry = (value as Record<string, unknown>)[key];
+    if (entry !== undefined) canonical[key] = canonicalRecord(entry);
+  }
+  return canonical;
+}
+
+function isSameRecord(a: object, b: object): boolean {
+  return JSON.stringify(canonicalRecord(a)) === JSON.stringify(canonicalRecord(b));
+}
+
 /**
  * Applies remote records to a store using last-write-wins with delete-wins
- * ties. Remote records are always stored clean (`dirty: false`).
+ * ties. Remote records are always stored clean (`dirty: false`); an identical
+ * record already stored clean is skipped so self-echo pulls do not trigger a
+ * state reload.
  */
 export async function mergeSyncStore<T extends SyncMeta & { id: string }>(
   store: SyncMergeStore<T>,
@@ -149,10 +168,10 @@ export async function mergeSyncStore<T extends SyncMeta & { id: string }>(
   for (const remote of incoming) {
     observeSyncTimestamp(remote.updatedAt);
     const local = await store.get(remote.id);
-    if (shouldApplyRemote(local, remote)) {
-      await store.put({ ...remote, dirty: false });
-      changed = true;
-    }
+    if (!shouldApplyRemote(local, remote)) continue;
+    if (local && local.dirty !== true && isSameRecord(local, remote)) continue;
+    await store.put({ ...remote, dirty: false });
+    changed = true;
   }
   return changed;
 }
@@ -440,10 +459,10 @@ export class SyncRepository {
       });
       observeSyncTimestamp(remote.updatedAt);
       const local = await moodStore.get(remote.id);
-      if (shouldApplyRemote(local, remote)) {
-        await moodStore.put(remote);
-        changed = true;
-      }
+      if (!shouldApplyRemote(local, remote)) continue;
+      if (local && local.dirty !== true && isSameRecord(local, remote)) continue;
+      await moodStore.put(remote);
+      changed = true;
     }
     if (await mergeSyncStore(tx.objectStore('scaleMetrics'), payload.scaleMetrics)) {
       changed = true;

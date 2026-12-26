@@ -89,7 +89,10 @@ equal values.
   signing out aborts an active cycle and signing back in resumes sync when enabled.
   the server assigns record revisions and a database epoch; a lower cursor or changed
   epoch triggers a full re-sync, so clock skew or a reset backend database cannot hide
-  changes.
+  changes. cycles are single-flight (coalescing triggers instead of overlapping), and
+  transient failures (network, 408/425/429, 5xx) retry automatically with capped
+  exponential backoff and jitter while permanent failures wait for the next trigger.
+  identical replays are no-ops on the backend, so retries do not churn revisions.
 - **merge & clear:** pull → apply clear marker (physical local clear when the marker
   advances) → last-write-wins merge with delete-wins ties → remove records at/below the
   marker → push changed records (or full raw snapshot on reconciliation), including

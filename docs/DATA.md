@@ -362,7 +362,10 @@ each sync cycle:
    push succeeds. if the server reports `{ "stale": true }` because a newer global
    clear landed after this client's pull, dirty flags and the pending clear are kept
    and the loop immediately re-pulls the marker and retries. the push is skipped
-   when there are no records to send and no pending clear.
+   when there are no records to send and no pending clear. the backend treats an
+   identical replay (same `updatedAt`, `isDeleted` and payload) as a no-op and does
+   not assign it a new revision, so retried pushes and startup snapshots do not
+   churn cursors or re-emit records to other clients.
 
 ### clear all data
 
@@ -417,12 +420,17 @@ interrupted-migration rows cannot fail backend validation.
 there is no periodic timer, tab-focus/visibility trigger, or background sync when the
 app is closed; changes made while closed are reconciled on the next startup or
 manual cycle. writes made while sync is disabled are retained locally and pushed on
-the next enable/startup cycle. `syncNow()` coalesces concurrent calls: if a local
-write schedules a cycle while one is already running (`activeSync`), `syncAgain`
-makes the loop run another pull/merge/push pass immediately after it finishes.
-`syncNow()`/`scheduleSync()` short-circuit when sync is disabled, signed out, or no
-sync API key is present; an enabled cycle without an API key reports a status error
-instead of calling the API.
+the next enable/startup cycle. cycles are single-flight and coalesced: a trigger that
+arrives while one is running sets a pending request/full flag that the active loop
+picks up for another pull/merge/push pass instead of overlapping IDB or network work,
+and requests arriving as the loop finishes start a fresh drain. transient failures
+(network errors, HTTP 408/425/429, and 5xx) retry automatically with capped
+exponential backoff plus jitter (2 s base, 60 s cap), reset by a successful cycle,
+manual **Sync now**, config change, or the browser `online` event; permanent failures
+(`400`, `401`/`403`, or an invalid response shape) are not retried until the next
+explicit trigger or settings change. `syncNow()`/`scheduleSync()` short-circuit when
+sync is disabled, signed out, or no sync API key is present; an enabled cycle without
+an API key reports a status error instead of calling the API.
 
 tombstones for ordinary deletes are retained on both sides (no pruning yet); global
 **Clear all data** physically deletes rows instead. the local-only `dirty` flag is
@@ -534,7 +542,8 @@ interface SyncPayload {
   must differ from `API_KEY`.
 - **`POST /api/sync`** — requires `Authorization: Bearer <API_KEY>`. request body
   is limited to 10 MiB and must be one strict JSON object. every record needs a
-  non-empty `id` and `updatedAt > 0`; validation failures return `400`. the whole
+  non-empty `id` and `updatedAt > 0`, and duplicate ids within one table are rejected
+  as malformed; validation failures return `400`. the whole
   request is applied atomically in one SQLite transaction:
   - if `clearedAt` is newer than the stored marker, the marker advances and every
     row in all six entity tables is physically deleted (rows that existed when the
@@ -549,7 +558,9 @@ interface SyncPayload {
     is active (equal active writes: last writer wins). deletes win timestamp ties:
     an incoming active record cannot overwrite a stored tombstone at the same
     timestamp, while an incoming tombstone at the same timestamp replaces an active
-    row. records at or before the clear marker are ignored.
+    row. records at or before the clear marker are ignored. replaying an identical
+    record (same timestamp, `isDeleted` and data) is a no-op: it does not consume a
+    `rev`, so retries and startup snapshots do not churn the cursor.
   - returns `200 {"status":"ok"}` (or the `stale` response above).
 - **`GET /api/sync?since=<revision>`** — requires `Authorization: Bearer <API_KEY>`.
   returns every record whose server `rev > since` and `updated_at > cleared_at`
