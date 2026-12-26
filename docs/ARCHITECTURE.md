@@ -30,8 +30,8 @@ records are backed up in SQLite and shared across devices.
 | State       | Angular **signals** inside `providedIn: 'root'` state services               |
 | Persistence | **IndexedDB** via [`idb`](https://github.com/jakearchibald/idb)              |
 | Charts      | `chartist` (mood line + per-metric line graphs)                              |
-| UI assets   | Angular CDK Dialog, Material Icons, Lato font (self-hosted)                 |
-| Modals      | `@angular/cdk/dialog` wrapped by the dumb `<app-modal>` component           |
+| UI assets   | Angular CDK Dialog, Material Icons, Lato font (self-hosted)                  |
+| Modals      | `@angular/cdk/dialog` wrapped by the dumb `<app-modal>` component            |
 | PWA         | Angular Service Worker (`@angular/service-worker`)                           |
 | Styling     | SCSS with CSS custom properties (auto light/dark via `prefers-color-scheme`) |
 | Backend     | Go 1.27 + Gin + GORM + pure-Go SQLite (optional, `backend/`)                 |
@@ -71,21 +71,21 @@ docker-compose.frontend.yaml # frontend-only compose file (no backend)
 
 ### routes (`app.routes.ts`)
 
-| path           | component                     | purpose                                                        |
-| -------------- | ----------------------------- | -------------------------------------------------------------- |
-| `login`        | `LoginComponent`              | token login gate (`guestGuard`; verifies `AUTH_TOKEN` via `/api/auth/verify`) |
-| `''`           | `AppShellComponent`           | authenticated shell (`authGuard`); children below                |
-| `''` (child)   | → redirect                    | redirects to `log`                                             |
-| `log`          | `LogComponent`                | log / edit **today's** mood (lazy child of guarded shell)       |
-| `history`      | lazy `HISTORY_ROUTES`         | lazy history route group + shell (`history.component.ts`)       |
-| `history/week` | redirect guard                | redirects to the current week (`/history/week/YYYY-MM-DD`)     |
-| `history/week/:period` | `HistoryPeriodViewComponent` | week subpage (lazy)                                  |
-| `history/month` | redirect guard               | redirects to the current month (`/history/month/YYYY-MM`)      |
-| `history/month/:period` | `HistoryPeriodViewComponent` | month subpage (lazy) — default child                  |
-| `history/year` | redirect guard                | redirects to the current year (`/history/year/YYYY`)           |
-| `history/year/:period` | `YearViewComponent`  | year subpage (lazy): mood heatmap, yearly graphs, monthly bars |
-| `settings`     | `SettingsComponent`           | manage metrics, check-ins, tags, app settings, export/import   |
-| `**`           | → redirect                    | fallback to `log`                                              |
+| path                    | component                    | purpose                                                                       |
+| ----------------------- | ---------------------------- | ----------------------------------------------------------------------------- |
+| `login`                 | `LoginComponent`             | token login gate (`guestGuard`; verifies `AUTH_TOKEN` via `/api/auth/verify`) |
+| `''`                    | `AppShellComponent`          | authenticated shell (`authGuard`); children below                             |
+| `''` (child)            | → redirect                   | redirects to `log`                                                            |
+| `log`                   | `LogComponent`               | log / edit **today's** mood (lazy child of guarded shell)                     |
+| `history`               | lazy `HISTORY_ROUTES`        | lazy history route group + shell (`history.component.ts`)                     |
+| `history/week`          | redirect guard               | redirects to the current week (`/history/week/YYYY-MM-DD`)                    |
+| `history/week/:period`  | `HistoryPeriodViewComponent` | week subpage (lazy)                                                           |
+| `history/month`         | redirect guard               | redirects to the current month (`/history/month/YYYY-MM`)                     |
+| `history/month/:period` | `HistoryPeriodViewComponent` | month subpage (lazy) — default child                                          |
+| `history/year`          | redirect guard               | redirects to the current year (`/history/year/YYYY`)                          |
+| `history/year/:period`  | `YearViewComponent`          | year subpage (lazy): mood heatmap, yearly graphs, monthly bars                |
+| `settings`              | `SettingsComponent`          | manage metrics, check-ins, tags, app settings, export/import                  |
+| `**`                    | → redirect                   | fallback to `log`                                                             |
 
 the shell is gated by `authGuard` (`core/guards/auth.guard.ts`), which redirects
 unauthenticated visits to `/login` with a `returnUrl`; `guestGuard` keeps
@@ -183,11 +183,11 @@ configuration swaps the file during build.
 
 defined in `frontend/tsconfig.json` (`compilerOptions.paths`):
 
-| alias | points to |
-| --- | --- |
-| `@core/*` | `src/app/core/*` |
+| alias         | points to            |
+| ------------- | -------------------- |
+| `@core/*`     | `src/app/core/*`     |
 | `@features/*` | `src/app/features/*` |
-| `@shared/*` | `src/app/shared/*` |
+| `@shared/*`   | `src/app/shared/*`   |
 
 cross-folder imports use these (e.g. `import { MoodState } from '@features/moods/data/mood.state'`). same-folder imports keep `./`. dynamic `import()` in routes uses the alias too (`import('@features/moods/log/log.component')`).
 
@@ -222,12 +222,12 @@ renders its prompt through `ModalComponent`.
 each feature folder that owns persisted data contains a `data/` subfolder with the
 same shape:
 
-| file                      | responsibility                                                                                        |
-| ------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `<feature>.models.ts`     | TypeScript interfaces + constants (colors, presets) for that feature. **No** storage code.            |
-| `<feature>.repository.ts` | Thin idb access — CRUD for the feature's store(s). Injectable.                                        |
-| `<feature>.state.ts`      | Angular signals state, exposes `readonly` signals + `async` mutation methods. Injected by components. |
-| `<feature>-form.ts`       | Optional: reusable form controller (signals + validation + save). E.g. `MoodEntryForm`.               |
+| file                      | responsibility                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `<feature>.models.ts`     | TypeScript interfaces + constants (colors, presets) for that feature. **No** storage code.             |
+| `<feature>.repository.ts` | Thin idb access — CRUD for the feature's store(s). Injectable.                                         |
+| `<feature>.state.ts`      | Angular signals state, exposes `readonly` signals + `async` mutation methods. Injected by components.  |
+| `<feature>-form.ts`       | Optional: reusable form controller (signals + validation + save). E.g. `MoodEntryForm`.                |
 | `<feature>.stats.ts`      | Optional: pure derived-data helpers (e.g. `history.stats.ts`: calendar grid, chart series, tag stats). |
 
 this keeps **storage concerns** (`repository`) separate from **in-memory reactive
@@ -322,8 +322,8 @@ see [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   behaviour is centralized in `HistoryState` / `history.stats.ts` (calendar cells, entry
   filtering, graph series, check-in days) and passed down via a `range` input:
   - **mood calendar** (`MoodCalendarComponent`, `components/mood-calendar`) — weekday header
-    + day cells; each day shows a mood dot colored by score. renders the full month grid for
-    month or a single Monday–Sunday week for week. future days are not clickable.
+    - day cells; each day shows a mood dot colored by score. renders the full month grid for
+      month or a single Monday–Sunday week for week. future days are not clickable.
   - **clicking a past day** opens `DayEntryModalComponent` to view / create / edit / delete
     that day's entry.
   - **mood count** (`MoodCountsComponent`) — bar per score with counts and percentages.
@@ -365,11 +365,13 @@ see [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   config `{ enabled, apiKey, apiBaseUrl }` is saved in `localStorage` on blur/toggle,
   never in synced settings or backups. in the frontend-only build this section is
   replaced by an unavailable placeholder.
+- **open source** — in the About section under the privacy note; links to the
+  GitHub repository for bug reports, feature requests, and feedback.
 - **sign out** — in the About section of the full-stack build; clears the
   device-local auth token, aborts any in-flight sync, and returns to `/login`, keeping
   local data and sync config. hidden in the frontend-only build.
 - **export data** — human-readable **CSV export** of all mood entries: `BackupService.
-  exportCsvToFile()` builds the file via `features/settings/data/export-csv.ts`
+exportCsvToFile()` builds the file via `features/settings/data/export-csv.ts`
   (`buildEntriesCsv`) and downloads `my_mood-entries-YYYY-MM-DD.csv`. one row per entry
   (oldest → newest), columns: `Date`, `Weekday`, `Logged At` (date + time), `Mood` (label),
   `Note`, one column per configured scale metric (`value/max`, e.g. `4/10`), one per
@@ -579,39 +581,39 @@ and available across devices.
 
 ## shared building blocks
 
-| item                          | location                         | notes                                                                                                                                                                                                           |
-| ----------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ModalComponent`              | `shared/ui/modal`                | Dumb modal shell wrapping Angular CDK `Dialog`. Inputs: `open`, `title`, `size` (`'default'` \| `'wide'`); output: `closed` (backdrop click / ESC). Body projected with `<ng-content>`. Used by all feature modals. |
-| `MoodEntryCardComponent`      | `shared/ui/card`                 | Dumb card for a mood entry; `size` `'s'`/`'m'`; takes entry, resolved metrics/check-ins/tags, and an optional parent-supplied `actionButton` template (edit/delete button). Used by Log and History. |
-| `AccordionComponent`          | `shared/ui/accordion`            | Collapsible section (`[open]`, `(toggle)`, header/body slots). Used by History graphs. |
-| `ToggleComponent`             | `shared/ui/toggle`               | iOS-style switch (`[checked]`, `[disabled]`, `(checkedChange)`). Used by settings sync/preset toggles. |
-| `RangePickerComponent`        | `shared/ui/range-picker`         | Native range slider bound to a `ScaleMetric` config + value.                                                                                                                                                    |
-| `BottomNavComponent`          | `shared/ui/bottom-nav`           | Primary navigation; taps reset `.content-area` scroll position to the top.                                                                                                  |
-| `TextareaAutoResizeDirective` | `shared/directives`              | grows a `<textarea>` with its content.                                                                                                                                                                          |
-| `SegmentedToggleComponent` | `shared/ui/segmented-toggle` | Dumb segmented toggle (`options`, `active`, `activeChange`, `stretch`). Used by History week/month/year and Settings week-start. |
-| `PeriodNavComponent` | `features/history/components/period-nav` | Prev/next chevrons + clickable period label that opens the period picker. |
-| `PeriodPickerComponent` | `features/history/components/period-picker` | CDK modal listing periods with entries plus the active period; centers/focuses the selected item and emits the chosen date. |
-| `MoodCalendarComponent` | `features/history/components/mood-calendar` | Calendar grid for the active period (full month or single Monday–Sunday week) with mood dots. |
-| `MoodHeatmapComponent` | `features/history/components/mood-heatmap` | Year mood heatmap with a persisted weeks/months layout toggle, month labels, legend and clickable days. |
-| `MoodCountsComponent` | `features/history/components/mood-counts` | Mood count bars with percentages. |
-| `MonthlyMoodBarGraphComponent` | `features/history/components/monthly-mood-bar-graph` | Year average monthly mood bars, colored by mood score. |
-| `WeekdayMoodBarGraphComponent` | `features/history/components/weekday-mood-bar-graph` | Year average daily mood per weekday bars (ordered from the week-start setting). |
-| `MonthlyActivityBarGraphComponent` | `features/history/components/monthly-activity-bar-graph` | Compact Jan–Dec activity count bars used by year check-ins and tags. |
-| `HistoryGraphsComponent` | `features/history/components/history-graphs` | Mood graph (+ year monthly & weekday mood bars) + collapsible scale-metric graphs. |
-| `HistoryLogComponent` | `features/history/components/history-log` | History entry list + lazy-load footer. |
-| `HistoryCheckInsComponent` / `HistoryTagsComponent` | `features/history/components/*` | Check-in maps / tag-group stats blocks (month strips or year monthly bars). |
-| `HistoryPeriodViewComponent` | `features/history/pages/period-view` | Lazy-loaded History subpage shared by week and month: composes calendar, counts, graphs, check-ins, tags, log. |
-| `YearViewComponent` | `features/history/pages/year-view` | Lazy-loaded History year subpage: composes heatmap, counts, yearly graphs, monthly activity bars, tags, log. |
-| `HistoryRangePipe` | `features/history/pipes` | `historyRange` pipe: renders the range noun (`week` / `month` / `year`) in templates. |
-| `LoadOnViewportDirective` | `shared/directives` | `[appLoadOnViewport]` emits `(loadOnViewport)` when the host scrolls into view; re-arms after each emit so it keeps paging. Used by History log lazy loading. |
-| `SpinnerComponent` | `shared/ui/spinner` | dumb loading spinner (`size` `sm`/`md`/`lg`), renders the global `.g-spinner` Material icon. |
-| `PageLoaderComponent` | `shared/ui/page-loader` | initial full-page loading animation shown by `AppShellComponent` while `AppLoadingService` hydrates data; min 300 ms. |
-| `AppLoadingService` | `core/services/app-loading.service.ts` | root loading state: triggered by the authenticated shell, loads all state, kicks off a background `SyncService.syncNow()` after hydration, controls the full-page loader and the route progress bar (min 350 ms, muted during initial load), and cleans up timers on destroy. |
-| `LoggedAtPipe`                | `shared/pipes`                   | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                              |
-| Date helpers                  | `shared/helpers/date.helpers.ts` | `startOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`, `isFutureDate`, `formatRelativeDay`, `formatFullDate`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components. |
-| `LocalStorageService`         | `core/services`                  | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels), login token, and device-local sync config/state.                                                                                                 |
-| `NotificationService`         | `core/services`                  | transient toasts (`success/error/info`) rendered as lightweight DOM toasts; states call it on add/update/delete.                                                                                                      |
-| `PwaUpdateService`            | `core/services`                  | checks the SW for updates every 2 min, prompts to reload on `VERSION_READY`.                                                                                                                                    |
+| item                                                | location                                                 | notes                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ModalComponent`                                    | `shared/ui/modal`                                        | Dumb modal shell wrapping Angular CDK `Dialog`. Inputs: `open`, `title`, `size` (`'default'` \| `'wide'`); output: `closed` (backdrop click / ESC). Body projected with `<ng-content>`. Used by all feature modals.                                                           |
+| `MoodEntryCardComponent`                            | `shared/ui/card`                                         | Dumb card for a mood entry; `size` `'s'`/`'m'`; takes entry, resolved metrics/check-ins/tags, and an optional parent-supplied `actionButton` template (edit/delete button). Used by Log and History.                                                                          |
+| `AccordionComponent`                                | `shared/ui/accordion`                                    | Collapsible section (`[open]`, `(toggle)`, header/body slots). Used by History graphs.                                                                                                                                                                                        |
+| `ToggleComponent`                                   | `shared/ui/toggle`                                       | iOS-style switch (`[checked]`, `[disabled]`, `(checkedChange)`). Used by settings sync/preset toggles.                                                                                                                                                                        |
+| `RangePickerComponent`                              | `shared/ui/range-picker`                                 | Native range slider bound to a `ScaleMetric` config + value.                                                                                                                                                                                                                  |
+| `BottomNavComponent`                                | `shared/ui/bottom-nav`                                   | Primary navigation; taps reset `.content-area` scroll position to the top.                                                                                                                                                                                                    |
+| `TextareaAutoResizeDirective`                       | `shared/directives`                                      | grows a `<textarea>` with its content.                                                                                                                                                                                                                                        |
+| `SegmentedToggleComponent`                          | `shared/ui/segmented-toggle`                             | Dumb segmented toggle (`options`, `active`, `activeChange`, `stretch`). Used by History week/month/year and Settings week-start.                                                                                                                                              |
+| `PeriodNavComponent`                                | `features/history/components/period-nav`                 | Prev/next chevrons + clickable period label that opens the period picker.                                                                                                                                                                                                     |
+| `PeriodPickerComponent`                             | `features/history/components/period-picker`              | CDK modal listing periods with entries plus the active period; centers/focuses the selected item and emits the chosen date.                                                                                                                                                   |
+| `MoodCalendarComponent`                             | `features/history/components/mood-calendar`              | Calendar grid for the active period (full month or single Monday–Sunday week) with mood dots.                                                                                                                                                                                 |
+| `MoodHeatmapComponent`                              | `features/history/components/mood-heatmap`               | Year mood heatmap with a persisted weeks/months layout toggle, month labels, legend and clickable days.                                                                                                                                                                       |
+| `MoodCountsComponent`                               | `features/history/components/mood-counts`                | Mood count bars with percentages.                                                                                                                                                                                                                                             |
+| `MonthlyMoodBarGraphComponent`                      | `features/history/components/monthly-mood-bar-graph`     | Year average monthly mood bars, colored by mood score.                                                                                                                                                                                                                        |
+| `WeekdayMoodBarGraphComponent`                      | `features/history/components/weekday-mood-bar-graph`     | Year average daily mood per weekday bars (ordered from the week-start setting).                                                                                                                                                                                               |
+| `MonthlyActivityBarGraphComponent`                  | `features/history/components/monthly-activity-bar-graph` | Compact Jan–Dec activity count bars used by year check-ins and tags.                                                                                                                                                                                                          |
+| `HistoryGraphsComponent`                            | `features/history/components/history-graphs`             | Mood graph (+ year monthly & weekday mood bars) + collapsible scale-metric graphs.                                                                                                                                                                                            |
+| `HistoryLogComponent`                               | `features/history/components/history-log`                | History entry list + lazy-load footer.                                                                                                                                                                                                                                        |
+| `HistoryCheckInsComponent` / `HistoryTagsComponent` | `features/history/components/*`                          | Check-in maps / tag-group stats blocks (month strips or year monthly bars).                                                                                                                                                                                                   |
+| `HistoryPeriodViewComponent`                        | `features/history/pages/period-view`                     | Lazy-loaded History subpage shared by week and month: composes calendar, counts, graphs, check-ins, tags, log.                                                                                                                                                                |
+| `YearViewComponent`                                 | `features/history/pages/year-view`                       | Lazy-loaded History year subpage: composes heatmap, counts, yearly graphs, monthly activity bars, tags, log.                                                                                                                                                                  |
+| `HistoryRangePipe`                                  | `features/history/pipes`                                 | `historyRange` pipe: renders the range noun (`week` / `month` / `year`) in templates.                                                                                                                                                                                         |
+| `LoadOnViewportDirective`                           | `shared/directives`                                      | `[appLoadOnViewport]` emits `(loadOnViewport)` when the host scrolls into view; re-arms after each emit so it keeps paging. Used by History log lazy loading.                                                                                                                 |
+| `SpinnerComponent`                                  | `shared/ui/spinner`                                      | dumb loading spinner (`size` `sm`/`md`/`lg`), renders the global `.g-spinner` Material icon.                                                                                                                                                                                  |
+| `PageLoaderComponent`                               | `shared/ui/page-loader`                                  | initial full-page loading animation shown by `AppShellComponent` while `AppLoadingService` hydrates data; min 300 ms.                                                                                                                                                         |
+| `AppLoadingService`                                 | `core/services/app-loading.service.ts`                   | root loading state: triggered by the authenticated shell, loads all state, kicks off a background `SyncService.syncNow()` after hydration, controls the full-page loader and the route progress bar (min 350 ms, muted during initial load), and cleans up timers on destroy. |
+| `LoggedAtPipe`                                      | `shared/pipes`                                           | shows log time as `14:30` for same-day, `Dec 8 · 14:30` otherwise.                                                                                                                                                                                                            |
+| Date helpers                                        | `shared/helpers/date.helpers.ts`                         | `startOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`, `isFutureDate`, `formatRelativeDay`, `formatFullDate`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components.                    |
+| `LocalStorageService`                               | `core/services`                                          | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels), login token, and device-local sync config/state.                                                                                                              |
+| `NotificationService`                               | `core/services`                                          | transient toasts (`success/error/info`) rendered as lightweight DOM toasts; states call it on add/update/delete.                                                                                                                                                              |
+| `PwaUpdateService`                                  | `core/services`                                          | checks the SW for updates every 2 min, prompts to reload on `VERSION_READY`.                                                                                                                                                                                                  |
 
 ## theming & styling
 
@@ -636,6 +638,6 @@ and available across devices.
   under `<body>`, outside any component's DOM. root modal classes (`.app-modal`,
   `.app-modal--wide`, `.app-modal-backdrop`, `.cdk-overlay-container`, `.g-modal-actions`)
   therefore live in `shared/ui/modal/modal.component.scss`, which is **not** emulated-scoped
-  (`ViewEncapsulation.None`). styles for a modal's *content* stay in the owning feature's
+  (`ViewEncapsulation.None`). styles for a modal's _content_ stay in the owning feature's
   component `.scss` (e.g. `day-entry-modal.component.scss`) — projected content is stamped
   with the feature component's own scope, so those rules still apply inside the overlay.

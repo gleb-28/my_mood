@@ -13,6 +13,7 @@
 
 ## Backlog
 
+- custom metric colors in css vars and adaptive to dark mode
 - readme update(polishing + pictures + desc on github)
 - release prep
 - [] drop old migration schemas

@@ -13,6 +13,10 @@
   margin-bottom: 2rem;
 }
 
+.g-btn {
+  min-width: 134px;
+}
+
 .setting-item {
   display: flex;
   align-items: center;
@@ -185,13 +189,41 @@
 
     .g-btn {
       width: 100%;
+      min-width: 134px;
     }
   }
 }
 
 .sign-out-item {
+  margin-top: 2rem;
+  margin-bottom: 0;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+}
+
+.opensource-item {
   margin-top: 1rem;
   margin-bottom: 0;
+
+  .setting-info {
+    flex: 1 1 200px;
+  }
+
+  .opensource-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 480px) {
+    flex-direction: column;
+    align-items: stretch;
+
+    .opensource-actions .g-btn {
+      flex: 1;
+      min-width: 134px;
+    }
+  }
 }
 
 .about-content {
@@ -225,15 +257,9 @@
   display: flex;
   gap: 1rem;
   padding: 1rem;
-  background: color-mix(in srgb, var(--mood-4) 10%, var(--bg-secondary));
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-secondary));
   border-radius: 12px;
-  border-left: 3px solid var(--mood-4);
-
-  svg {
-    flex-shrink: 0;
-    color: var(--mood-4);
-    margin-top: 2px;
-  }
+  border-left: 3px solid var(--accent);
 
   h4 {
     font-size: 0.95rem;
