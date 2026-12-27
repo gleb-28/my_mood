@@ -4,6 +4,7 @@
 [![license](https://img.shields.io/github/license/gleb-28/my_mood)](LICENSE)
 [![angular](https://img.shields.io/badge/angular-22-dd0031?logo=angular&logoColor=white)](https://angular.dev)
 [![go](https://img.shields.io/badge/go-1.27-00add8?logo=go&logoColor=white)](https://go.dev)
+[![Boosty](https://img.shields.io/badge/Boosty-support%20me-F15F2C)](https://boosty.to/gleb28)
 
 **a mobile-first, local-first, privacy-first, minimalist yet visually rich analytics self-hosted mood tracking PWA**
 
@@ -271,6 +272,14 @@ found a bug, have an idea, or just want to say hi? feel free to
 [open an issue on GitHub](https://github.com/gleb-28/my_mood/issues) — bug
 reports, feature requests and feedback are all welcome. contributions are
 welcome too; see the per-part READMEs above for local setup and checks.
+
+## support
+
+if my_mood is useful to you, you can support development on Boosty:
+
+[![support me on Boosty](https://img.shields.io/badge/Boosty-support%20me-F15F2C)](https://boosty.to/gleb28)
+
+thank you! 💚
 
 ## license
 
