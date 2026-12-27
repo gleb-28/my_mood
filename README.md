@@ -115,11 +115,13 @@ IndexedDB and sync is off by default.
 
 ## quick installation
 
-requires Docker with the Compose plugin. from the repository root:
+requires Docker with the Compose plugin and `curl`. download the Compose file and environment template into a new
+directory:
 
 ```bash
-git clone https://github.com/gleb-28/my_mood.git
-cd my_mood
+mkdir my_mood && cd my_mood
+curl -fsSLO https://raw.githubusercontent.com/gleb-28/my_mood/main/docker-compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/gleb-28/my_mood/main/.env.example
 cp .env.example .env
 openssl rand -hex 16   # generate AUTH_TOKEN, paste into .env as AUTH_TOKEN
 openssl rand -hex 16   # generate API_KEY, paste into .env as API_KEY (must differ)
@@ -136,16 +138,18 @@ for reproducible deployments. release images are published for `v*` tags by
 open <http://localhost:8877> and verify the API at
 <http://localhost:8877/api/health> (`{"status":"ok"}`). the app opens on a login
 screen: read your generated `AUTH_TOKEN` with `grep '^AUTH_TOKEN=' .env` and
-enter it to unlock. Docker Compose reads the root `.env` file (copy from
-`.env.example`); `AUTH_TOKEN` is for app login (`/api/auth/verify`) and `API_KEY`
-is for `/api/sync` — both are required and must be different. adjust
+enter it to unlock. `AUTH_TOKEN` is for app login (`/api/auth/verify`) and
+`API_KEY` is for `/api/sync` — both are required and must be different. adjust
 `FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`, `BACKEND_DATA_DIR` or `IMAGE_TAG`
-there as needed. SQLite data is persisted in `./backend/data/my_mood.db` by
-default; stop the stack with `docker compose down`.
+in `.env` as needed. SQLite data is persisted in `./backend/data/my_mood.db`
+relative to the Compose directory by default; stop the stack with
+`docker compose down`.
 
 frontend-only mode (no backend; serves the local-first PWA files only):
 
 ```bash
+mkdir my_mood-frontend && cd my_mood-frontend
+curl -fsSLO https://raw.githubusercontent.com/gleb-28/my_mood/main/docker-compose.frontend.yaml
 docker compose -f docker-compose.frontend.yaml pull
 docker compose -f docker-compose.frontend.yaml up -d
 # open http://localhost:8877
@@ -153,11 +157,11 @@ docker compose -f docker-compose.frontend.yaml up -d
 
 this uses the `ghcr.io/gleb-28/my_mood-frontend-only` image, which disables auth
 and replaces the sync controls with an unavailable placeholder, so no `.env`
-tokens or backend are needed; `/api/*` returns `502`.
+tokens or backend are needed; `/api/*` returns `502`. create a `.env` next to
+`docker-compose.frontend.yaml` only if you want to change `FRONTEND_PORT` or
+`IMAGE_TAG`.
 
-to build the images locally instead, see [frontend/README.md](frontend/README.md)
-and [backend/README.md](backend/README.md). see
-[deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
+see [deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
 deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.
 
 ### enable sync (optional)
@@ -197,6 +201,44 @@ the app is closed sync on the next startup or manual cycle. see
 [`docs/DATA.md`](docs/DATA.md#frontend-sync-client) for the sync protocol,
 storage, merge/conflict, clear-marker, and retry details, and
 [`frontend/README.md`](frontend/README.md#sync) for developer notes.
+
+## local development
+
+to develop or build from source, clone the whole repository and run the backend
+and frontend separately. requires Go 1.27.5+ for the backend and Node.js 24+ with
+npm 10+ for the frontend.
+
+```bash
+git clone https://github.com/gleb-28/my_mood.git
+cd my_mood
+cp .env.example .env
+# edit .env and set strong, different AUTH_TOKEN and API_KEY values
+# (generate each with: openssl rand -hex 16)
+```
+
+start the backend in one terminal (reads the root `.env` automatically):
+
+```bash
+cd backend
+make run
+# API: http://localhost:8080
+```
+
+start the frontend in another terminal:
+
+```bash
+cd frontend
+npm ci
+npm start
+# app: http://localhost:4200
+```
+
+open <http://localhost:4200>; the dev server proxies `/api` to the backend at
+`http://localhost:8080` via `frontend/proxy.conf.json`. sign in with the
+`AUTH_TOKEN` from the root `.env`. see [frontend/README.md](frontend/README.md)
+for frontend scripts and local Docker builds, and
+[backend/README.md](backend/README.md) for backend configuration, checks and
+Docker builds.
 
 ## documentation
 

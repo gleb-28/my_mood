@@ -568,8 +568,10 @@ and available across devices.
   pushes `ghcr.io/gleb-28/my_mood-backend`, `my_mood-frontend` (production) and
   `my_mood-frontend-only` (frontend-only build) with semver, short-SHA and `latest`
   tags, then creates the GitHub release with generated notes.
-- **compose** — root `.env` (copy from `.env.example`) configures both files, and
-  both files pull published GHCR images selected by `IMAGE_TAG` (default `latest`).
+- **compose** — `.env` (from `.env.example`; in the repo root for a clone or next
+  to the downloaded Compose file for a standalone quick install) configures both
+  files, and both files pull published GHCR images selected by `IMAGE_TAG`
+  (default `latest`).
   `docker-compose.yaml` runs the full stack: SQLite persisted via
   `BACKEND_DATA_DIR` (default `./backend/data`) mounted at `/app/data`; backend
   healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes

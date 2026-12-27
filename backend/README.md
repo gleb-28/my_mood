@@ -48,9 +48,11 @@ go mod tidy
 
 ## configure
 
-the repository root [`.env`](../.env.example) is the single environment file
-shared by local backend development, Docker Compose, and deployment. create it
-from the repository root and generate two strong, different tokens:
+the [`.env.example`](../.env.example) is the single environment template
+shared by local backend development, standalone Compose installs, and deployment.
+for local development in a clone, create `.env` at the repository root; for a
+standalone Compose install, put it next to the downloaded `docker-compose.yaml`.
+generate two strong, different tokens:
 
 ```bash
 cp .env.example .env

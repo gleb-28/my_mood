@@ -21,6 +21,9 @@ no global Angular CLI install is required; use the local `npx`/`npm` scripts.
 
 ## local development
 
+from a clone of the repository (see the root [README](../README.md#local-development)
+for cloning and `.env` setup):
+
 ```bash
 cd frontend
 npm ci            # or: npm install
