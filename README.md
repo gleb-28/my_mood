@@ -18,9 +18,11 @@ history through a calendar, counts charts and a heatmap without ever worrying
 about data privacy.
 
 **no accounts, no cloud — your data stays on your device by default.** the
-optional self-hosted Go backend in `backend/` can sync records between your
-devices through a SQLite-backed API; the Angular PWA remains local-first in
-IndexedDB and sync is off by default.
+optional self-hosted Go backend can sync records between your
+devices.
+
+**free, no ads, no telemetry:** no ads, no analytics, no tracking — nothing is
+collected or sent anywhere.
 
 ## screenshots
 
@@ -115,8 +117,9 @@ IndexedDB and sync is off by default.
 - 🔄 **optional self-hosted sync:** mirror all records to your own SQLite backend
   with last-write-wins merge, soft-delete tombstones, and automatic sync while the
   app is open; off unless enabled and configured in Settings.
-- 🔒 **100% private:** zero tracking; everything is stored locally in your browser
-  (IndexedDB) unless you enable sync to your own server.
+- 🔒 **100% private:** free, no ads, no telemetry, zero tracking; everything is
+  stored locally in your browser (IndexedDB) unless you enable sync to your own
+  server.
 
 ## quick installation
 

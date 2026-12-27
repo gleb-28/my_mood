@@ -15,18 +15,21 @@
 
 ### P1 — critical
 
-// no items yet
+_none_
 
 ### P2 — soon
 
-// no items yet
+- [ ] frontend/backend testing — unit and integration coverage for key Angular state/services and Go API handlers, wired into the existing checks/CI
+- [ ] host a free frontend-only instance — deploy the frontend-only PWA publicly at no cost (local-first, no backend/accounts) so anyone can try it without self-hosting
+- [ ] toggle custom scale metrics, check-ins and tags — enable/disable each tracker type in Settings, hiding its form and history sections without deleting stored data
 
 ### P3 — nice-to-have
 
-- [] beatiful pdf data export
-- [] localization
-- [] graph colorful dots and line depended on mood color
-- [] restore prev rout when user switches pages(behavior setting)
+- [ ] beautiful PDF data export — generate a printable/shareable PDF report of mood entries and statistics
+- [ ] localization — extract UI strings and support at least one additional language
+- [ ] mood-colored graph dots and line — color history graph points and lines based on the entry's mood color
+- [ ] restore previous route when switching pages — behavior setting that remembers and returns to the last visited period/page
+- [ ] reminder notifications? — optional local daily reminder to log a mood (decide whether wanted, then handle notification permission and scheduling)
 
 ## Done
 
