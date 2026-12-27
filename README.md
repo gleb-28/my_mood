@@ -1,28 +1,117 @@
 # my_mood
 
+[![ci](https://github.com/gleb-28/my_mood/actions/workflows/ci.yml/badge.svg)](https://github.com/gleb-28/my_mood/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/gleb-28/my_mood)](LICENSE)
+[![angular](https://img.shields.io/badge/angular-22-dd0031?logo=angular&logoColor=white)](https://angular.dev)
+[![go](https://img.shields.io/badge/go-1.27-00add8?logo=go&logoColor=white)](https://go.dev)
+
 **a mobile-first, local-first, privacy-first, minimalist yet visually rich analytics self-hosted mood tracking PWA**
 
-my_mood is a private space to reflect on your day. log one mood a day, with optional custom scale metrics, check-ins, grouped tags and a note. review your history through a calendar, counts charts and a heatmap without ever worrying about data privacy.
+my_mood is a private space to reflect on your day. log one mood a day, with
+optional custom scale metrics, check-ins, grouped tags and a note. review your
+history through a calendar, counts charts and a heatmap without ever worrying
+about data privacy.
 
-**no accounts, no cloud — your data stays on your device by default.** the optional self-hosted Go backend in `backend/` can sync records between your devices through a SQLite-backed API; the Angular PWA remains local-first in IndexedDB and sync is off by default.
+**no accounts, no cloud — your data stays on your device by default.** the
+optional self-hosted Go backend in `backend/` can sync records between your
+devices through a SQLite-backed API; the Angular PWA remains local-first in
+IndexedDB and sync is off by default.
 
-### features
+## screenshots
 
-- 🌤 **daily mood logging:** log one 1–5 mood per day with optional custom metrics, check-ins, tags and a note; edit today's entry or tap any past calendar day to view, create, edit or delete that day's entry.
-- 📊 **custom metrics:** built-in "stress" and "energy" presets plus custom scale metrics with configurable range, icons or emoji, and colors.
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="screenshots/mood-log.jpg" alt="my_mood log page showing today's mood entry" width="260"><br>
+      <sub>log — today's mood, trackers, check-ins, tags and note</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/day-entry.jpg" alt="day entry modal for editing a past day" width="260"><br>
+      <sub>day entry — view, create or edit any past day from the calendar</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/history-calendar.jpg" alt="history month view with mood-dot calendar and mood counts" width="260"><br>
+      <sub>history — mood-dot calendar and mood counts</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="screenshots/history-graphs.jpg" alt="mood and stress graphs in history month view" width="260"><br>
+      <sub>history — mood and custom metric graphs</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/history-checkins-tags.jpg" alt="check-in strips, tag statistics and entry log history" width="260"><br>
+      <sub>history — check-in strips, tag statistics and entry log</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/history-year-overview.jpg" alt="history year view with mood heatmap, counts and graph" width="260"><br>
+      <sub>year view — mood heatmap, yearly counts and mood graph</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="screenshots/year-heatmap.jpg" alt="year mood heatmap in months layout" width="260"><br>
+      <sub>year heatmap — weeks or months layout</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/mood-averages.jpg" alt="average monthly and average daily mood bar charts" width="260"><br>
+      <sub>statistics — average monthly and weekday mood</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/settings-trackers.jpg" alt="settings page for scale trackers, check-ins, tag groups and tags" width="260"><br>
+      <sub>settings — scale trackers, check-ins, tag groups and tags</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="screenshots/settings-sync.png" alt="settings page with optional self-hosted sync controls" width="260"><br>
+      <sub>settings — optional self-hosted sync</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/settings-data.png" alt="settings page with CSV export, Daylio import and JSON backup controls" width="260"><br>
+      <sub>settings — CSV export, Daylio import, JSON backup and restore</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/settings-about.png" alt="settings about section with privacy info, version and sign out" width="260"><br>
+      <sub>settings — privacy info, version and sign out</sub>
+    </td>
+  </tr>
+</table>
+
+## features
+
+- 🌤 **daily mood logging:** log one 1–5 mood per day with optional custom metrics,
+  check-ins, tags and a note; edit today's entry or tap any past calendar day to
+  view, create, edit or delete that day's entry.
+- 📊 **custom metrics:** built-in "stress" and "energy" presets plus custom scale
+  metrics with configurable range, icons or emoji, and colors.
 - ✅ **check-ins:** simple yes/no toggles to build and track daily routines.
 - 🏷 **grouped tags:** organize your days with custom, color-coded tag groups.
 - 📅 **visual history:**
-  - week / month / year views with previous/next navigation and a period picker (tap the period title to jump to any period with entries);
-  - mood-dot calendar (month grid or single week) and a year mood heatmap with weeks/months layouts;
-  - mood counts with percentages, mood line chart and collapsible per-metric charts (yearly month labels, monthly mood averages, weekday averages);
-  - per-check-in day strips / monthly activity bars, tag statistics with dates and activity bars, and a paginated history log.
-- 🌗 **dark & light mode:** automatically adapts to your system preferences.
-- 📱 **installable PWA:** offline-ready service worker, non-blocking update banner, initial full-page loader, route progress bar and smooth mobile-first page transitions.
-- 💾 **portable data:** full JSON backup export/import, human-readable CSV export and Daylio CSV import (merges missing days only).
-- 🔐 **private access:** lock the app behind a login on the full-stack deployment; the session stays on that device and keeps working offline after the first sign-in.
-- 🔄 **optional self-hosted sync:** mirror all records to your own SQLite backend with last-write-wins merge, soft-delete tombstones, and automatic sync while the app is open; off unless enabled and configured in Settings.
-- 🔒 **100% private:** zero tracking; everything is stored locally in your browser (IndexedDB) unless you enable sync to your own server.
+  - week / month / year views with route-based period links, previous/next
+    navigation and a period picker (tap the period title to jump to any period
+    with entries);
+  - mood-dot calendar (month grid or single week) and a year mood heatmap with
+    weeks/months layouts;
+  - mood counts with percentages, mood line chart and collapsible per-metric
+    charts (yearly month labels, monthly mood averages, weekday averages);
+  - per-check-in day strips / monthly activity bars, tag statistics with dates and
+    activity bars, and a paginated history log loading 10 entries at a time.
+- 🌗 **dark & light mode:** automatically adapts to your system preferences, with
+  mobile-first lowercase styling and CSS-variable-driven palettes.
+- 📱 **installable PWA:** offline-ready service worker, non-blocking update banner,
+  initial full-page loader, route progress bar and smooth mobile-first page
+  transitions.
+- 💾 **portable data:** full JSON backup export/import, human-readable CSV export
+  and Daylio CSV import (merges missing days only).
+- 🔐 **private access:** lock the app behind a login on the full-stack deployment;
+  the session stays on that device and keeps working offline after the first
+  sign-in.
+- 🔄 **optional self-hosted sync:** mirror all records to your own SQLite backend
+  with last-write-wins merge, soft-delete tombstones, and automatic sync while the
+  app is open; off unless enabled and configured in Settings.
+- 🔒 **100% private:** zero tracking; everything is stored locally in your browser
+  (IndexedDB) unless you enable sync to your own server.
 
 ## quick installation
 
@@ -40,7 +129,7 @@ docker compose up -d --build
 open <http://localhost:8877> and verify the API at
 <http://localhost:8877/api/health> (`{"status":"ok"}`). the app opens on a login
 screen: read your generated `AUTH_TOKEN` with `grep '^AUTH_TOKEN=' .env` and
-enter it to unlock. docker Compose reads the root `.env` file (copy from
+enter it to unlock. Docker Compose reads the root `.env` file (copy from
 `.env.example`); `AUTH_TOKEN` is for app login (`/api/auth/verify`) and `API_KEY`
 is for `/api/sync` — both are required and must be different. adjust
 `FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`, or `BACKEND_DATA_DIR` there as
@@ -96,15 +185,9 @@ available across devices.
 
 that completes setup. sync is not a periodic background job: changes made while
 the app is closed sync on the next startup or manual cycle. see
-[`docs/DATA.md`](docs/DATA.md#frontend-sync-client) for the sync protocol, storage,
-merge/conflict, clear-marker, and retry details, and
+[`docs/DATA.md`](docs/DATA.md#frontend-sync-client) for the sync protocol,
+storage, merge/conflict, clear-marker, and retry details, and
 [`frontend/README.md`](frontend/README.md#sync) for developer notes.
-
-## feedback
-
-found a bug, have an idea, or just want to say hi? feel free to
-[open an issue on GitHub](https://github.com/gleb-28/my_mood/issues) — bug reports,
-feature requests and feedback are all welcome.
 
 ## documentation
 
@@ -116,16 +199,26 @@ part of the repository:
 - [deploy/README.md](deploy/README.md) — Docker Compose full-stack run and VPS deployment via `deploy/deploy.sh`.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the app is structured, pages, data flow, styling.
 - [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, sync protocol, schema history, CSV/backup formats.
+- [CHANGELOG.md](CHANGELOG.md) — release history.
 
 ## structure
 
 ```text
-frontend/   # Angular 22 PWA (Node/npm project)
-backend/    # Go API (Gin + GORM + SQLite)
-deploy/     # Docker Compose/VPS deploy script, config and docs
-docs/       # architecture and data documentation
-docker-compose.yaml  # local/self-hosted full-stack compose file
+frontend/           # Angular 22 PWA (Node/npm project)
+backend/            # Go API (Gin + GORM + SQLite)
+deploy/             # Docker Compose/VPS deploy script, config and docs
+docs/               # architecture and data documentation
+screenshots/        # screenshots used in this README
+docker-compose.yaml                   # local/self-hosted full-stack compose file
+docker-compose.frontend.yaml          # frontend-only compose file (no backend)
 ```
+
+## feedback
+
+found a bug, have an idea, or just want to say hi? feel free to
+[open an issue on GitHub](https://github.com/gleb-28/my_mood/issues) — bug
+reports, feature requests and feedback are all welcome. contributions are
+welcome too; see the per-part READMEs above for local setup and checks.
 
 ## license
 
@@ -135,25 +228,3 @@ docker-compose.yaml  # local/self-hosted full-stack compose file
 
 Angular 22 · standalone components · signals · IndexedDB (`idb`) · chartist ·
 Angular CDK + service worker (PWA) · Go + Gin + GORM + SQLite.
-
-## feature highlights
-
-- **log** — 5-point mood scale, custom scale-metric sliders, check-in toggles, tag pills
-  grouped by tag group, note textarea; one entry per calendar day; today's entry can be
-  viewed/edited, and past calendar days open a day-entry modal.
-- **history** — week / month / year switch with route-based period links; smart sticky
-  period bar with prev/next and a period picker (tap the title to jump to periods with
-  entries, plus the currently viewed period); mood-dot calendar (month grid or single
-  week) replaced by a year mood heatmap (weeks or months layout toggle) in year view;
-  per-score counts with percentages; mood and collapsible metric charts (monthly labels
-  in year view); average monthly mood bars; average daily mood by weekday bars;
-  per-check-in day strips / monthly activity bars; tag statistics with dates / activity
-  bars; entry log paginated 10 at a time with lazy loading.
-- **settings** — manage scale metrics (presets and custom ranges/icons/colors),
-  check-ins, tag groups & tags; week-start day; optional device-local sync controls
-  (enable toggle, server URL, status/last-synced, Sync now — a placeholder in the
-  frontend-only build); human-readable CSV export; full JSON backup export / import;
-  Daylio CSV import (adds missing days only); clear all data.
-- **app shell** — bottom navigation (resets scroll to top on every tap), initial
-  full-page loader, top route progress bar, in-app toast notifications, PWA update banner,
-  automatic light/dark theming and lowercase mobile-first design.
