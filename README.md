@@ -127,6 +127,10 @@ docs/       # architecture and data documentation
 docker-compose.yaml  # local/self-hosted full-stack compose file
 ```
 
+## license
+
+[mit](LICENSE) © gleb-28
+
 ## tech
 
 Angular 22 · standalone components · signals · IndexedDB (`idb`) · chartist ·
