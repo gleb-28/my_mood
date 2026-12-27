@@ -22,57 +22,57 @@ IndexedDB and sync is off by default.
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="screenshots/mood-log.jpg" alt="my_mood log page showing today's mood entry" width="260"><br>
+      <img src="screenshots/mood-log.webp" alt="my_mood log page showing today's mood entry" width="260"><br>
       <sub>log — today's mood, trackers, check-ins, tags and note</sub>
     </td>
     <td align="center" width="33%">
-      <img src="screenshots/day-entry.jpg" alt="day entry modal for editing a past day" width="260"><br>
+      <img src="screenshots/day-entry.webp" alt="day entry modal for editing a past day" width="260"><br>
       <sub>day entry — view, create or edit any past day from the calendar</sub>
     </td>
     <td align="center" width="33%">
-      <img src="screenshots/history-calendar.jpg" alt="history month view with mood-dot calendar and mood counts" width="260"><br>
+      <img src="screenshots/history-calendar.webp" alt="history month view with mood-dot calendar and mood counts" width="260"><br>
       <sub>history — mood-dot calendar and mood counts</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <img src="screenshots/history-graphs.jpg" alt="mood and stress graphs in history month view" width="260"><br>
+      <img src="screenshots/history-graphs.webp" alt="mood and stress graphs in history month view" width="260"><br>
       <sub>history — mood and custom metric graphs</sub>
     </td>
     <td align="center" width="33%">
-      <img src="screenshots/history-checkins-tags.jpg" alt="check-in strips, tag statistics and entry log history" width="260"><br>
+      <img src="screenshots/history-checkins-tags.webp" alt="check-in strips, tag statistics and entry log history" width="260"><br>
       <sub>history — check-in strips, tag statistics and entry log</sub>
     </td>
     <td align="center" width="33%">
-      <img src="screenshots/history-year-overview.jpg" alt="history year view with mood heatmap, counts and graph" width="260"><br>
+      <img src="screenshots/history-year-overview.webp" alt="history year view with mood heatmap, counts and graph" width="260"><br>
       <sub>year view — mood heatmap, yearly counts and mood graph</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <img src="screenshots/year-heatmap.jpg" alt="year mood heatmap in months layout" width="260"><br>
+      <img src="screenshots/year-heatmap.webp" alt="year mood heatmap in months layout" width="260"><br>
       <sub>year heatmap — weeks or months layout</sub>
     </td>
     <td align="center" width="33%">
-      <img src="screenshots/mood-averages.jpg" alt="average monthly and average daily mood bar charts" width="260"><br>
+      <img src="screenshots/mood-averages.webp" alt="average monthly and average daily mood bar charts" width="260"><br>
       <sub>statistics — average monthly and weekday mood</sub>
     </td>
     <td align="center" width="33%">
-      <img src="screenshots/settings-trackers.jpg" alt="settings page for scale trackers, check-ins, tag groups and tags" width="260"><br>
+      <img src="screenshots/settings-trackers.webp" alt="settings page for scale trackers, check-ins, tag groups and tags" width="260"><br>
       <sub>settings — scale trackers, check-ins, tag groups and tags</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <img src="screenshots/settings-sync.png" alt="settings page with optional self-hosted sync controls" width="260"><br>
+      <img src="screenshots/settings-sync.webp" alt="settings page with optional self-hosted sync controls" width="260"><br>
       <sub>settings — optional self-hosted sync</sub>
     </td>
     <td align="center" width="33%">
-      <img src="screenshots/settings-data.png" alt="settings page with CSV export, Daylio import and JSON backup controls" width="260"><br>
+      <img src="screenshots/settings-data.webp" alt="settings page with CSV export, Daylio import and JSON backup controls" width="260"><br>
       <sub>settings — CSV export, Daylio import, JSON backup and restore</sub>
     </td>
     <td align="center" width="33%">
-      <img src="screenshots/settings-about.png" alt="settings about section with privacy info, version and sign out" width="260"><br>
+      <img src="screenshots/settings-about.webp" alt="settings about section with privacy info, version and sign out" width="260"><br>
       <sub>settings — privacy info, version and sign out</sub>
     </td>
   </tr>
