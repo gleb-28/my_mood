@@ -182,14 +182,24 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 400px) {
   .sync-footer {
     align-items: stretch;
     flex-direction: column;
 
     .g-btn {
       width: 100%;
-      min-width: 134px;
+    }
+  }
+}
+
+@media (max-width: 400px) {
+  .daylio-import {
+    align-items: stretch;
+    flex-direction: column;
+
+    .g-btn {
+      width: 100%;
     }
   }
 }
@@ -199,6 +209,12 @@
   margin-bottom: 0;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
+
+  @media (max-width: 400px) {
+    margin-top: 1rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .opensource-item {
@@ -215,13 +231,16 @@
     gap: 0.5rem;
   }
 
-  @media (max-width: 480px) {
+  @media (max-width: 400px) {
     flex-direction: column;
     align-items: stretch;
 
-    .opensource-actions .g-btn {
+    .setting-info {
       flex: 1;
-      min-width: 134px;
+    }
+
+    .opensource-actions .g-btn {
+      width: 100%;
     }
   }
 }
