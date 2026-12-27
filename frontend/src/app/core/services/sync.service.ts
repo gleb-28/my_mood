@@ -31,7 +31,6 @@ export type SyncStatus = 'disabled' | 'idle' | 'syncing' | 'error';
 
 const SYNC_CONFIG_KEY = 'my_mood_sync_config';
 const SYNC_STATE_KEY = 'my_mood_sync_state';
-const LEGACY_PENDING_CLEAR_KEY = 'my_mood_pending_clear_at';
 const SYNC_STATE_VERSION = 3;
 const LOCAL_CHANGE_SYNC_DELAY_MS = 1000;
 const RETRY_BASE_DELAY_MS = 2000;
@@ -184,7 +183,6 @@ export class SyncService {
   private lastSeenChange = 0;
   private lastAuthState = this.auth.isAuthenticated();
   private serverEpoch = '';
-  private legacyMigration: Promise<void> = Promise.resolve();
 
   constructor() {
     if (!environment.syncEnabled) return;
@@ -197,16 +195,7 @@ export class SyncService {
     this.serverEpoch = state.epoch;
     this._status.set(config.enabled ? 'idle' : 'disabled');
 
-    // Migrate the pre-IDB pending-clear key (if any) and raise the logical
-    // clock above any stored clear marker so new edits sort after it.
-    const legacyPending = this.takeLegacyPendingClear();
-    if (legacyPending > 0) {
-      observeSyncTimestamp(legacyPending);
-      this.legacyMigration = this.syncRepository
-        .markLocalClear(legacyPending)
-        .then(() => undefined)
-        .catch(() => undefined);
-    }
+    // Raise the logical clock above any stored clear marker so new edits sort after it.
     void this.syncRepository
       .getClearState()
       .then((clear) => observeSyncTimestamp(Math.max(clear.appliedClearAt, clear.pendingClearAt)))
@@ -374,7 +363,6 @@ export class SyncService {
     let effectiveFull = full;
 
     try {
-      await this.legacyMigration;
       this.assertCurrent(generation, controller.signal);
 
       const endpoint = `${config.apiBaseUrl}/sync`;
@@ -705,12 +693,6 @@ export class SyncService {
     this._lastSyncedAt.set(lastSyncedAt);
     this.serverEpoch = epoch;
     this.writeCursorState(cursor, lastSyncedAt, epoch);
-  }
-
-  private takeLegacyPendingClear(): number {
-    const value = this.storage.getJSON<unknown>(LEGACY_PENDING_CLEAR_KEY, 0);
-    this.storage.remove(LEGACY_PENDING_CLEAR_KEY);
-    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
   }
 
   private invalidateActiveSync(): void {

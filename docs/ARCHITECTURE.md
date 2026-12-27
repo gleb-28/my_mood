@@ -459,9 +459,10 @@ backend/
   `tags`, `tag_groups`, `app_settings`) with `id`, `updated_at`, `is_deleted`, raw JSON
   `data` and a server-owned `rev` revision (`idx_<table>_rev` plus `idx_<table>_updated_at`
   indexes), and a singleton `sync_meta` row holding `cleared_at`, `seq` (global cursor)
-  and `epoch` (generated once; detects a reset/replaced database). migrations are
-  idempotent and backfill `rev` for pre-revision rows. SQLite runs in WAL mode with
-  `busy_timeout=5000`, `foreign_keys=ON`, and a single pooled connection.
+  and `epoch` (generated once; detects a reset/replaced database). migrations
+  idempotently create the current tables, indexes and singleton metadata row. SQLite
+  runs in WAL mode with `busy_timeout=5000`, `foreign_keys=ON`, and a single pooled
+  connection.
 - **shutdown** — `SIGINT`/`SIGTERM` triggers a graceful HTTP shutdown with a 10-second
   timeout, then closes the database.
 

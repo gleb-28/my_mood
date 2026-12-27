@@ -64,8 +64,8 @@ export function stampDeleted<T extends SyncMeta>(record: T, now = Date.now()): T
 }
 
 /**
- * Adds missing/invalid sync metadata while preserving valid values. Used for
- * IndexedDB migrations and legacy backups whose records predate sync.
+ * Adds missing/invalid sync metadata while preserving valid values. Used when
+ * normalizing persisted records, backups and sync payloads.
  */
 export function normalizeSyncMeta<T extends object>(
   record: T,

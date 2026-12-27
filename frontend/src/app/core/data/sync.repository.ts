@@ -224,8 +224,8 @@ async function deleteDataAtOrBelow(
 }
 
 /**
- * Repairs missing/invalid metadata left by pre-sync records or an interrupted
- * migration, persisting the fix before the client builds its push payload.
+ * Repairs missing/invalid metadata, persisting the fix before the client builds
+ * its push payload.
  */
 async function normalizeSyncStore<T extends SyncMeta & { id: string }>(
   store: SyncRecordStore<T>,
@@ -367,16 +367,6 @@ export class SyncRepository {
     const db = await getDB();
     const tx = db.transaction('syncState', 'readonly');
     const state = await readClearState(tx.objectStore('syncState'));
-    await tx.done;
-    return state;
-  }
-
-  /** Persists a locally initiated clear marker (used for legacy migration). */
-  async markLocalClear(clearedAt: number): Promise<SyncClearState> {
-    if (!(clearedAt > 0)) return this.getClearState();
-    const db = await getDB();
-    const tx = db.transaction('syncState', 'readwrite');
-    const state = await markLocalClear(tx.objectStore('syncState'), clearedAt);
     await tx.done;
     return state;
   }

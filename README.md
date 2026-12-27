@@ -249,7 +249,7 @@ part of the repository:
 - [backend/README.md](backend/README.md) — Go/Gin/GORM API setup, `.env` configuration, checks, graceful shutdown and Docker image.
 - [deploy/README.md](deploy/README.md) — Docker Compose full-stack run and VPS deployment via `deploy/deploy.sh`.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the app is structured, pages, data flow, styling.
-- [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, sync protocol, schema history, CSV/backup formats.
+- [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, sync protocol, CSV/backup formats.
 - [CHANGELOG.md](CHANGELOG.md) — release history.
 
 ## structure

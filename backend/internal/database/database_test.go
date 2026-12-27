@@ -8,7 +8,7 @@ import (
 	"github.com/gleb-28/my_mood/backend/internal/models"
 )
 
-func TestMigrateCreatesSyncTables(t *testing.T) {
+func TestMigrateCreatesCurrentSyncSchema(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "my_mood.db")
 
 	db, err := Open(dbPath)
@@ -25,9 +25,30 @@ func TestMigrateCreatesSyncTables(t *testing.T) {
 	if err := Migrate(db); err != nil {
 		t.Fatalf("Migrate() error = %v", err)
 	}
-	for _, table := range append(models.SyncTables, "sync_meta") {
+
+	for _, table := range models.SyncTables {
 		if !db.Migrator().HasTable(table) {
 			t.Errorf("table %q was not created", table)
+			continue
+		}
+		for _, column := range []string{"id", "updated_at", "is_deleted", "data", "rev"} {
+			if !db.Migrator().HasColumn(table, column) {
+				t.Errorf("table %q is missing column %q", table, column)
+			}
+		}
+		for _, index := range []string{"idx_" + table + "_updated_at", "idx_" + table + "_rev"} {
+			if !db.Migrator().HasIndex(table, index) {
+				t.Errorf("table %q is missing index %q", table, index)
+			}
+		}
+	}
+
+	if !db.Migrator().HasTable("sync_meta") {
+		t.Fatal(`table "sync_meta" was not created`)
+	}
+	for _, column := range []string{"id", "cleared_at", "seq", "epoch"} {
+		if !db.Migrator().HasColumn("sync_meta", column) {
+			t.Errorf("table sync_meta is missing column %q", column)
 		}
 	}
 }
@@ -75,8 +96,8 @@ func TestOpenCreatesDirectoryAndPragmas(t *testing.T) {
 	}
 }
 
-func TestMigrateUpgradesLegacySyncSchemaIdempotently(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "legacy.db")
+func TestMigrateInitializesEpochAndPreservesSyncMeta(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "my_mood.db")
 	db, err := Open(dbPath)
 	if err != nil {
 		t.Fatalf("Open() error = %v", err)
@@ -87,19 +108,6 @@ func TestMigrateUpgradesLegacySyncSchemaIdempotently(t *testing.T) {
 			_ = sqlDB.Close()
 		}
 	})
-
-	legacy := []string{
-		`CREATE TABLE "moods" (id TEXT PRIMARY KEY, updated_at INTEGER NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL)`,
-		`INSERT INTO "moods" (id, updated_at, is_deleted, data) VALUES ('old-mood', 200, 0, '{"id":"old-mood","updatedAt":200}')`,
-		`INSERT INTO "moods" (id, updated_at, is_deleted, data) VALUES ('older-mood', 100, 0, '{"id":"older-mood","updatedAt":100}')`,
-		`CREATE TABLE "sync_meta" (id INTEGER PRIMARY KEY CHECK (id = 1), cleared_at INTEGER NOT NULL DEFAULT 0)`,
-		`INSERT INTO "sync_meta" (id, cleared_at) VALUES (1, 999)`,
-	}
-	for _, stmt := range legacy {
-		if err := db.Exec(stmt).Error; err != nil {
-			t.Fatalf("legacy setup %q: %v", stmt, err)
-		}
-	}
 
 	if err := Migrate(db); err != nil {
 		t.Fatalf("Migrate() error = %v", err)
@@ -112,34 +120,34 @@ func TestMigrateUpgradesLegacySyncSchemaIdempotently(t *testing.T) {
 		Row().Scan(&seq, &clearedAt, &epoch); err != nil {
 		t.Fatalf("read sync_meta: %v", err)
 	}
-	if seq < 2 {
-		t.Errorf("seq = %d, want at least 2 after assigning legacy revisions", seq)
-	}
-	if clearedAt != 999 {
-		t.Errorf("cleared_at = %d, want existing 999 preserved", clearedAt)
+	if seq != 0 || clearedAt != 0 {
+		t.Errorf("fresh sync_meta = seq %d, cleared_at %d, want 0/0", seq, clearedAt)
 	}
 	if epoch == "" {
-		t.Error("epoch is empty, want generated database id")
+		t.Fatal("epoch is empty, want generated database id")
 	}
 
-	var revs []int64
-	if err := db.Table("moods").Order("updated_at ASC").Pluck("rev", &revs).Error; err != nil {
-		t.Fatalf("read moods rev: %v", err)
+	if err := db.Exec(`UPDATE "sync_meta" SET seq = 5, cleared_at = 999 WHERE id = 1`).Error; err != nil {
+		t.Fatalf("seed sync_meta: %v", err)
 	}
-	if len(revs) != 2 || revs[0] == 0 || revs[1] <= revs[0] {
-		t.Errorf("legacy revisions = %v, want strictly increasing positive revisions", revs)
-	}
-
 	if err := Migrate(db); err != nil {
 		t.Fatalf("second Migrate() error = %v", err)
 	}
+
 	var seqAfter int64
+	var clearedAtAfter int64
 	var epochAfter string
-	if err := db.Raw(`SELECT seq, epoch FROM "sync_meta" WHERE id = 1`).
-		Row().Scan(&seqAfter, &epochAfter); err != nil {
+	if err := db.Raw(`SELECT seq, cleared_at, epoch FROM "sync_meta" WHERE id = 1`).
+		Row().Scan(&seqAfter, &clearedAtAfter, &epochAfter); err != nil {
 		t.Fatalf("read sync_meta after second migrate: %v", err)
 	}
-	if seqAfter != seq || epochAfter != epoch {
-		t.Errorf("second migrate changed seq/epoch: %d/%q -> %d/%q", seq, epoch, seqAfter, epochAfter)
+	if seqAfter != 5 || clearedAtAfter != 999 || epochAfter != epoch {
+		t.Errorf(
+			"second migrate changed sync_meta: seq/cleared_at/epoch = %d/%d/%q, want 5/999/%q",
+			seqAfter,
+			clearedAtAfter,
+			epochAfter,
+			epoch,
+		)
 	}
 }

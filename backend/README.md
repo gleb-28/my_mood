@@ -148,8 +148,8 @@ server storage is one table per entity (`moods`, `scale_metrics`, `check_ins`,
 `data TEXT NOT NULL` JSON column and a server-assigned `rev INTEGER` change revision,
 with indexes on `updated_at` and `rev`. a singleton `sync_meta` table stores the global
 `cleared_at` clear marker, `seq` (latest revision / pull cursor) and `epoch` (stable
-database id for reset detection). migrations create/upgrade tables and indexes
-idempotently, backfilling `rev` for existing rows. see
+database id for reset detection). migrations idempotently create the current tables,
+indexes and singleton metadata row. see
 [`../docs/DATA.md`](../docs/DATA.md) for the full record and payload schema.
 
 ```bash

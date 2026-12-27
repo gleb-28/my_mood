@@ -13,8 +13,6 @@
 
 ## Backlog
 
-- [] drop old migration schemas
-
 ### P1 — critical
 
 // no items yet
@@ -32,6 +30,7 @@
 
 ## Done
 
+- [x] drop old migration schemas — removed legacy IndexedDB pre-v8 backfill/upgrade branches, backend SQLite old-schema upgrade/rev-backfill migrations, and the legacy localStorage pending-clear migration; current schemas are created idempotently, tests and docs updated
 - [x] release prep: aligned frontend package and lockfile version to 1.0.0 (matching the in-app version), added CHANGELOG for the initial release, renamed/organized README screenshots, verified docs links and release checks
 - [x] readme update (polishing + pictures + description): added badges, screenshot gallery with captions, consolidated feature overview, quick-start/sync/deployment links and updated project structure
 - [x] custom metric colors in css vars and adaptive to dark mode: scale metric presets/palette, check-in palette and tag group palette now use `--metric-color-*`, `--metric-preset-*` and `--tag-group-color-*` CSS custom properties with dark-mode overrides; legacy stored palette hex colors are normalized to tokens on load and chip tints use `color-mix` so CSS variables work without alpha string concatenation

@@ -61,9 +61,8 @@ use `updatedAt: 0`) are not stored. `SyncInput<T>` omits the metadata fields for
 new/edited payloads; repositories stamp and return the full record using a local
 logical clock (`stampActive`/`stampDeleted`/`nextSyncTimestamp`) so consecutive local
 writes are strictly ordered even within the same millisecond and never fall behind
-observed server timestamps. `normalizeSyncMeta()` backfills missing metadata during
-migrations and legacy backup imports; v8 of the IndexedDB schema also marks all
-pre-existing rows `dirty` so their first incremental sync uploads them.
+observed server timestamps. `normalizeSyncMeta()` fills in missing metadata for
+persisted records, backups and sync payloads.
 
 ### mood — `features/moods/data/mood.models.ts`
 
@@ -202,8 +201,7 @@ defined once in `core/data/idb.ts` (`MoodTrackerDBSchema`). version **9**.
 access is centralised through two helpers in `idb.ts`:
 
 - `getDB()` — returns a memoised `Promise<IDBPDatabase>`, opening the DB and creating the
-  current schema on first call (repairing/backfilling sync metadata on pre-v8 upgrades
-  and marking legacy records dirty).
+  current schema on first call.
 - `getStore(name, mode)` — typed object store for a given store and transaction mode.
   repositories use this exclusively; components never touch idb directly.
 
@@ -314,8 +312,8 @@ device. local writes use a strictly increasing logical timestamp
 (`stampActive`/`stampDeleted`/`nextSyncTimestamp`) so same-millisecond edits are
 distinct and new edits sort after observed server records/clear markers; clear and
 restore markers are also forced strictly past any marker already known locally. every
-record also carries a local-only `dirty` flag; IndexedDB v8 marks all legacy rows
-dirty so the first incremental cycle uploads pre-existing local data.
+record also carries a local-only `dirty` flag so incremental sync pushes changed
+records.
 
 each sync cycle:
 
@@ -386,8 +384,7 @@ server marker (`{ "stale": true }`). other devices pull the marker, physically c
 all local data stores before merging (so unknown ids, clock-ahead records and records
 below the marker are all removed), and then apply any legitimate post-clear records.
 normal single-record deletes still use soft-delete tombstones; only **Clear all data**
-is a global physical reset. the legacy `my_mood_pending_clear_at` localStorage key is
-migrated into IndexedDB `syncState` on startup.
+is a global physical reset.
 
 the global marker is stored in IndexedDB `syncState` (not localStorage) so it commits
 atomically with the local clear/merge. changing `apiBaseUrl` resets the cursor, epoch
@@ -396,8 +393,8 @@ in-flight request and leaves local data, server data, sync config, cursor and pe
 clear markers untouched; signing back in resumes sync when enabled. before building a
 push snapshot, `SyncRepository.snapshot(onlyDirty?)` defensively normalizes and
 persists metadata for any record missing `updatedAt`/`isDeleted` (moods fall back to
-`loggedAt`/`timestamp`, other stores to the current time), so legacy or
-interrupted-migration rows cannot fail backend validation.
+`loggedAt`/`timestamp`, other stores to the current time), so records with missing
+metadata cannot fail backend validation.
 
 ### automatic triggers
 
@@ -440,33 +437,11 @@ tombstones for ordinary deletes are retained on both sides (no pruning yet); glo
 **Clear all data** physically deletes rows instead. the local-only `dirty` flag is
 stripped before sending/exporting and never stored by the backend.
 
-## indexeddb schema version & history
+## indexeddb schema version
 
 the database is **`my_mood`**, schema version **9** (`core/data/idb.ts`). `getDB()`
-opens the connection and, on upgrade, idempotently creates any missing stores/indexes
-for the current schema. legacy migrations (copying from the old `mood-tracker-db`
-database or from `mood_tracker*` localStorage keys, and normalizing embedded
-metric/check-in objects) have been removed.
-
-### schema versions (`upgrade` in `getDB()`)
-
-- **v1** — `moods` (+ `by-timestamp` index).
-- **v2** — `appSettings`, `tags`, `tagGroups`.
-- **v3** — renamed settings stores to `scaleMetrics` / `checkInsSetting`.
-- **v4** — `checkInsSetting` → `checkIns`.
-- **v5** — backfills `updatedAt` and `isDeleted` on every existing record (moods use
-  `loggedAt`, falling back to `timestamp`; other stores use the migration time).
-- **v6** — re-runs the metadata backfill to repair databases that opened at v5 without
-  written metadata: the v5 migration used raw cursor callbacks on `idb`'s wrapped
-  transaction, so the callbacks never ran. the sync snapshot also normalizes records
-  defensively and persists any repaired metadata.
-- **v7** — adds the timezone-independent `day` key to existing moods (derived from
-  their local calendar date) and keeps `timestamp` anchored to local start of day.
-- **v8** — adds the `syncState` store for device-local clear markers and marks every
-  pre-existing record `dirty` so the first incremental sync uploads local data that
-  predates the dirty-flag protocol.
-- **v9** — re-runs the idempotent store/index creation without data backfill so a
-  database that reached v8 without `syncState` gets the missing store and sync works.
+opens the connection and idempotently creates any missing stores/indexes for the
+current schema. legacy schema upgrade/backfill migrations have been removed.
 
 ## backend sync storage (sqlite)
 
@@ -475,8 +450,8 @@ the optional Go backend stores a server-side mirror of syncable records in SQLit
 `BACKEND_DATA_DIR` to `/app/data`). SQLite uses pure-Go
 [`github.com/glebarez/sqlite`](https://github.com/glebarez/sqlite) (no CGO),
 WAL mode, `busy_timeout=5000`, `foreign_keys=ON`, and a single pooled connection.
-`database.Migrate` idempotently creates every table/index and upgrades older sync
-schemas in place.
+`database.Migrate` idempotently creates the current tables, indexes and singleton
+`sync_meta` row.
 
 | table           | content                            |
 | --------------- | ---------------------------------- |
@@ -501,8 +476,8 @@ indexes: `idx_<table>_updated_at` on `(updated_at)` and `idx_<table>_rev` on `(r
 a singleton `sync_meta` table `(id = 1)` stores `cleared_at` (global clear marker, `0`
 when never cleared), `seq` (latest assigned revision / pull cursor) and `epoch` (random
 database id generated on first migration; preserved across normal restarts, used by
-clients to detect a reset/replaced database). migration also assigns increasing `rev`
-values to pre-revision rows and adds `rev`/`seq`/`epoch` columns idempotently.
+clients to detect a reset/replaced database). legacy schema upgrade migrations have
+been removed.
 
 ### sync metadata & payload
 
@@ -659,7 +634,6 @@ interface BackupData {
   other devices pull the marker, physically clear all local data stores before merging
   post-clear records, and therefore remove records with ids the clearing device never
   saw and clock-ahead records that would otherwise survive a timestamp comparison.
-  `my_mood_pending_clear_at` is no longer used (migrated into `syncState` on startup).
 
 ### daylio csv import (merge)
 

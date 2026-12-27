@@ -82,8 +82,7 @@ equal values.
   cursor, server database epoch, and last-synced time) lives under
   `my_mood_sync_state`; clear markers (`appliedClearAt`, `pendingClearAt`) live in the
   device-local IndexedDB `syncState` store; the login token lives under
-  `my_mood_auth_token`. none of these are synced or included in backups (the legacy
-  `my_mood_pending_clear_at` localStorage key is migrated automatically).
+  `my_mood_auth_token`. none of these are synced or included in backups.
 - **when it runs:** after startup hydration once signed in, on enable or API key /
   server URL changes, and on **Sync now** as full reconciliations; on sign-in, on
   browser `online`, and 1 second after local data changes as incremental cycles
