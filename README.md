@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" alt="my_mood logo" width="160">
+</p>
+
 # my_mood
 
 [![ci](https://github.com/gleb-28/my_mood/actions/workflows/ci.yml/badge.svg)](https://github.com/gleb-28/my_mood/actions/workflows/ci.yml)
@@ -261,6 +265,7 @@ backend/            # Go API (Gin + GORM + SQLite)
 deploy/             # Docker Compose/VPS deploy script, config and docs
 docs/               # architecture and data documentation
 screenshots/        # screenshots used in this README
+logo.png                              # project logo used in this README
 docker-compose.yaml                   # local/self-hosted full-stack compose file (GHCR images)
 docker-compose.frontend.yaml          # frontend-only compose file using GHCR image (no backend)
 .github/workflows/release.yml         # tag-triggered GHCR image build and GitHub release
