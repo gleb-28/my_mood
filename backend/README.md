@@ -193,13 +193,16 @@ docker run --rm -p 8080:8080 \
 curl http://localhost:8080/api/health
 ```
 
-the multi-stage [`Dockerfile`](Dockerfile) builds a static binary without CGO
+the multi-stage [`Dockerfile`](Dockerfile) cross-compiles a static binary without CGO
 (`CGO_ENABLED=0`, `-trimpath -ldflags="-s -w"`) on `golang:1.27-alpine` and runs
 it on `alpine:3.22` with `ca-certificates`, `tzdata` and `/app/data` available
-for the SQLite database. in compose, the backend healthcheck hits
-`/api/health`; the frontend service depends on it being healthy. for the full
-stack with Nginx, the frontend-only compose file and VPS deployment, see
-[`../deploy/README.md`](../deploy/README.md).
+for the SQLite database. release tags publish multi-arch (`linux/amd64`,
+`linux/arm64`) images to `ghcr.io/gleb-28/my_mood-backend` via
+[`.github/workflows/release.yml`](../.github/workflows/release.yml); the root
+Compose files pull those published images rather than building locally. in
+compose, the backend healthcheck hits `/api/health`; the frontend service depends
+on it being healthy. for the full stack with Nginx, the frontend-only compose
+file and VPS deployment, see [`../deploy/README.md`](../deploy/README.md).
 
 ## checks
 

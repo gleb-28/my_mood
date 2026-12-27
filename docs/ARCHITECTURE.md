@@ -43,8 +43,11 @@ frontend/    # angular 22 PWA (Node/npm project)
 backend/     # go API (Gin + GORM + SQLite, no CGO)
 deploy/      # docker Compose/VPS deploy script, config and docs
 docs/        # architecture and data documentation
-docker-compose.yaml          # full-stack compose file
-docker-compose.frontend.yaml # frontend-only compose file (no backend)
+screenshots/ # README screenshots
+.github/workflows/ci.yml      # backend/frontend checks and builds
+.github/workflows/release.yml # tag-triggered GHCR images and GitHub release
+docker-compose.yaml          # full-stack compose file (GHCR images)
+docker-compose.frontend.yaml # frontend-only compose file (GHCR image, no backend)
 ```
 
 ## application shell & navigation
@@ -557,27 +560,34 @@ and available across devices.
   build arg `BUILD_CONFIGURATION` (`production` by default, `frontend-only` for the
   local-only build) on `node:24-alpine`, then copies output into pinned
   `nginx:1.30.9-alpine` (multi-arch digest) as a config template with `BACKEND_PORT=8080`.
-  `backend/Dockerfile` builds a static binary (`CGO_ENABLED=0`, `-trimpath -ldflags="-s -w"`)
+  `backend/Dockerfile` cross-compiles a static binary (`CGO_ENABLED=0`, `-trimpath -ldflags="-s -w"`)
   on `golang:1.27-alpine` and runs it on `alpine:3.22` with `ca-certificates`, `tzdata`,
-  `/app/data` and port `8080`.
-- **compose** — root `.env` (copy from `.env.example`) configures both files.
+  `/app/data` and port `8080`. build stages use `$BUILDPLATFORM` so multi-arch
+  release builds (`linux/amd64`, `linux/arm64`) run native toolchains.
+- **release** (`.github/workflows/release.yml`) — pushing a `v*` tag builds and
+  pushes `ghcr.io/gleb-28/my_mood-backend`, `my_mood-frontend` (production) and
+  `my_mood-frontend-only` (frontend-only build) with semver, short-SHA and `latest`
+  tags, then creates the GitHub release with generated notes.
+- **compose** — root `.env` (copy from `.env.example`) configures both files, and
+  both files pull published GHCR images selected by `IMAGE_TAG` (default `latest`).
   `docker-compose.yaml` runs the full stack: SQLite persisted via
   `BACKEND_DATA_DIR` (default `./backend/data`) mounted at `/app/data`; backend
   healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes
   `FRONTEND_PORT` (default `8877`) and healthchecks its own `/healthz`. both compose
   files configure `json-file` log rotation (`max-size: 10m`, `max-file: 3`) per
-  service. `docker-compose.frontend.yaml` runs only the frontend built with
-  `BUILD_CONFIGURATION=frontend-only`: auth is disabled, sync controls show a
+  service. `docker-compose.frontend.yaml` runs only the
+  `my_mood-frontend-only` image: auth is disabled, sync controls show a
   placeholder, no `.env` tokens are needed, `/healthz` stays healthy, and `/api/*`
   returns `502`.
 - **deploy** — [`../deploy/deploy.sh`](../deploy/deploy.sh) syncs the repo (including
   `.env.example` but never `.env`) to a VPS over SSH, preserves remote `.env`/SQLite
-  data, builds with `build --pull` before recreating containers with
+  data, pulls images with `pull` before recreating containers with
   `up -d --remove-orphans`, and skips `.env` checks when `FRONTEND_ONLY=true` in
   `deploy/deploy.env`. see [`../deploy/README.md`](../deploy/README.md).
 - **CI** (`.github/workflows/ci.yml`) — backend job runs `go vet ./...`,
   `go test ./...`, `go build ./cmd/api`; frontend job runs `npm ci`,
-  `npm run build` and `npm run build:frontend-only` on Node 24.
+  `npm run build` and `npm run build:frontend-only` on Node 24. the separate
+  release workflow runs on version tags.
 
 ## shared building blocks
 

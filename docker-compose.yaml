@@ -10,14 +10,13 @@ x-logging: &default-logging
 # Runtime configuration is read from the root .env file
 # (copy .env.example to .env and set strong, different AUTH_TOKEN and API_KEY
 # values). AUTH_TOKEN protects app login; API_KEY protects /api/sync. The other
-# defaults below are used when a variable is unset.
+# defaults below are used when a variable is unset. IMAGE_TAG selects the
+# published GHCR image tag (latest by default, or pin a release such as 1.0.0).
 
 services:
   # --- BACKEND (Go + Gin + GORM/SQLite) ---
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    image: ghcr.io/gleb-28/my_mood-backend:${IMAGE_TAG:-latest}
     container_name: my_mood-backend
     restart: unless-stopped
     logging: *default-logging
@@ -40,9 +39,7 @@ services:
 
   # --- FRONTEND (Angular PWA + Nginx reverse proxy) ---
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
+    image: ghcr.io/gleb-28/my_mood-frontend:${IMAGE_TAG:-latest}
     container_name: my_mood-frontend
     restart: unless-stopped
     logging: *default-logging

@@ -7,8 +7,25 @@ Nginx/Angular frontend via Docker Compose, with SQLite persisted under
 ## Prerequisites
 
 - Local machine: `bash`, `rsync`, and `ssh` access to the VPS.
-- VPS: Docker with the Compose plugin, and an SSH user that can run
-  `docker compose` and write to `VPS_PATH`.
+- VPS: Docker with the Compose plugin, outbound access to `ghcr.io`, and an SSH
+  user that can run `docker compose` and write to `VPS_PATH`.
+
+## Published images
+
+Release tags (`v*`) trigger [`.github/workflows/release.yml`](../.github/workflows/release.yml),
+which builds and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to GitHub
+Container Registry and creates a GitHub release:
+
+- `ghcr.io/gleb-28/my_mood-backend` — Go API
+- `ghcr.io/gleb-28/my_mood-frontend` — Angular PWA + Nginx (full-stack build, auth enabled)
+- `ghcr.io/gleb-28/my_mood-frontend-only` — Angular PWA + Nginx (frontend-only build, auth disabled)
+
+Images are tagged with the release version (`1.0.0`), `major.minor` (`1.0`),
+major (`1`), short commit SHA, and `latest` for stable releases. Both Compose
+files default to `latest`; set `IMAGE_TAG=1.0.0` in the server `.env` (or the
+shell environment for frontend-only) to pin a release. GHCR packages must be
+public for anonymous pulls, or the VPS must be logged in with
+`docker login ghcr.io` using a token with `read:packages`.
 
 ## Configure the target
 
@@ -51,6 +68,7 @@ server `.env` (for example generate each with `openssl rand -hex 16`).
 | `DB_PATH` | `./data/my_mood.db` | SQLite file inside the container (WORKDIR `/app`) |
 | `GIN_MODE` | `release` | `debug`, `release`, or `test` |
 | `BACKEND_DATA_DIR` | `./backend/data` | Host directory mounted at `/app/data` |
+| `IMAGE_TAG` | `latest` | GHCR image tag to pull (`latest` or a release such as `1.0.0`) |
 
 ## Deploy
 
@@ -78,10 +96,9 @@ The script:
 4. Requires a local root `.env` and validates server `AUTH_TOKEN` and `API_KEY`
    (set, non-empty, and different) for full-stack deploys; frontend-only deploys
    skip all `.env` checks.
-5. Builds images with `docker compose -f <compose file> build --pull` while the
-   existing containers keep running (a failed build leaves the current stack up),
-   then starts/recreates services with `up -d --remove-orphans`. Docker layer
-   caching is preserved between deploys.
+5. Pulls the published images with `docker compose -f <compose file> pull`
+   while the existing containers keep running (a failed pull leaves the current
+   stack up), then starts/recreates services with `up -d --remove-orphans`.
 
 ## Frontend-only deployment
 
@@ -90,18 +107,21 @@ To serve only the Angular PWA without the Go backend, set
 Locally, the equivalent is:
 
 ```bash
-docker compose -f docker-compose.frontend.yaml up -d --build
+docker compose -f docker-compose.frontend.yaml pull
+docker compose -f docker-compose.frontend.yaml up -d
 # open http://localhost:8877
 curl http://localhost:8877/healthz   # ok
 docker compose -f docker-compose.frontend.yaml down
 ```
 
-`docker-compose.frontend.yaml` needs no backend and no `.env` tokens; the deploy
-script skips all `.env` checks in this mode. It builds the Angular app with the
-`frontend-only` configuration (auth disabled, sync controls replaced by an
-unavailable placeholder) and uses `FRONTEND_PORT` from the root `.env` if
-present. Nginx still forwards `/api/*` (returning `502` until a backend is
-available), while local data works normally.
+`docker-compose.frontend.yaml` uses the published
+`ghcr.io/gleb-28/my_mood-frontend-only` image (built with the `frontend-only`
+configuration: auth disabled, sync controls replaced by an unavailable
+placeholder). It needs no backend and no `.env` tokens; the deploy script skips
+all `.env` checks in this mode. It uses `IMAGE_TAG` from the root `.env` if
+present and `FRONTEND_PORT` from the environment or root `.env`. Nginx still
+forwards `/api/*` (returning `502` until a backend is available), while local
+data works normally.
 
 ## Verify and operate
 

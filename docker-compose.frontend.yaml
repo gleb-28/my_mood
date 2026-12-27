@@ -8,16 +8,13 @@ x-logging: &default-logging
     max-file: '3'
 
 # Frontend-only deployment: serves the Angular PWA with Nginx and no backend.
-# Builds with auth disabled and a sync placeholder; /api/* returns 502 and the
-# app remains local-first in IndexedDB.
+# Uses the frontend-only GHCR image (auth disabled and sync placeholder);
+# /api/* returns 502 and the app remains local-first in IndexedDB.
+# IMAGE_TAG selects the published image tag (latest by default).
 
 services:
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        BUILD_CONFIGURATION: frontend-only
+    image: ghcr.io/gleb-28/my_mood-frontend-only:${IMAGE_TAG:-latest}
     restart: unless-stopped
     logging: *default-logging
     ports:

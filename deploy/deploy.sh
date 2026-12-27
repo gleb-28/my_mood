@@ -165,8 +165,8 @@ else
   echo "✓ Server .env has AUTH_TOKEN and API_KEY."
 fi
 
-echo "🐳 Building images..."
-docker compose -f "$COMPOSE_FILE" build --pull
+echo "📥 Pulling images..."
+docker compose -f "$COMPOSE_FILE" pull
 
 echo "🚀 Starting containers..."
 docker compose -f "$COMPOSE_FILE" up -d --remove-orphans

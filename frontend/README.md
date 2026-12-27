@@ -195,20 +195,28 @@ digest) with `nginx.conf` as an nginx config template. `BACKEND_PORT`
 defaults to `8080` and can be overridden at runtime (`docker run -e
 BACKEND_PORT=...`) to match the backend upstream port. to run the frontend
 together with the backend and SQLite volume, use the root compose setup described
-in [`../deploy/README.md`](../deploy/README.md).
+in [`../deploy/README.md`](../deploy/README.md), which pulls the published GHCR
+images instead of building locally.
 
-to run only the frontend container without a backend:
+release tags publish `ghcr.io/gleb-28/my_mood-frontend` (production) and
+`ghcr.io/gleb-28/my_mood-frontend-only` (frontend-only build) via
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) for
+`linux/amd64` and `linux/arm64`.
+
+to run only the frontend container without a backend using the published image:
 
 ```bash
-docker compose -f docker-compose.frontend.yaml up -d --build
+docker compose -f docker-compose.frontend.yaml pull
+docker compose -f docker-compose.frontend.yaml up -d
 # open http://localhost:8877
 curl http://localhost:8877/healthz   # ok
 ```
 
 Nginx resolves `backend` at request time, so the container starts and serves the
 PWA even when no backend is running; `/healthz` stays available and `/api/*`
-returns `502` until a backend exists. the frontend-only compose file passes
-`BUILD_CONFIGURATION=frontend-only`, which disables auth and shows the sync
+returns `502` until a backend exists. the frontend-only compose file uses the
+`my_mood-frontend-only` image, which was built with
+`BUILD_CONFIGURATION=frontend-only` to disable auth and show the sync
 placeholder, so the app works locally without any backend or `.env` tokens.
 
 ## docs

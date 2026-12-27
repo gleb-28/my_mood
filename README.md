@@ -123,8 +123,15 @@ cd my_mood
 cp .env.example .env
 openssl rand -hex 16   # generate AUTH_TOKEN, paste into .env as AUTH_TOKEN
 openssl rand -hex 16   # generate API_KEY, paste into .env as API_KEY (must differ)
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+Docker Compose pulls the published images from GitHub Container Registry
+(`ghcr.io/gleb-28/my_mood-backend` and `ghcr.io/gleb-28/my_mood-frontend`).
+`IMAGE_TAG` in `.env` defaults to `latest`; pin a release such as `IMAGE_TAG=1.0.0`
+for reproducible deployments. release images are published for `v*` tags by
+`.github/workflows/release.yml`.
 
 open <http://localhost:8877> and verify the API at
 <http://localhost:8877/api/health> (`{"status":"ok"}`). the app opens on a login
@@ -132,21 +139,23 @@ screen: read your generated `AUTH_TOKEN` with `grep '^AUTH_TOKEN=' .env` and
 enter it to unlock. Docker Compose reads the root `.env` file (copy from
 `.env.example`); `AUTH_TOKEN` is for app login (`/api/auth/verify`) and `API_KEY`
 is for `/api/sync` — both are required and must be different. adjust
-`FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`, or `BACKEND_DATA_DIR` there as
-needed. SQLite data is persisted in `./backend/data/my_mood.db` by default; stop
-the stack with `docker compose down`.
+`FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`, `BACKEND_DATA_DIR` or `IMAGE_TAG`
+there as needed. SQLite data is persisted in `./backend/data/my_mood.db` by
+default; stop the stack with `docker compose down`.
 
 frontend-only mode (no backend; serves the local-first PWA files only):
 
 ```bash
-docker compose -f docker-compose.frontend.yaml up -d --build
+docker compose -f docker-compose.frontend.yaml pull
+docker compose -f docker-compose.frontend.yaml up -d
 # open http://localhost:8877
 ```
 
-this build disables auth and replaces the sync controls with an unavailable
-placeholder, so no `.env` tokens or backend are needed; `/api/*` returns `502`.
+this uses the `ghcr.io/gleb-28/my_mood-frontend-only` image, which disables auth
+and replaces the sync controls with an unavailable placeholder, so no `.env`
+tokens or backend are needed; `/api/*` returns `502`.
 
-for local development without Docker see [frontend/README.md](frontend/README.md)
+to build the images locally instead, see [frontend/README.md](frontend/README.md)
 and [backend/README.md](backend/README.md). see
 [deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
 deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.
@@ -167,8 +176,8 @@ available across devices.
 2. paste it into the root `.env` as `API_KEY=...`, keeping `AUTH_TOKEN` set to
    a different value (see `.env.example`; the backend rejects equal tokens or a
    missing token).
-3. start the full stack with `docker compose up -d --build` (the Nginx frontend
-   proxies `/api/*` to the backend inside the same origin).
+3. start the full stack with `docker compose pull && docker compose up -d`
+   (the Nginx frontend proxies `/api/*` to the backend inside the same origin).
 4. open the app and sign in on the login screen with `AUTH_TOKEN` from `.env`
    (`grep '^AUTH_TOKEN=' .env`). the token is verified by the backend and cached
    on that device under `my_mood_auth_token`.
@@ -209,8 +218,9 @@ backend/            # Go API (Gin + GORM + SQLite)
 deploy/             # Docker Compose/VPS deploy script, config and docs
 docs/               # architecture and data documentation
 screenshots/        # screenshots used in this README
-docker-compose.yaml                   # local/self-hosted full-stack compose file
-docker-compose.frontend.yaml          # frontend-only compose file (no backend)
+docker-compose.yaml                   # local/self-hosted full-stack compose file (GHCR images)
+docker-compose.frontend.yaml          # frontend-only compose file using GHCR image (no backend)
+.github/workflows/release.yml         # tag-triggered GHCR image build and GitHub release
 ```
 
 ## feedback
