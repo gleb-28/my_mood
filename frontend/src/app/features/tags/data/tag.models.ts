@@ -1,4 +1,5 @@
 import { SyncInput, SyncMeta } from '@core/data/sync.models';
+import { TAG_GROUP_COLOR_TOKENS } from '@shared/helpers/color-tokens';
 
 // -- TAG GROUPS --
 
@@ -24,17 +25,7 @@ export interface TagWithStats extends Tag {
   dates: number[]; // timestamps
 }
 
-export const TAG_GROUP_COLORS = [
-  '#b03426',
-  '#d1600f',
-  '#d37f08',
-  '#637545',
-  '#2ca85b',
-  '#9FA0FF',
-  '#6061B6',
-  '#bf3956',
-  '#123458',
-];
+export const TAG_GROUP_COLORS = TAG_GROUP_COLOR_TOKENS;
 
 // UI-only storage key for expanded/collapsed tag panels.
 export const EXPANDED_TAGS_STORAGE_KEY = 'my_mood_expanded_tags';

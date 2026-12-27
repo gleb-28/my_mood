@@ -50,10 +50,7 @@
           @if (activeScaleMetrics && activeScaleMetrics.length > 0) {
             <div class="g-entry-scale-metrics">
               @for (scaleMetric of activeScaleMetrics; track scaleMetric.scaleMetricId) {
-                <div
-                  class="g-scale-metric-chip"
-                  [style.background-color]="scaleMetric.color + '20'"
-                >
+                <div class="g-scale-metric-chip" [style.--chip-color]="scaleMetric.color">
                   @if (scaleMetric.isEmoji) {
                     <span class="g-emoji-icon" style="font-size: 14px">{{ scaleMetric.icon }}</span>
                   } @else {
@@ -81,7 +78,7 @@
               @for (checkIn of activeEntryCheckIns; track checkIn.id) {
                 <div
                   class="g-scale-metric-chip g-check-in-chip"
-                  [style.background-color]="checkIn.color + '20'"
+                  [style.--chip-color]="checkIn.color"
                 >
                   @if (checkIn.isEmoji) {
                     <span class="g-emoji-icon" style="font-size: 14px">{{ checkIn.icon }}</span>

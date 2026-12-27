@@ -13,7 +13,6 @@
 
 ## Backlog
 
-- custom metric colors in css vars and adaptive to dark mode
 - readme update(polishing + pictures + desc on github)
 - release prep
 - [] drop old migration schemas
@@ -35,6 +34,7 @@
 
 ## Done
 
+- [x] custom metric colors in css vars and adaptive to dark mode: scale metric presets/palette, check-in palette and tag group palette now use `--metric-color-*`, `--metric-preset-*` and `--tag-group-color-*` CSS custom properties with dark-mode overrides; legacy stored palette hex colors are normalized to tokens on load and chip tints use `color-mix` so CSS variables work without alpha string concatenation
 - [x] dependency refresh: frontend on Angular 22 (`@angular/*` 22.3.x, CDK 22.3.5) with TypeScript 6.0 (Angular 22 peer range), Fontsource 6 (Material Icons asset path updated), latest Prettier/RxJS/tslib and Angular 22 migrations applied; backend Go modules updated (Gin 1.13, pure-Go SQLite 1.64, validator, QUIC and x/\* packages), `go mod tidy`, backend checks and both Angular builds pass
 - [x] docker & deployment polish: Nginx `/api/` 10 MiB body cap matching backend, no-cache for unhashed PWA/service-worker runtime files, gzip + basic security headers, pinned `nginx:1.30.9-alpine` multi-arch digest, Node 24 in frontend image/CI/docs, Compose `json-file` log rotation (10m × 3), deploy script syncs `.env.example`, skips `.env` checks for frontend-only, builds before recreating containers with `--pull` and cache preserved, backend `.dockerignore` ignores local `api`/`*.db*`, docs updated
 - [x] backend polishing refactor: split migration schema/versioning helpers, hardened JSON handling (reject `null`/array/trailing documents, return `413` for >10 MiB bodies), constant-time SHA-256 token checks, trusted-proxy disabled + `no-store`/`nosniff` API headers, cleaner sync repository helpers/query reuse, handler tests, `make check`, docs updated

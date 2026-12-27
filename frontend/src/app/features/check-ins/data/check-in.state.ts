@@ -3,6 +3,12 @@ import { CheckInsRepository } from './check-in.repository';
 import { CheckIn, CheckInInput } from './check-in.models';
 import { normalizeSyncMeta } from '@core/data/sync.models';
 import { NotificationService } from '@core/services/notification.service';
+import { normalizeMetricColor } from '@shared/helpers/color-tokens';
+
+function normalizeCheckIn(checkIn: CheckIn): CheckIn {
+  const color = normalizeMetricColor(checkIn.color);
+  return color === checkIn.color ? checkIn : { ...checkIn, color };
+}
 
 @Injectable({ providedIn: 'root' })
 export class CheckInsState {
@@ -21,7 +27,7 @@ export class CheckInsState {
     this._isLoading.set(true);
     this._error.set(null);
     try {
-      this._checkIns.set(await this.repo.getAll());
+      this._checkIns.set((await this.repo.getAll()).map(normalizeCheckIn));
     } catch (e) {
       this._error.set('Failed to load check-ins.');
     } finally {
@@ -44,7 +50,10 @@ export class CheckInsState {
 
   async add(checkIn: CheckInInput) {
     try {
-      const saved = await this.repo.put(checkIn);
+      const saved = await this.repo.put({
+        ...checkIn,
+        color: normalizeMetricColor(checkIn.color),
+      });
       this._checkIns.update((current) => [...current, saved]);
       this.notify.success(`added ${saved.label}`);
     } catch (e) {
@@ -56,7 +65,11 @@ export class CheckInsState {
   async update(id: string, data: Partial<CheckInInput>) {
     const existing = this.getById(id);
     if (!existing) return;
-    const updated = { ...existing, ...data };
+    const updated = {
+      ...existing,
+      ...data,
+      ...(data.color === undefined ? {} : { color: normalizeMetricColor(data.color) }),
+    };
     try {
       const saved = await this.repo.put(updated);
       this._checkIns.update((current) => current.map((c) => (c.id === id ? saved : c)));
@@ -82,7 +95,7 @@ export class CheckInsState {
   /** Replaces every check-in with the given set (used by backup import). */
   async replaceAll(checkIns: CheckIn[]) {
     const now = Date.now();
-    const normalized = checkIns.map((checkIn) => normalizeSyncMeta(checkIn, now));
+    const normalized = checkIns.map((checkIn) => normalizeSyncMeta(normalizeCheckIn(checkIn), now));
     try {
       await this.repo.replaceAll(normalized);
       this._checkIns.set(normalized.filter((checkIn) => !checkIn.isDeleted));

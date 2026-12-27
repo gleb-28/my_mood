@@ -117,7 +117,11 @@ interface ScaleMetricValue {
 `SCALE_METRIC_PRESETS` defines the two built-in preset definitions
 (`preset-stress`, `preset-energy`) without metadata; toggling a preset on stamps a
 fresh active record, so re-enabling it after a tombstone gets a newer timestamp.
-`SCALE_METRIC_COLORS` is the custom-metric color palette.
+`SCALE_METRIC_COLORS` is the custom-metric color palette. Palette entries,
+preset colors and tag group colors are CSS custom-property tokens (for example
+`var(--metric-color-1)` and `var(--metric-preset-stress)`) defined in
+`src/styles/_variables.scss` with light/dark variants; legacy palette hex
+values are normalized to tokens when records are loaded.
 
 ### check-ins — `features/check-ins/data/check-in.models.ts`
 

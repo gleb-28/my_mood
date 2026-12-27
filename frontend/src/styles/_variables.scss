@@ -11,6 +11,33 @@
   --accent-hover: #1ea6a3;
   --accent-light: rgba(91, 192, 190, 0.1);
 
+  // Custom metric & check-in color palette
+  --metric-color-1: #e65747;
+  --metric-color-2: #f97316;
+  --metric-color-3: #ff9808;
+  --metric-color-4: #637545;
+  --metric-color-5: #4add82;
+  --metric-color-6: #123458;
+  --metric-color-7: #9fa0ff;
+  --metric-color-8: #6061b6;
+  --metric-color-9: #ff6082;
+  --metric-color-10: #3a506b;
+
+  // Built-in scale tracker colors
+  --metric-preset-stress: #d9361e;
+  --metric-preset-energy: #f2a900;
+
+  // Tag group color palette
+  --tag-group-color-1: #b03426;
+  --tag-group-color-2: #d1600f;
+  --tag-group-color-3: #d37f08;
+  --tag-group-color-4: #637545;
+  --tag-group-color-5: #2ca85b;
+  --tag-group-color-6: #9fa0ff;
+  --tag-group-color-7: #6061b6;
+  --tag-group-color-8: #bf3956;
+  --tag-group-color-9: #123458;
+
   // Theme (Light Mode Default)
   --bg-primary: #ffffff;
   --bg-secondary: #f5f5f5;
@@ -28,6 +55,35 @@
     --accent: #47a1a0;
     --accent-hover: #188786;
     --accent-light: rgba(91, 192, 190, 0.1);
+
+    --mood-1: #bb3232; // Dark Red(Terrible)
+
+    // Lightened custom metric & check-in palette for dark backgrounds
+    --metric-color-1: #ff7b6b;
+    --metric-color-2: #ff9a52;
+    --metric-color-3: #ffc04d;
+    --metric-color-4: #b7cf8a;
+    --metric-color-5: #6fe5a0;
+    --metric-color-6: #8bb4e6;
+    --metric-color-7: #b9baff;
+    --metric-color-8: #9d9ef0;
+    --metric-color-9: #ff8aa5;
+    --metric-color-10: #93b2cc;
+
+    // Built-in scale tracker colors
+    --metric-preset-stress: #ff7b66;
+    --metric-preset-energy: #ffcb47;
+
+    // Lightened tag group palette for dark backgrounds
+    --tag-group-color-1: #ff7b6b;
+    --tag-group-color-2: #ff9a52;
+    --tag-group-color-3: #ffc04d;
+    --tag-group-color-4: #b7cf8a;
+    --tag-group-color-5: #6fe5a0;
+    --tag-group-color-6: #b9baff;
+    --tag-group-color-7: #9d9ef0;
+    --tag-group-color-8: #ff8aa5;
+    --tag-group-color-9: #8bb4e6;
 
     --bg-primary: #212424;
     --bg-secondary: #3a3d3d;

@@ -3,6 +3,12 @@ import { TagRepository } from './tag.repository';
 import { Tag, TagGroup, TagGroupInput, TagInput } from './tag.models';
 import { normalizeSyncMeta } from '@core/data/sync.models';
 import { NotificationService } from '@core/services/notification.service';
+import { normalizeTagGroupColor } from '@shared/helpers/color-tokens';
+
+function normalizeGroup(group: TagGroup): TagGroup {
+  const color = normalizeTagGroupColor(group.color);
+  return color === group.color ? group : { ...group, color };
+}
 
 @Injectable({ providedIn: 'root' })
 export class TagsState {
@@ -50,7 +56,7 @@ export class TagsState {
     this._error.set(null);
     try {
       const [groups, tags] = await Promise.all([this.repo.getGroups(), this.repo.getTags()]);
-      this._groups.set(groups);
+      this._groups.set(groups.map(normalizeGroup));
       this._tags.set(tags);
     } catch (e) {
       this._error.set('Failed to load tags.');
@@ -66,7 +72,7 @@ export class TagsState {
       id: 'group-' + crypto.randomUUID(),
       label,
       order: this._groups().length,
-      color,
+      color: normalizeTagGroupColor(color),
     };
     try {
       const saved = await this.repo.putGroup(group);
@@ -83,7 +89,11 @@ export class TagsState {
   async updateGroup(id: string, data: Partial<TagGroupInput>) {
     const existing = this._groups().find((g) => g.id === id);
     if (!existing) return;
-    const updated = { ...existing, ...data };
+    const updated = {
+      ...existing,
+      ...data,
+      ...(data.color === undefined ? {} : { color: normalizeTagGroupColor(data.color) }),
+    };
     try {
       const saved = await this.repo.putGroup(updated);
       this._groups.update((current) => current.map((g) => (g.id === id ? saved : g)));
@@ -142,7 +152,7 @@ export class TagsState {
         id: 'group-' + crypto.randomUUID(),
         label: group.label,
         order: this._groups().length,
-        color: group.color,
+        color: normalizeTagGroupColor(group.color),
       };
       groupId = newGroup.id;
     }
@@ -199,7 +209,7 @@ export class TagsState {
   /** Replaces all tag groups and tags (used by backup import). */
   async replaceAll(groups: TagGroup[], tags: Tag[]) {
     const now = Date.now();
-    const normalizedGroups = groups.map((group) => normalizeSyncMeta(group, now));
+    const normalizedGroups = groups.map((group) => normalizeSyncMeta(normalizeGroup(group), now));
     const normalizedTags = tags.map((tag) => normalizeSyncMeta(tag, now));
     try {
       await this.repo.replaceAll(normalizedGroups, normalizedTags);

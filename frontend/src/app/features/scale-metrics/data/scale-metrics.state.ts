@@ -8,6 +8,12 @@ import {
 } from './scale-metrics.models';
 import { normalizeSyncMeta } from '@core/data/sync.models';
 import { NotificationService } from '@core/services/notification.service';
+import { normalizeMetricColor } from '@shared/helpers/color-tokens';
+
+function normalizeMetric(metric: ScaleMetric): ScaleMetric {
+  const color = normalizeMetricColor(metric.color);
+  return color === metric.color ? metric : { ...metric, color };
+}
 
 // A scale metric value enriched with its settings definition for display.
 export interface ResolvedScaleMetric extends ScaleMetricValue {
@@ -39,7 +45,7 @@ export class ScaleMetricsState {
     this._isLoading.set(true);
     this._error.set(null);
     try {
-      this._metrics.set(await this.repo.getAll());
+      this._metrics.set((await this.repo.getAll()).map(normalizeMetric));
     } catch (e) {
       this._error.set('Failed to load metrics.');
     } finally {
@@ -84,7 +90,10 @@ export class ScaleMetricsState {
     const preset = SCALE_METRIC_PRESETS.find((p) => p.id === presetId);
     if (preset) {
       try {
-        const saved = await this.repo.put(preset);
+        const saved = await this.repo.put({
+          ...preset,
+          color: normalizeMetricColor(preset.color),
+        });
         this._metrics.update((current) => [...current, saved]);
         this.notify.success(`added ${saved.label} scale tracker`);
       } catch (e) {
@@ -100,7 +109,7 @@ export class ScaleMetricsState {
 
   async add(metric: ScaleMetricInput) {
     try {
-      const saved = await this.repo.put(metric);
+      const saved = await this.repo.put({ ...metric, color: normalizeMetricColor(metric.color) });
       this._metrics.update((current) => [...current, saved]);
       this.notify.success(`added ${saved.label}`);
     } catch (e) {
@@ -116,7 +125,9 @@ export class ScaleMetricsState {
   async addMany(metrics: ScaleMetricInput[]): Promise<boolean> {
     if (metrics.length === 0) return true;
     try {
-      const saved = await this.repo.putMany(metrics);
+      const saved = await this.repo.putMany(
+        metrics.map((metric) => ({ ...metric, color: normalizeMetricColor(metric.color) })),
+      );
       this._metrics.update((current) => [...current, ...saved]);
       this.notify.success(
         saved.length === 1 ? 'added 1 scale tracker' : `added ${saved.length} scale trackers`,
@@ -132,7 +143,11 @@ export class ScaleMetricsState {
   async update(id: string, data: Partial<ScaleMetricInput>) {
     const existing = this.getById(id);
     if (!existing) return;
-    const updated = { ...existing, ...data };
+    const updated = {
+      ...existing,
+      ...data,
+      ...(data.color === undefined ? {} : { color: normalizeMetricColor(data.color) }),
+    };
     try {
       const saved = await this.repo.put(updated);
       this._metrics.update((current) => current.map((m) => (m.id === id ? saved : m)));
@@ -158,7 +173,7 @@ export class ScaleMetricsState {
   /** Replaces every metric with the given set (used by backup import). */
   async replaceAll(metrics: ScaleMetric[]) {
     const now = Date.now();
-    const normalized = metrics.map((metric) => normalizeSyncMeta(metric, now));
+    const normalized = metrics.map((metric) => normalizeSyncMeta(normalizeMetric(metric), now));
     try {
       await this.repo.replaceAll(normalized);
       this._metrics.set(normalized.filter((metric) => !metric.isDeleted));

@@ -62,7 +62,7 @@
   @if (metrics.length > 0) {
     <div class="g-entry-scale-metrics">
       @for (metric of metrics; track metric.scaleMetricId) {
-        <div class="g-scale-metric-chip" [style.background-color]="metric.color + '20'">
+        <div class="g-scale-metric-chip" [style.--chip-color]="metric.color">
           @if (metric.isEmoji) {
             <span class="g-emoji-icon" style="font-size: 14px">{{ metric.icon }}</span>
           } @else {
@@ -82,10 +82,7 @@
   @if (entriesCheckIns.length > 0) {
     <div class="g-entry-scale-metrics">
       @for (checkIn of entriesCheckIns; track checkIn.id) {
-        <div
-          class="g-scale-metric-chip g-check-in-chip"
-          [style.background-color]="checkIn.color + '20'"
-        >
+        <div class="g-scale-metric-chip g-check-in-chip" [style.--chip-color]="checkIn.color">
           @if (checkIn.isEmoji) {
             <span class="g-emoji-icon" style="font-size: 14px">{{ checkIn.icon }}</span>
           } @else {

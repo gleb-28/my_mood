@@ -624,8 +624,10 @@ and available across devices.
   components instead of being imported globally. component-specific styling stays in
   each component's `.scss`.
 - theme tokens: `src/styles/_variables.scss` — CSS custom properties for mood colors
-  (`--mood-1`…`--mood-5`), accent, backgrounds, text, borders. a
-  `@media (prefers-color-scheme: dark)` block switches the palette automatically.
+  (`--mood-1`…`--mood-5`), accent, backgrounds, text, borders, custom metric/check-in
+  and tag group color palettes (`--metric-color-*`, `--metric-preset-*`,
+  `--tag-group-color-*`). a `@media (prefers-color-scheme: dark)` block switches the
+  palette automatically.
 - mixins (`hover` guards against stuck mobile hover): `src/styles/_mixins.scss`.
 - **lowercase UI**: `html, body { text-transform: lowercase; }` — every label, title and
   button is lowercase by default. `.section-title` re-forces uppercase for section

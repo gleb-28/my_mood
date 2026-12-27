@@ -1,4 +1,5 @@
 import { SyncInput, SyncMeta } from '@core/data/sync.models';
+import { METRIC_COLOR_TOKENS, SCALE_METRIC_PRESET_COLORS } from '@shared/helpers/color-tokens';
 
 // A user-configured scale metric (what the user creates in Settings).
 export interface ScaleMetric extends SyncMeta {
@@ -28,7 +29,7 @@ export const SCALE_METRIC_PRESETS: readonly ScaleMetricInput[] = [
     min: 1,
     max: 10,
     icon: 'waves',
-    color: '#D9361E',
+    color: SCALE_METRIC_PRESET_COLORS.stress,
     isPreset: true,
     isEmoji: false,
   },
@@ -38,21 +39,10 @@ export const SCALE_METRIC_PRESETS: readonly ScaleMetricInput[] = [
     min: 1,
     max: 10,
     icon: 'bolt',
-    color: '#F2A900',
+    color: SCALE_METRIC_PRESET_COLORS.energy,
     isPreset: true,
     isEmoji: false,
   },
 ];
 
-export const SCALE_METRIC_COLORS = [
-  '#E65747',
-  '#f97316',
-  '#FF9808',
-  '#637545',
-  '#4ADD82',
-  '#123458',
-  '#9FA0FF',
-  '#6061B6',
-  '#FF6082',
-  '#3A506B',
-];
+export const SCALE_METRIC_COLORS = METRIC_COLOR_TOKENS;
