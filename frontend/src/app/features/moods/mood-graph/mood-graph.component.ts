@@ -9,10 +9,26 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { MoodEntry, MOOD_SCALE, MoodScore } from '@features/moods/data/mood.models';
+import {
+  MoodEntry,
+  MOOD_SCALE,
+  MoodScore,
+  moodColorForAverage,
+} from '@features/moods/data/mood.models';
 import { buildMoodSeries, buildYearMoodSeries } from '@features/history/data/history.stats';
 import { HistoryRange } from '@features/history/data/history.models';
 import { lineChart } from 'chartist';
+import {
+  MOOD_GRAPH_CHART_PADDING,
+  MOOD_GRAPH_HIGH,
+  MOOD_GRAPH_LOW,
+  MOOD_GRAPH_Y_TICKS,
+} from './mood-graph.constants';
+import {
+  applyMoodGraphColors,
+  createMoodGraphGradientId,
+  removeMoodGraphGradient,
+} from './mood-graph-colors';
 
 @Component({
   selector: 'app-mood-graph',
@@ -31,8 +47,8 @@ export class MoodGraphComponent implements OnDestroy {
   chartContainer = viewChild<ElementRef<HTMLDivElement>>('chartContainer');
 
   private chart: ReturnType<typeof lineChart> | null = null;
-
-  protected readonly MOOD_SCALE = MOOD_SCALE;
+  private chartCleanup: (() => void) | null = null;
+  private readonly gradientId = createMoodGraphGradientId();
 
   protected moodData = computed(() =>
     this.range() === 'year'
@@ -57,16 +73,19 @@ export class MoodGraphComponent implements OnDestroy {
   });
 
   ngOnDestroy() {
-    this.detachChart();
+    this.destroyChart();
   }
 
-  private detachChart() {
-    this.chart?.detach();
+  private destroyChart(): void {
+    this.chartCleanup?.();
+    this.chartCleanup = null;
+    this.chart?.destroy();
     this.chart = null;
+    removeMoodGraphGradient(this.chartContainer()?.nativeElement, this.gradientId);
   }
 
   private renderChart() {
-    this.detachChart();
+    this.destroyChart();
     const container = this.chartContainer()?.nativeElement;
     if (!container) return;
 
@@ -76,16 +95,16 @@ export class MoodGraphComponent implements OnDestroy {
 
     if (series.every((v) => v === null)) return;
 
-    this.chart = lineChart(
+    const chart = lineChart(
       container,
       { labels, series: [series] },
       {
-        low: 0.5,
-        high: 5.5,
+        low: MOOD_GRAPH_LOW,
+        high: MOOD_GRAPH_HIGH,
         showArea: true,
         showPoint: true,
         fullWidth: true,
-        chartPadding: { top: 0, right: 18, bottom: 0, left: 0 },
+        chartPadding: MOOD_GRAPH_CHART_PADDING,
         lineSmooth: true,
         axisX: {
           showLabel: true,
@@ -105,7 +124,7 @@ export class MoodGraphComponent implements OnDestroy {
         axisY: {
           showLabel: true,
           showGrid: true,
-          ticks: [1, 2, 3, 4, 5],
+          ticks: [...MOOD_GRAPH_Y_TICKS],
           labelInterpolationFnc: (value: MoodScore) => {
             if (value >= 1 && value <= 5) return MOOD_SCALE[value].icon;
             return null;
@@ -113,14 +132,17 @@ export class MoodGraphComponent implements OnDestroy {
         },
       },
     );
+    this.chart = chart;
+
+    const colors = this.graphPoints().map((point) => MOOD_SCALE[point.score].color);
+    const applyColors = () => applyMoodGraphColors(container, colors, this.gradientId);
+    applyColors();
+    // Keep the coloring when Chartist re-renders in place (resize/fonts).
+    chart.on('mount', applyColors);
+    this.chartCleanup = () => chart.off('mount', applyColors);
   }
 
   getAverageColor(): string {
-    const avg = this.averageScore();
-    if (avg >= 4.5) return this.MOOD_SCALE[5].color;
-    if (avg >= 3.5) return this.MOOD_SCALE[4].color;
-    if (avg >= 2.5) return this.MOOD_SCALE[3].color;
-    if (avg >= 1.5) return this.MOOD_SCALE[2].color;
-    return this.MOOD_SCALE[1].color;
+    return moodColorForAverage(this.averageScore());
   }
 }
