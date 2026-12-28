@@ -9,13 +9,13 @@ import { DialogService } from '@shared/services/dialog.service';
 import { NotificationService } from '@core/services/notification.service';
 import { AuthService } from '@core/services/auth.service';
 import { BackupService } from './data/backup.service';
-import { DEFAULT_SYNC_CONFIG, SyncService } from '@core/services/sync.service';
-import {
-  SegmentedToggleComponent,
-  SegmentedToggleOption,
-} from '@shared/ui/segmented-toggle/segmented-toggle.component';
+import { SyncService } from '@core/services/sync.service';
+import { DEFAULT_SYNC_CONFIG } from '@core/services/sync.constants';
+import { SegmentedToggleComponent } from '@shared/ui/segmented-toggle/segmented-toggle.component';
 import { ToggleComponent } from '@shared/ui/toggle/toggle.component';
 import { environment } from '../../../environments/environment';
+import { APP_VERSION } from '@core/app-version';
+import { WEEK_START_OPTIONS } from './settings.constants';
 
 @Component({
   selector: 'app-settings',
@@ -43,12 +43,10 @@ export class SettingsComponent {
 
   protected readonly authEnabled = environment.authEnabled;
   protected readonly syncEnabled = environment.syncEnabled;
+  protected readonly appVersion = APP_VERSION;
   protected entryCount = this.moodState.entries().length;
 
-  protected readonly weekStartOptions: readonly SegmentedToggleOption<0 | 1>[] = [
-    { id: 0, label: 'sunday' },
-    { id: 1, label: 'monday' },
-  ];
+  protected readonly weekStartOptions = WEEK_START_OPTIONS;
 
   protected readonly apiKeyDraft = signal('');
   protected readonly apiBaseUrlDraft = signal(DEFAULT_SYNC_CONFIG.apiBaseUrl);

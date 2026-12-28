@@ -56,11 +56,11 @@ function periodSeries(
 ): {
   labels: string[];
   series: (number | null)[];
-  points: { label: string; score: number; timestamp: number }[];
+  points: { label: string; score: MoodScore; timestamp: number }[];
 } {
   const labels: string[] = [];
   const series: (number | null)[] = [];
-  const points: { label: string; score: number; timestamp: number }[] = [];
+  const points: { label: string; score: MoodScore; timestamp: number }[] = [];
   const byDay = buildDayEntryMap(entries);
 
   for (const day of periodDays(date, range)) {
@@ -246,7 +246,7 @@ export function buildMoodSeries(
 ): {
   labels: string[];
   series: (number | null)[];
-  points: { label: string; score: number; timestamp: number }[];
+  points: { label: string; score: MoodScore; timestamp: number }[];
 } {
   return periodSeries(entries, date, range);
 }
@@ -334,11 +334,11 @@ export function buildYearMoodSeries(
 ): {
   labels: string[];
   series: (number | null)[];
-  points: { label: string; score: number; timestamp: number }[];
+  points: { label: string; score: MoodScore; timestamp: number }[];
 } {
   const labels: string[] = [];
   const series: (number | null)[] = [];
-  const points: { label: string; score: number; timestamp: number }[] = [];
+  const points: { label: string; score: MoodScore; timestamp: number }[] = [];
   const byDay = buildDayEntryMap(entries);
 
   for (const day of daysOfYear(date.getFullYear())) {

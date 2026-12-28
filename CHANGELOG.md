@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-28
+
+### Added
+
+- toast notification confirming the app was updated to the new version, shown after the PWA reloads into the updated build.
+- in-app version now comes from a shared constant and displays `1.0.1` in Settings.
+- mood-colored history graphs: mood graph dots use each entry's mood color and the line and area use a matching horizontal SVG gradient.
+
+### Changed
+
+- Chartist graphs now clean up their chart instances, event listeners and generated SVG gradients on teardown.
+- service and component constants moved into dedicated `*.constants.ts` modules; shared mood scores live in `MOOD_SCORES`.
+
 ## [1.0.0] - 2026-12-27
 
 Initial public release of my_mood.
@@ -34,4 +47,5 @@ Initial public release of my_mood.
 - documentation for architecture, data model, frontend, backend and deployment.
 - MIT license.
 
+[1.0.1]: https://github.com/gleb-28/my_mood/releases/tag/v1.0.1
 [1.0.0]: https://github.com/gleb-28/my_mood/releases/tag/v1.0.0

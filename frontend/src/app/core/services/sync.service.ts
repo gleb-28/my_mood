@@ -12,30 +12,21 @@ import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.st
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
 import { AppSettingsState } from '@features/settings/data/app-settings.state';
+import {
+  DEFAULT_SYNC_CONFIG,
+  LOCAL_CHANGE_SYNC_DELAY_MS,
+  RETRY_BASE_DELAY_MS,
+  RETRY_JITTER_RATIO,
+  RETRY_MAX_DELAY_MS,
+  SYNC_CONFIG_KEY,
+  SYNC_STATE_KEY,
+  SYNC_STATE_VERSION,
+  type SyncConfig,
+} from './sync.constants';
 
-/** Device-local sync configuration (never synced and never included in backups). */
-export interface SyncConfig {
-  readonly enabled: boolean;
-  readonly apiKey: string;
-  /** Backend API base URL; defaults to the same-origin `/api` Nginx proxy. */
-  readonly apiBaseUrl: string;
-}
-
-export const DEFAULT_SYNC_CONFIG: SyncConfig = {
-  enabled: false,
-  apiKey: '',
-  apiBaseUrl: '/api',
-};
+export type { SyncConfig } from './sync.constants';
 
 export type SyncStatus = 'disabled' | 'idle' | 'syncing' | 'error';
-
-const SYNC_CONFIG_KEY = 'my_mood_sync_config';
-const SYNC_STATE_KEY = 'my_mood_sync_state';
-const SYNC_STATE_VERSION = 3;
-const LOCAL_CHANGE_SYNC_DELAY_MS = 1000;
-const RETRY_BASE_DELAY_MS = 2000;
-const RETRY_MAX_DELAY_MS = 60000;
-const RETRY_JITTER_RATIO = 0.2;
 
 interface SyncCursorState {
   version: number;
@@ -562,10 +553,13 @@ export class SyncService {
     );
     const jitter = Math.floor(exponential * RETRY_JITTER_RATIO * Math.random());
     this.clearRetryTimer();
-    this.retryTimer = setTimeout(() => {
-      this.retryTimer = undefined;
-      void this.startSync(false);
-    }, Math.min(RETRY_MAX_DELAY_MS, exponential + jitter));
+    this.retryTimer = setTimeout(
+      () => {
+        this.retryTimer = undefined;
+        void this.startSync(false);
+      },
+      Math.min(RETRY_MAX_DELAY_MS, exponential + jitter),
+    );
   }
 
   private async isStalePushResponse(response: Response): Promise<boolean> {
@@ -631,9 +625,7 @@ export class SyncService {
         if (isAbortError(error)) throw error;
         // Ignore non-JSON error bodies.
       }
-      const message = detail
-        ? `sync failed: ${detail}`
-        : `sync failed (http ${response.status})`;
+      const message = detail ? `sync failed: ${detail}` : `sync failed (http ${response.status})`;
       throw new SyncRequestError(message, isRetryableStatus(response.status));
     }
     return response;

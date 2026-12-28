@@ -1,8 +1,5 @@
 import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
-
-const MONTH_LABELS = Array.from({ length: 12 }, (_, month) =>
-  new Date(2024, month, 1).toLocaleDateString(undefined, { month: 'short' }),
-);
+import { MONTH_LABELS } from './monthly-activity-bar-graph.constants';
 
 /**
  * Compact bar graph of activity counts per month (Jan–Dec). Used in the year view

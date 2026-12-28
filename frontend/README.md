@@ -1,7 +1,8 @@
 # my_mood frontend
 
-angular 22 progressive web app (PWA) for `my_mood`: a mobile-first, local-first
-mood tracker. all user data lives in the browser (IndexedDB), so the app works offline after
+angular 22 progressive web app (PWA) for `my_mood`: a mobile-first, local-first,
+privacy-first mood tracker. no accounts, no cloud, no ads, no telemetry. all user
+data lives in the browser (IndexedDB), so the app works offline after
 the first sign-in. it is built to static files and served by Nginx, which
 reverse-proxies `/api/` requests to the Go backend in
 [`../backend/`](../backend/README.md). the app login screen verifies the root
@@ -55,8 +56,8 @@ the app is locked behind a single token login gate:
 - to rotate the login token, update `AUTH_TOKEN` in the root `.env`, restart the
   stack, then sign out and sign in again with the new token on each device.
 - the frontend-only build (`frontend-only` configuration) compiles with auth
-  disabled: there is no login gate, no sign-out control, and the app opens
-  directly on `/log`. it needs no backend or tokens.
+  and the sync controls disabled: there is no login gate or sign-out control,
+  and the app opens directly on `/log`. it needs no backend or tokens.
 
 ## sync
 
@@ -75,8 +76,9 @@ equal values.
   `/api`, and enable the toggle.
 - **production compose:** Nginx proxies same-origin `/api/` to the backend; sign
   in with `AUTH_TOKEN`, then configure **Sync API key** with `API_KEY` in Settings.
-- **frontend-only build:** sync settings are replaced by an unavailable
-  placeholder; sync is disabled at build time and no `.env` tokens are needed.
+- **frontend-only build:** auth and the sync controls are disabled at build
+  time (sync settings show an unavailable placeholder), so no `.env` tokens or
+  backend are needed.
 - **storage:** the sync config (`enabled`, `apiKey`, `apiBaseUrl`) is saved per
   device in `localStorage` under `my_mood_sync_config`; sync progress (server revision
   cursor, server database epoch, and last-synced time) lives under
@@ -110,17 +112,17 @@ equal values.
   validation, tombstone, clear-marker, and error behavior and the root
   [`README.md`](../README.md#enable-sync-optional) for end-user setup steps.
 
-### scripts
+## scripts
 
 | command | purpose |
 | --- | --- |
 | `npm start` | angular dev server on `http://localhost:4200` with `/api` proxy |
-| `npm run start:frontend-only` | dev server with the `frontend-only` configuration (auth disabled, sync placeholder) |
+| `npm run start:frontend-only` | dev server with the `frontend-only` configuration (auth and sync controls disabled) |
 | `npm run build` | full-stack production build to `dist/my_mood/browser`; `postbuild` patches the service-worker shell config |
-| `npm run build:frontend-only` | frontend-only build (auth disabled, sync placeholder) with the same service-worker patch |
+| `npm run build:frontend-only` | frontend-only build (auth and sync controls disabled) with the same service-worker patch |
 | `npm run watch` | development build in watch mode |
 
-### type checks
+## type checks
 
 ```bash
 npx tsc --noEmit -p tsconfig.app.json
@@ -171,6 +173,10 @@ frontend/
     no-store, must-revalidate` for `index.html`, `ngsw.json`, the web manifest,
     and unhashed service-worker runtime scripts (`ngsw-worker.js`,
     `safety-worker.js`, `worker-basic.min.js`).
+- **PWA updates** — `PwaUpdateService` checks for a new service worker every 2 minutes,
+  shows the reload banner on `VERSION_READY`, and shows a one-time toast after reloading
+  into the updated build. `APP_VERSION` in `src/app/core/app-version.ts` is shown in
+  Settings and used by update notifications.
 - **`ngsw-config.json` + `scripts/patch-ngsw-shell.mjs`** — PWA offline shell and
   eager/lazy chunk caching. the postbuild script moves entry chunks referenced
   by `index.html` (main, styles, modulepreloaded shared chunks) into the
@@ -218,8 +224,8 @@ Nginx resolves `backend` at request time, so the container starts and serves the
 PWA even when no backend is running; `/healthz` stays available and `/api/*`
 returns `502` until a backend exists. the frontend-only compose file uses the
 `my_mood-frontend-only` image, which was built with
-`BUILD_CONFIGURATION=frontend-only` to disable auth and show the sync
-placeholder, so the app works locally without any backend or `.env` tokens.
+`BUILD_CONFIGURATION=frontend-only` to disable auth and the sync controls, so
+the app works locally without any backend or `.env` tokens.
 
 ## docs
 

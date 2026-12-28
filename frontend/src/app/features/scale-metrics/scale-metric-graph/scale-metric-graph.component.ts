@@ -57,16 +57,16 @@ export class ScaleMetricGraphComponent implements OnDestroy {
   });
 
   ngOnDestroy() {
-    this.detachChart();
+    this.destroyChart();
   }
 
-  private detachChart() {
-    this.chart?.detach();
+  private destroyChart() {
+    this.chart?.destroy();
     this.chart = null;
   }
 
   private renderChart() {
-    this.detachChart();
+    this.destroyChart();
     const container = this.chartContainer()?.nativeElement;
     if (!container) return;
 

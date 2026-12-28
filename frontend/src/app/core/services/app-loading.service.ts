@@ -13,9 +13,7 @@ import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.st
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
 import { SyncService } from '@core/services/sync.service';
-
-const MIN_INITIAL_LOADER_MS = 300;
-const MIN_ROUTE_PROGRESS_MS = 350;
+import { MIN_INITIAL_LOADER_MS, MIN_ROUTE_PROGRESS_MS } from './app-loading.constants';
 
 /**
  * Owns app-level loading state:

@@ -3,7 +3,7 @@ import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.st
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
 import { ScaleMetricValue } from '@features/scale-metrics/data/scale-metrics.models';
-import { MoodEntry, MoodScore } from './mood.models';
+import { MOOD_SCORES, MoodEntry, MoodScore } from './mood.models';
 
 /** The value-only payload produced by a mood entry form. */
 export interface MoodEntryPayload {
@@ -27,7 +27,7 @@ export class MoodEntryForm {
   private checkInsState = inject(CheckInsState);
   private tagsState = inject(TagsState);
 
-  readonly scores = [1, 2, 3, 4, 5] as const;
+  readonly scores = MOOD_SCORES;
 
   readonly selectedScore = signal<MoodScore | undefined>(undefined);
   readonly note = signal('');

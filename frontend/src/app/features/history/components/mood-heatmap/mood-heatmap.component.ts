@@ -8,7 +8,7 @@ import {
   viewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { MOOD_SCALE, MoodScore } from '@features/moods/data/mood.models';
+import { MOOD_SCALE, MOOD_SCORES, MoodScore } from '@features/moods/data/mood.models';
 import { CalendarDay, HeatmapCell, HeatmapLayout, YearHeatmap } from '../../data/history.models';
 
 interface VerticalHeatmapRow {
@@ -44,7 +44,7 @@ export class MoodHeatmapComponent {
   private scrollContainer = viewChild<ElementRef<HTMLDivElement>>('heatmapScroll');
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
-  protected readonly scores = [1, 2, 3, 4, 5] as const;
+  protected readonly scores = MOOD_SCORES;
 
   private heatmapYear = computed(() => this.data().days[0]?.date.getFullYear());
 

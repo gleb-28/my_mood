@@ -1,9 +1,6 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { LocalStorageService } from '@core/services/local-storage.service';
-import {
-  SegmentedToggleComponent,
-  SegmentedToggleOption,
-} from '@shared/ui/segmented-toggle/segmented-toggle.component';
+import { SegmentedToggleComponent } from '@shared/ui/segmented-toggle/segmented-toggle.component';
 import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.state';
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
@@ -22,6 +19,7 @@ import { HistoryGraphsComponent } from '@features/history/components/history-gra
 import { HistoryCheckInsComponent } from '@features/history/components/history-check-ins/history-check-ins.component';
 import { HistoryTagsComponent } from '@features/history/components/history-tags/history-tags.component';
 import { HistoryLogComponent } from '@features/history/components/history-log/history-log.component';
+import { HEATMAP_LAYOUT_OPTIONS } from './year-view.constants';
 
 /**
  * Year subpage of History: mood heatmap instead of the month calendar, yearly mood
@@ -63,10 +61,7 @@ export class YearViewComponent {
   protected tagGroups = this.tagsState.groups;
   protected tags = this.tagsState.tags;
 
-  protected readonly heatmapLayoutOptions: readonly SegmentedToggleOption<HeatmapLayout>[] = [
-    { id: 'weeks', label: 'weeks', icon: 'vertical_distribute' },
-    { id: 'months', label: 'months', icon: 'horizontal_distribute' },
-  ];
+  protected readonly heatmapLayoutOptions = HEATMAP_LAYOUT_OPTIONS;
 
   protected heatmapLayout = signal<HeatmapLayout>(this.readHeatmapLayout());
 

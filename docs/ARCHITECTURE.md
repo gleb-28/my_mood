@@ -56,7 +56,11 @@ docker-compose.frontend.yaml # frontend-only compose file (GHCR image, no backen
 - `app.config.ts` wires the router (`withViewTransitions()`), the service worker
   (enabled in production, `registerWhenStable:30000`) and global error listeners.
 - `App` (`app.ts`) is a minimal root: its `app.html` renders only the
-  `<router-outlet>` and the PWA update banner. `pwaUpdate.init()` runs at startup.
+  `<router-outlet>` and the PWA update banner. `pwaUpdate.init()` runs at startup:
+  it checks for a new service worker every 2 minutes, shows the reload banner on
+  `VERSION_READY`, and shows a one-time post-update toast after reloading into a
+  new build (tracked through localStorage pending/last-seen version markers, with
+  a fallback for builds that predate version tracking).
 - the login page (`features/auth/login`) is a full-screen route outside the app
   shell and uses `favicon.ico` as its logo. no bottom nav is rendered there because
   the authenticated shell has not been loaded.
@@ -112,6 +116,7 @@ src/app/
 ├── app.ts / app.html           # minimal root shell: router-outlet + PWA update banner
 ├── app-shell.component.*       # lazy authenticated shell: nav, content area, loader/progress
 ├── core/                       # cross-cutting infrastructure (no feature UI)
+│   ├── app-version.ts          # shared APP_VERSION shown in Settings and update toasts
 │   ├── data/
 │   │   ├── idb.ts              # THE single IndexedDB connection + schema
 │   │   ├── sync.models.ts      # shared SyncMeta + stamp/normalize helpers
@@ -126,7 +131,7 @@ src/app/
 │       ├── auth.service.ts            # AUTH_TOKEN login, /api/auth/verify, cached token
 │       ├── local-storage.service.ts   # typed JSON wrapper around localStorage
 │       ├── notification.service.ts    # transient toasts (lightweight DOM toasts)
-│       ├── pwa-update.service.ts      # service-worker update prompts
+│       ├── pwa-update.service.ts      # service-worker update prompts + post-update toast
 │       ├── sync-trigger.service.ts    # repository-write signal for debounced pushes
 │       └── sync.service.ts            # optional /api/sync pull/merge/push client
 │
@@ -137,7 +142,7 @@ src/app/
 │   │   ├── log/                 # "log today" page (LogComponent)
 │   │   ├── day-entry-modal/     # create/edit/delete a specific day's entry
 │   │   ├── mood-entry-fields/   # shared mood entry form fields (MoodEntryFieldsComponent)
-│   │   └── mood-graph/          # mood line chart (month / week series)
+│   │   └── mood-graph/          # mood-colored line chart (month / week / year series)
 │   ├── scale-metrics/           # scale-metric definitions (sliders)
 │   │   ├── data/                # models, repository, state, ScaleMetricForm
 │   │   ├── manage-scale-metrics/  # settings UI for scale metrics
@@ -177,6 +182,11 @@ src/app/
     ├── pipes/                  # logged-at pipe
     └── services/               # dialog.service.ts (confirm prompt service)
 ```
+
+service and component constants live in sibling `<name>.constants.ts` modules
+(for example `mood-graph.constants.ts`, `sync.constants.ts`); shared feature
+domain constants such as `MOOD_SCALE` and `MOOD_SCORES` live in `*.models.ts`.
+components and services import these values instead of declaring constants inline.
 
 `src/environments/environment.ts` and `src/environments/environment.frontend-only.ts`
 define build-time `authEnabled` and `syncEnabled` flags; Angular's `frontend-only`
@@ -332,7 +342,9 @@ see [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
   - **mood count** (`MoodCountsComponent`) — bar per score with counts and percentages.
   - **graphs** (`HistoryGraphsComponent`) — `MoodGraphComponent` (chartist line) plus one
     collapsible `ScaleMetricGraphComponent` per active metric; expanded/collapsed state in
-    `localStorage`. week graphs always keep all seven day slots with day-number labels;
+    `localStorage`. mood graph dots use each entry's mood color (`--mood-*`), and the line
+    and area use a matching horizontal SVG gradient that is rebuilt on chart re-render and
+    removed on teardown. week graphs always keep all seven day slots with day-number labels;
     month graphs trim to days with data.
   - **check-ins** (`HistoryCheckInsComponent`) — `CheckInMapList` per check-in; completed-day
     strip labels follow the active range.
@@ -361,6 +373,8 @@ see [`DATA.md`](./DATA.md) for the exact schema, records and relationships.
 - `ManageCheckInsComponent` — add/edit/delete check-in toggles.
 - `ManageTagsComponent` — manage tag groups (label/color/order) and tags inside them.
 - **general** — week start day (Sunday/Monday), persisted as a singleton document.
+- **about** — shows the shared in-app version (`APP_VERSION`) and total entry count, plus
+  the privacy note and source link.
 - **sync** — device-local sync controls backed by `SyncService`: enable/disable toggle
   (requires a sync API key), password **Sync API key** field (the root `.env`
   `API_KEY`, separate from the login `AUTH_TOKEN`), server API base URL (default
@@ -626,7 +640,7 @@ and available across devices.
 | Date helpers                                        | `shared/helpers/date.helpers.ts`                         | `startOfDay`, `startOfMonth`, `endOfMonth`, `isSameDay`, `isOnDay`, `isSameDate`, `daysInMonth`, `isFutureDate`, `formatRelativeDay`, `formatFullDate`. **All date math belongs here** — do not inline `new Date(...).getTime()` arithmetic in components.                    |
 | `LocalStorageService`                               | `core/services`                                          | typed `getJSON/setJSON/getString/setString/remove` with error safety. Used for UI-only state (expanded panels), login token, and device-local sync config/state.                                                                                                              |
 | `NotificationService`                               | `core/services`                                          | transient toasts (`success/error/info`) rendered as lightweight DOM toasts; states call it on add/update/delete.                                                                                                                                                              |
-| `PwaUpdateService`                                  | `core/services`                                          | checks the SW for updates every 2 min, prompts to reload on `VERSION_READY`.                                                                                                                                                                                                  |
+| `PwaUpdateService`                                  | `core/services`                                          | checks the SW for updates every 2 min, prompts to reload on `VERSION_READY`, and shows a one-time post-update toast from pending/last-seen version markers.                                                                                                                   |
 
 ## theming & styling
 
