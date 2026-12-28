@@ -3,7 +3,7 @@ import { ScaleMetricsState } from '@features/scale-metrics/data/scale-metrics.st
 import { CheckInsState } from '@features/check-ins/data/check-in.state';
 import { TagsState } from '@features/tags/data/tag.state';
 import { HistoryState } from '@features/history/data/history.state';
-import { CalendarDay, HistoryRange } from '@features/history/data/history.models';
+import { CalendarDay } from '@features/history/data/history.models';
 import { MoodEntry } from '@features/moods/data/mood.models';
 import { MoodCalendarComponent } from '@features/history/components/mood-calendar/mood-calendar.component';
 import { MoodCountsComponent } from '@features/history/components/mood-counts/mood-counts.component';
@@ -11,13 +11,7 @@ import { HistoryGraphsComponent } from '@features/history/components/history-gra
 import { HistoryCheckInsComponent } from '@features/history/components/history-check-ins/history-check-ins.component';
 import { HistoryTagsComponent } from '@features/history/components/history-tags/history-tags.component';
 import { HistoryLogComponent } from '@features/history/components/history-log/history-log.component';
-
-/** Range-specific copy/icon for the shared period subpage. */
-const RANGE_META: Record<HistoryRange, { icon: string; emptyLog: string }> = {
-  week: { icon: 'date_range', emptyLog: 'No moods logged this week.' },
-  month: { icon: 'calendar_month', emptyLog: 'No moods logged this month.' },
-  year: { icon: 'calendar_view_month', emptyLog: 'No moods logged this year.' },
-};
+import { RANGE_META } from './period-view.constants';
 
 /**
  * Shared subpage for History ranges (week / month, and year next). The active range

@@ -15,6 +15,9 @@ export const MOOD_SCALE = {
   5: { icon: 'sentiment_very_satisfied', color: 'var(--mood-5)', label: 'Great' },
 } as const;
 
+/** All mood scores ordered from worst to best. */
+export const MOOD_SCORES = [1, 2, 3, 4, 5] as const;
+
 /** Closest mood score for an average mood value (1–5). */
 export function moodScoreForAverage(average: number): MoodScore {
   return average >= 4.5 ? 5 : average >= 3.5 ? 4 : average >= 2.5 ? 3 : average >= 1.5 ? 2 : 1;

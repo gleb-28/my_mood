@@ -1,9 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { LocalStorageService } from './local-storage.service';
-
-/** localStorage key for the device-local auth token (never synced or backed up). */
-const AUTH_TOKEN_KEY = 'my_mood_auth_token';
+import { AUTH_TOKEN_KEY } from './auth.constants';
 
 /**
  * Single-token authentication for the whole app.

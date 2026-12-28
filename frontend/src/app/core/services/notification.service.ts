@@ -1,10 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, OnDestroy, inject } from '@angular/core';
+import { DEFAULT_NOTIFICATION_DURATION, EXIT_ANIMATION_MS } from './notification.constants';
 
 export type NotificationType = 'success' | 'error' | 'info';
-
-const DEFAULT_NOTIFICATION_DURATION = 1500;
-const EXIT_ANIMATION_MS = 180;
 
 /**
  * App-wide transient toast notifications.
@@ -44,16 +42,19 @@ export class NotificationService implements OnDestroy {
     toast.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
     container.appendChild(toast);
 
-    this.schedule(() => {
-      toast.classList.add('g-toast-leaving');
-      this.schedule(() => {
-        toast.remove();
-        if (container.childElementCount === 0) {
-          container.remove();
-          if (this.container === container) this.container = null;
-        }
-      }, EXIT_ANIMATION_MS);
-    }, Math.max(0, duration));
+    this.schedule(
+      () => {
+        toast.classList.add('g-toast-leaving');
+        this.schedule(() => {
+          toast.remove();
+          if (container.childElementCount === 0) {
+            container.remove();
+            if (this.container === container) this.container = null;
+          }
+        }, EXIT_ANIMATION_MS);
+      },
+      Math.max(0, duration),
+    );
   }
 
   private ensureContainer(): HTMLElement {

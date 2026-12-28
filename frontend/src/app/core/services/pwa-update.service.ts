@@ -6,10 +6,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { APP_VERSION } from '@core/app-version';
 import { LocalStorageService } from '@core/services/local-storage.service';
 import { NotificationService } from '@core/services/notification.service';
-
-const PENDING_UPDATE_KEY = 'my_mood_pwa_update_pending';
-const LAST_SEEN_VERSION_KEY = 'my_mood_last_seen_version';
-const UPDATE_TOAST_DURATION_MS = 3000;
+import {
+  LAST_SEEN_VERSION_KEY,
+  PENDING_UPDATE_KEY,
+  UPDATE_CHECK_INTERVAL_MS,
+  UPDATE_TOAST_DURATION_MS,
+} from './pwa-update.constants';
 
 @Injectable({ providedIn: 'root' })
 export class PwaUpdateService {
@@ -20,8 +22,6 @@ export class PwaUpdateService {
   private notify = inject(NotificationService);
 
   readonly updateAvailable = signal(false);
-
-  private UPDATE_CHECK_TIMEOUT = 2 * 60 * 1000; // every 2 minutes
 
   private pendingUpdate = false;
   private reshowTimer: ReturnType<typeof setTimeout> | null = null;
@@ -37,7 +37,7 @@ export class PwaUpdateService {
 
     if (!this.swUpdate.isEnabled) return;
 
-    interval(this.UPDATE_CHECK_TIMEOUT)
+    interval(UPDATE_CHECK_INTERVAL_MS)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.swUpdate.checkForUpdate().catch(() => {
@@ -110,7 +110,7 @@ export class PwaUpdateService {
       if (this.pendingUpdate) {
         this.updateAvailable.set(true);
       }
-    }, this.UPDATE_CHECK_TIMEOUT);
+    }, UPDATE_CHECK_INTERVAL_MS);
   }
 
   private clearReshowTimer() {

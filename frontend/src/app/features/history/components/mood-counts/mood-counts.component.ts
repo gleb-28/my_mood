@@ -1,5 +1,5 @@
 import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
-import { MOOD_SCALE, MoodEntry, MoodScore } from '@features/moods/data/mood.models';
+import { MOOD_SCALE, MOOD_SCORES, MoodEntry, MoodScore } from '@features/moods/data/mood.models';
 import { countPercentage, moodCounts } from '../../data/history.stats';
 
 /**
@@ -17,7 +17,7 @@ export class MoodCountsComponent {
   readonly entries = input.required<MoodEntry[]>();
 
   protected readonly MOOD_SCALE = MOOD_SCALE;
-  protected readonly scores = [1, 2, 3, 4, 5] as const;
+  protected readonly scores = MOOD_SCORES;
 
   protected counts = computed(() => moodCounts(this.entries()));
   protected percentage = (score: MoodScore) => countPercentage(this.counts(), score);
