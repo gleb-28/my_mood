@@ -33,6 +33,7 @@ _none_
 
 ## Done
 
+- [x] release 1.0.1: bumped frontend package/lockfile and in-app version to 1.0.1 (shared `APP_VERSION`), added a toast notification after the PWA reloads into an updated version, updated CHANGELOG
 - [x] drop old migration schemas — removed legacy IndexedDB pre-v8 backfill/upgrade branches, backend SQLite old-schema upgrade/rev-backfill migrations, and the legacy localStorage pending-clear migration; current schemas are created idempotently, tests and docs updated
 - [x] release prep: aligned frontend package and lockfile version to 1.0.0 (matching the in-app version), added CHANGELOG for the initial release, renamed/organized README screenshots, verified docs links and release checks
 - [x] readme update (polishing + pictures + description): added badges, screenshot gallery with captions, consolidated feature overview, quick-start/sync/deployment links and updated project structure

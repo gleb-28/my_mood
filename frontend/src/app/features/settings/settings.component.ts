@@ -16,6 +16,7 @@ import {
 } from '@shared/ui/segmented-toggle/segmented-toggle.component';
 import { ToggleComponent } from '@shared/ui/toggle/toggle.component';
 import { environment } from '../../../environments/environment';
+import { APP_VERSION } from '@core/app-version';
 
 @Component({
   selector: 'app-settings',
@@ -43,6 +44,7 @@ export class SettingsComponent {
 
   protected readonly authEnabled = environment.authEnabled;
   protected readonly syncEnabled = environment.syncEnabled;
+  protected readonly appVersion = APP_VERSION;
   protected entryCount = this.moodState.entries().length;
 
   protected readonly weekStartOptions: readonly SegmentedToggleOption<0 | 1>[] = [
