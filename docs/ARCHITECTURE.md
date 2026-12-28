@@ -582,7 +582,10 @@ and available across devices.
 - **release** (`.github/workflows/release.yml`) — pushing a `v*` tag builds and
   pushes `ghcr.io/gleb-28/my_mood-backend`, `my_mood-frontend` (production) and
   `my_mood-frontend-only` (frontend-only build) with semver, short-SHA and `latest`
-  tags, then creates the GitHub release with generated notes.
+  tags, then creates or updates the GitHub release using the matching version
+  section from `CHANGELOG.md` (falling back to generated notes when none exists).
+  manually running the workflow with a `tag` input (e.g. `v1.0.1`) skips image
+  builds and refreshes that existing release's notes.
 - **compose** — `.env` (from `.env.example`; in the repo root for a clone or next
   to the downloaded Compose file for a standalone quick install) configures both
   files, and both files pull published GHCR images selected by `IMAGE_TAG`
