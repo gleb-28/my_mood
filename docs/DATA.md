@@ -244,13 +244,16 @@ IndexedDB holds all domain data. `localStorage` is used for UI-only state and
 device-local auth/sync settings, through `LocalStorageService` (typed JSON,
 error-safe):
 
-| key                       | meaning                                                                 |
-| ------------------------- | ----------------------------------------------------------------------- |
-| `my_mood_expanded_graphs` | which metric graphs are expanded on History                             |
-| `my_mood_expanded_tags`   | which tag rows are expanded on History                                  |
-| `my_mood_auth_token`      | verified login `AUTH_TOKEN` (raw string, device-local only)             |
-| `my_mood_sync_config`     | `{ enabled, apiKey, apiBaseUrl }` device-local sync config (`API_KEY`)  |
-| `my_mood_sync_state`      | `{ version, cursor, lastSyncedAt, epoch }` server revision cursor, server database epoch, and last successful sync |
+| key                          | meaning                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `my_mood_expanded_graphs`    | which metric graphs are expanded on History                                                                        |
+| `my_mood_expanded_tags`      | which tag rows are expanded on History                                                                             |
+| `my_mood_heatmap_layout`     | year heatmap layout (`weeks` or `months`)                                                                          |
+| `my_mood_auth_token`         | verified login `AUTH_TOKEN` (raw string, device-local only)                                                        |
+| `my_mood_sync_config`        | `{ enabled, apiKey, apiBaseUrl }` device-local sync config (`API_KEY`)                                             |
+| `my_mood_sync_state`         | `{ version, cursor, lastSyncedAt, epoch }` server revision cursor, server database epoch, and last successful sync |
+| `my_mood_pwa_update_pending` | temporary marker set when applying a PWA update, read once after reload                                            |
+| `my_mood_last_seen_version`  | last `APP_VERSION` seen by this device, used to show the post-update toast                                         |
 
 components never call `localStorage` directly — they go through the service.
 the login token, sync config (including the sync `API_KEY`), revision cursor, and

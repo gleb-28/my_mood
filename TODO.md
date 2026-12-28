@@ -27,12 +27,12 @@ _none_
 
 - [ ] beautiful PDF data export — generate a printable/shareable PDF report of mood entries and statistics
 - [ ] localization — extract UI strings and support at least one additional language
-- [ ] mood-colored graph dots and line — color history graph points and lines based on the entry's mood color
 - [ ] restore previous route when switching pages — behavior setting that remembers and returns to the last visited period/page
 - [ ] reminder notifications? — optional local daily reminder to log a mood (decide whether wanted, then handle notification permission and scheduling)
 
 ## Done
 
+- [x] mood-colored graph dots and line — mood graph points use each entry's mood color and the line/area use a matching SVG gradient, reapplied on Chartist re-renders
 - [x] release 1.0.1: bumped frontend package/lockfile and in-app version to 1.0.1 (shared `APP_VERSION`), added a toast notification after the PWA reloads into an updated version, updated CHANGELOG
 - [x] drop old migration schemas — removed legacy IndexedDB pre-v8 backfill/upgrade branches, backend SQLite old-schema upgrade/rev-backfill migrations, and the legacy localStorage pending-clear migration; current schemas are created idempotently, tests and docs updated
 - [x] release prep: aligned frontend package and lockfile version to 1.0.0 (matching the in-app version), added CHANGELOG for the initial release, renamed/organized README screenshots, verified docs links and release checks

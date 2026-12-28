@@ -100,7 +100,7 @@ collected or sent anywhere.
   - mood-dot calendar (month grid or single week). edit today's entry or tap any past calendar day to
     view, create, edit or delete that day's entry.
   - year mood heatmap with weeks/months layouts.
-  - mood counts with percentages, mood line chart and collapsible per-metric charts (yearly month labels, monthly mood averages, weekday averages);
+  - mood counts with percentages, mood-colored line chart and collapsible per-metric charts (yearly month labels, monthly mood averages, weekday averages);
   - per-check-in day strips / monthly activity bars, tag statistics with dates and activity bars, and a history log.
 - 🌗 **dark & light mode:** automatically adapts to your system preferences.
 - 📱 **installable PWA:** offline-ready and smooth mobile-first experience.
@@ -131,7 +131,7 @@ docker compose up -d
 
 Docker Compose pulls the published images from GitHub Container Registry
 (`ghcr.io/gleb-28/my_mood-backend` and `ghcr.io/gleb-28/my_mood-frontend`).
-`IMAGE_TAG` in `.env` defaults to `latest`; pin a release such as `IMAGE_TAG=1.0.0`
+`IMAGE_TAG` in `.env` defaults to `latest`; pin a release such as `IMAGE_TAG=1.0.1`
 for reproducible deployments. release images are published for `v*` tags by
 `.github/workflows/release.yml`.
 

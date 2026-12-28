@@ -20,9 +20,9 @@ Container Registry and creates a GitHub release:
 - `ghcr.io/gleb-28/my_mood-frontend` — Angular PWA + Nginx (full-stack build, auth enabled)
 - `ghcr.io/gleb-28/my_mood-frontend-only` — Angular PWA + Nginx (frontend-only build, auth and sync controls disabled)
 
-images are tagged with the release version (`1.0.0`), `major.minor` (`1.0`),
+images are tagged with the release version (`1.0.1`), `major.minor` (`1.0`),
 major (`1`), short commit SHA, and `latest` for stable releases. both Compose
-files default to `latest`; set `IMAGE_TAG=1.0.0` in the server `.env` (or the
+files default to `latest`; set `IMAGE_TAG=1.0.1` in the server `.env` (or the
 shell environment for frontend-only) to pin a release. GHCR packages must be
 public for anonymous pulls, or the VPS must be logged in with
 `docker login ghcr.io` using a token with `read:packages`.
@@ -35,11 +35,11 @@ cp deploy/deploy.env.example deploy/deploy.env
 
 fill in `deploy/deploy.env`:
 
-| variable | purpose |
-| --- | --- |
-| `VPS_USER` | SSH user on the server (must be able to run Docker Compose and write `VPS_PATH`) |
-| `VPS_HOST` | server hostname or IP |
-| `VPS_PATH` | absolute target directory, e.g. `/home/my_mood` |
+| variable        | purpose                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `VPS_USER`      | SSH user on the server (must be able to run Docker Compose and write `VPS_PATH`)            |
+| `VPS_HOST`      | server hostname or IP                                                                       |
+| `VPS_PATH`      | absolute target directory, e.g. `/home/my_mood`                                             |
 | `FRONTEND_ONLY` | `false` by default; set `true` to deploy only the frontend (`docker-compose.frontend.yaml`) |
 
 `deploy/deploy.env` stays local and is ignored by Git and excluded from sync.
@@ -59,16 +59,16 @@ login, `/api/auth/verify`) and `API_KEY` (`/api/sync`) are both required, must b
 different, and must be changed from the example placeholders for any existing
 server `.env` (for example generate each with `openssl rand -hex 16`).
 
-| variable | default | purpose |
-| --- | --- | --- |
-| `AUTH_TOKEN` | — | required Bearer token for app login (`/api/auth/verify`); must differ from `API_KEY` |
-| `API_KEY` | — | required Bearer token for `/api/sync`; must differ from `AUTH_TOKEN` |
-| `FRONTEND_PORT` | `8877` | host port published by Nginx |
-| `BACKEND_PORT` | `8080` | backend listen port inside the container and Nginx upstream port |
-| `DB_PATH` | `./data/my_mood.db` | SQLite file inside the container (WORKDIR `/app`) |
-| `GIN_MODE` | `release` | `debug`, `release`, or `test` |
-| `BACKEND_DATA_DIR` | `./backend/data` | host directory mounted at `/app/data` |
-| `IMAGE_TAG` | `latest` | GHCR image tag to pull (`latest` or a release such as `1.0.0`) |
+| variable           | default             | purpose                                                                              |
+| ------------------ | ------------------- | ------------------------------------------------------------------------------------ |
+| `AUTH_TOKEN`       | —                   | required Bearer token for app login (`/api/auth/verify`); must differ from `API_KEY` |
+| `API_KEY`          | —                   | required Bearer token for `/api/sync`; must differ from `AUTH_TOKEN`                 |
+| `FRONTEND_PORT`    | `8877`              | host port published by Nginx                                                         |
+| `BACKEND_PORT`     | `8080`              | backend listen port inside the container and Nginx upstream port                     |
+| `DB_PATH`          | `./data/my_mood.db` | SQLite file inside the container (WORKDIR `/app`)                                    |
+| `GIN_MODE`         | `release`           | `debug`, `release`, or `test`                                                        |
+| `BACKEND_DATA_DIR` | `./backend/data`    | host directory mounted at `/app/data`                                                |
+| `IMAGE_TAG`        | `latest`            | GHCR image tag to pull (`latest` or a release such as `1.0.0`)                       |
 
 ## deploy
 

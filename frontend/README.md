@@ -173,6 +173,10 @@ frontend/
     no-store, must-revalidate` for `index.html`, `ngsw.json`, the web manifest,
     and unhashed service-worker runtime scripts (`ngsw-worker.js`,
     `safety-worker.js`, `worker-basic.min.js`).
+- **PWA updates** — `PwaUpdateService` checks for a new service worker every 2 minutes,
+  shows the reload banner on `VERSION_READY`, and shows a one-time toast after reloading
+  into the updated build. `APP_VERSION` in `src/app/core/app-version.ts` is shown in
+  Settings and used by update notifications.
 - **`ngsw-config.json` + `scripts/patch-ngsw-shell.mjs`** — PWA offline shell and
   eager/lazy chunk caching. the postbuild script moves entry chunks referenced
   by `index.html` (main, styles, modulepreloaded shared chunks) into the
