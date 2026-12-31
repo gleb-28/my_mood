@@ -69,7 +69,7 @@ server `.env` (for example generate each with `openssl rand -hex 16`).
 | `GIN_MODE`         | `release`           | `debug`, `release`, or `test`                                                        |
 | `BACKEND_DATA_DIR` | `./backend/data`    | host directory mounted at `/app/data`                                                |
 | `IMAGE_TAG`        | `latest`            | GHCR image tag to pull (`latest` or a release such as `1.0.0`)                       |
-| `LOG_TO_FILE`      | `true`              | write combined frontend/backend logs to `./logs/app.log` (`false` disables)          |
+| `LOG_TO_FILE`      | `false`             | set `true` to write combined frontend/backend logs to `./logs/app.log`               |
 | `LOG_LEVEL`        | `info`              | `info` or `debug` for both frontend and backend logging                              |
 
 ## deploy
@@ -137,10 +137,10 @@ docker compose ps
 tail -f logs/app.log
 ```
 
-Frontend and backend logs share `./logs/app.log` with the same
-`timestamp LEVEL service message` format. Set `LOG_TO_FILE=false` in `.env` to
-disable file logging, or `LOG_LEVEL=debug` for debug output. Docker `json-file`
-logging is disabled. Nginx caps API request bodies at 10 MiB to match the
+File logging is disabled by default. Set `LOG_TO_FILE=true` in `.env` to write
+frontend and backend logs to `./logs/app.log` with the same
+`timestamp LEVEL service message` format; `LOG_LEVEL=debug` enables debug
+output. Docker `json-file` logging is disabled. Nginx caps API request bodies at 10 MiB to match the
 backend sync limit, serves gzip-compressed assets/API responses, sends basic
 security headers, and never long-caches unhashed PWA runtime files
 (`ngsw-worker.js`, `ngsw.json`, `index.html`, the manifest).

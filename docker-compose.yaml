@@ -1,7 +1,7 @@
 name: my_mood
 
 # Full stack: Go API + Angular PWA behind Nginx.
-# Configure via .env (copy .env.example). File logs: ./logs/app.log.
+# Configure via .env (copy .env.example). Set LOG_TO_FILE=true for ./logs/app.log.
 
 services:
   # Go API with SQLite.
@@ -19,7 +19,7 @@ services:
       DB_PATH: '${DB_PATH:-./data/my_mood.db}'
       GIN_MODE: '${GIN_MODE:-release}'
       LOG_LEVEL: '${LOG_LEVEL:-info}'
-      LOG_TO_FILE: '${LOG_TO_FILE:-true}'
+      LOG_TO_FILE: '${LOG_TO_FILE:-false}'
       API_KEY: '${API_KEY:?API_KEY must be set in .env}'
       AUTH_TOKEN: '${AUTH_TOKEN:?AUTH_TOKEN must be set in .env}'
     volumes:
@@ -46,7 +46,7 @@ services:
     environment:
       BACKEND_PORT: '${BACKEND_PORT:-8080}'
       LOG_LEVEL: '${LOG_LEVEL:-info}'
-      LOG_TO_FILE: '${LOG_TO_FILE:-true}'
+      LOG_TO_FILE: '${LOG_TO_FILE:-false}'
     volumes:
       - './logs:/var/log/my_mood'
     depends_on:

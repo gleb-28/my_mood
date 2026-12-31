@@ -141,9 +141,10 @@ screen: paste your generated `AUTH_TOKEN` and enter it to unlock. `AUTH_TOKEN` i
 `API_KEY` is for `/api/sync` — both are required and must be different. adjust
 `FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`, `BACKEND_DATA_DIR`, `IMAGE_TAG`,
 `LOG_TO_FILE` or `LOG_LEVEL` in `.env` as needed. SQLite data is persisted in
-`./backend/data/my_mood.db` relative to the Compose directory by default, and
-frontend/backend logs are combined in `./logs/app.log` (`LOG_TO_FILE=false`
-disables file logging); stop the stack with `docker compose down`.
+`./backend/data/my_mood.db` relative to the Compose directory by default; file
+logging is off by default (set `LOG_TO_FILE=true` to write combined
+frontend/backend logs to `./logs/app.log`); stop the stack with
+`docker compose down`.
 
 frontend-only mode (no backend; serves the non-auth local-first PWA files only):
 
@@ -159,9 +160,9 @@ docker compose -f docker-compose.frontend-only.yaml up -d
 ```
 
 this uses the `ghcr.io/gleb-28/my_mood-frontend-only` image, which disables auth and the sync controls, so no `.env`
-tokens or backend are needed. logs are written to `./logs/app.log`. create a
-`.env` next to `docker-compose.frontend-only.yaml` only if you want to change
-`FRONTEND_PORT`, `IMAGE_TAG`, `LOG_TO_FILE`, or `LOG_LEVEL`.
+tokens or backend are needed. create a `.env` next to
+`docker-compose.frontend-only.yaml` only if you want to change `FRONTEND_PORT`,
+`IMAGE_TAG`, `LOG_TO_FILE` (default `false`), or `LOG_LEVEL`.
 
 see [deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
 deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.

@@ -12,7 +12,7 @@ services:
       - '${FRONTEND_PORT:-8877}:80'
     environment:
       LOG_LEVEL: '${LOG_LEVEL:-info}'
-      LOG_TO_FILE: '${LOG_TO_FILE:-true}'
+      LOG_TO_FILE: '${LOG_TO_FILE:-false}'
     volumes:
       - './logs:/var/log/my_mood'
     healthcheck:

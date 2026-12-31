@@ -2,7 +2,7 @@
 set -eu
 
 log_file="/var/log/my_mood/app.log"
-log_to_file="${LOG_TO_FILE:-true}"
+log_to_file="${LOG_TO_FILE:-false}"
 log_level="${LOG_LEVEL:-info}"
 
 if [ "$log_to_file" = "true" ]; then
