@@ -165,7 +165,10 @@ tokens or backend are needed. create a `.env` next to
 `IMAGE_TAG`, `LOG_TO_FILE` (default `false`), or `LOG_LEVEL`.
 
 see [deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
-deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.
+deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment. the optional
+`deploy/deploy.sh` script is only for setting up on one machine and deploying to
+another machine over SSH; running Compose directly on the target machine needs no
+script.
 
 ### enable sync (optional)
 
@@ -256,7 +259,7 @@ part of the repository:
 
 - [frontend/README.md](frontend/README.md) — angular PWA setup, scripts, dev `/api` proxy, Nginx and Docker image.
 - [backend/README.md](backend/README.md) — Go/Gin/GORM API setup, `.env` configuration, checks, graceful shutdown and Docker image.
-- [deploy/README.md](deploy/README.md) — Docker Compose full-stack run and VPS deployment via `deploy/deploy.sh`.
+- [deploy/README.md](deploy/README.md) — Docker Compose full-stack run and optional machine-to-machine SSH deployment via `deploy/deploy.sh`.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the app is structured, pages, data flow, styling.
 - [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, sync protocol, CSV/backup formats.
 - [CHANGELOG.md](CHANGELOG.md) — release history.

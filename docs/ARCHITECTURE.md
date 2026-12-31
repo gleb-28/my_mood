@@ -603,8 +603,9 @@ and available across devices.
   `my_mood-frontend-only` image: auth is disabled, sync controls show a
   placeholder, no `.env` tokens are needed, `/healthz` stays healthy, and `/api/*`
   returns `502`.
-- **deploy** — [`../deploy/deploy.sh`](../deploy/deploy.sh) syncs the repo (including
-  `.env.example` but never `.env`) to a VPS over SSH, preserves remote `.env`/SQLite
+- **deploy** — optional; only for setting up on one machine and deploying to
+  another over SSH. [`../deploy/deploy.sh`](../deploy/deploy.sh) syncs the repo
+  (including `.env.example` but never `.env`) to a VPS over SSH, preserves remote `.env`/SQLite
   data, pulls images with `pull` before recreating containers with
   `up -d --remove-orphans`, and skips `.env` checks when `FRONTEND_ONLY=true` in
   `deploy/deploy.env`. see [`../deploy/README.md`](../deploy/README.md).

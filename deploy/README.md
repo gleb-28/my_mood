@@ -4,6 +4,11 @@ deploy the full stack to a VPS over SSH. the server runs the Go backend and the
 Nginx/Angular frontend via Docker Compose, with SQLite persisted under
 `$VPS_PATH/backend/data/`.
 
+`deploy/deploy.sh` is optional and only needed when you set up the project on
+one machine and deploy it to another machine over SSH. To run Compose directly
+on the target machine, follow the quick installation in the main
+[`README.md`](../README.md) and skip this script.
+
 ## prerequisites
 
 - local machine: `bash`, `rsync`, and `ssh` access to the VPS.
