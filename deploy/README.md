@@ -131,6 +131,44 @@ script skips all `.env` checks in this mode. it uses `IMAGE_TAG` from the root
 still forwards `/api/*` (returning `502` until a backend is available), while
 local data works normally.
 
+## reverse proxy
+
+use [Caddy](https://caddyserver.com/) or your preferred reverse proxy to put
+HTTPS in front of the frontend container and proxy all paths to
+`http://127.0.0.1:8877` (or your configured `FRONTEND_PORT`). the frontend Nginx
+already proxies `/api/` to the backend, so no separate backend rule is needed.
+
+Caddy handles certificates automatically:
+
+```caddyfile
+mood.example.com {
+    reverse_proxy 127.0.0.1:8877
+}
+```
+
+Any reverse proxy works; for example Nginx:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name mood.example.com;
+
+    # ssl_certificate ...;
+
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8877;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+HTTPS is required for PWA/service worker installation. if you expose the Docker
+port directly instead, restrict it with a firewall.
+
 ## verify and operate
 
 on the VPS:
