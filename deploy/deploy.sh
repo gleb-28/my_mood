@@ -54,20 +54,39 @@ for file in "$COMPOSE_FILE" ".env.example" "frontend/package.json" "frontend/pac
 done
 
 SSH_TARGET="$VPS_USER@$VPS_HOST"
+
+# Reuse one SSH connection for every ssh/rsync call below so the password is
+# asked at most once per deploy instead of once per command.
+SSH_CONTROL_DIR="$(mktemp -d "${TMPDIR:-/tmp}/my_mood-deploy-ssh.XXXXXX")"
+SSH_CONTROL_PATH="$SSH_CONTROL_DIR/%C"
+SSH_OPTS=(-o ControlMaster=auto -o "ControlPath=$SSH_CONTROL_PATH" -o ControlPersist=60)
+RSYNC_SSH="$(printf '%q ' ssh "${SSH_OPTS[@]}")"
+RSYNC_SSH="${RSYNC_SSH% }"
+
+cleanup_ssh() {
+    ssh -O exit -o "ControlPath=$SSH_CONTROL_PATH" "$SSH_TARGET" >/dev/null 2>&1 || true
+    rm -rf "$SSH_CONTROL_DIR"
+}
+trap cleanup_ssh EXIT
+
+run_ssh() {
+    ssh "${SSH_OPTS[@]}" "$@"
+}
+
 echo "🚀 Deploying to $SSH_TARGET:$VPS_PATH..."
 
 # ===== VPS checks =====
-if ! ssh "$SSH_TARGET" true; then
+if ! run_ssh "$SSH_TARGET" true; then
     die "Cannot SSH to $SSH_TARGET."
 fi
 
-if ! ssh "$SSH_TARGET" "docker compose version >/dev/null 2>&1"; then
+if ! run_ssh "$SSH_TARGET" "docker compose version >/dev/null 2>&1"; then
     die "Docker Compose is not available for $VPS_USER on $VPS_HOST.
    Install Docker and make sure $VPS_USER is in the docker group."
 fi
 
 # Create the target directory before the first rsync.
-if ! ssh "$SSH_TARGET" "mkdir -p $(printf '%q' "$VPS_PATH")"; then
+if ! run_ssh "$SSH_TARGET" "mkdir -p $(printf '%q' "$VPS_PATH")"; then
     die "Cannot create or write $VPS_PATH as $VPS_USER.
    Run once on the VPS as root:
    install -d -o $VPS_USER -g $VPS_USER $(printf '%q' "$VPS_PATH")"
@@ -76,7 +95,7 @@ fi
 # Full-stack deploys need the server runtime .env; it is preserved and never
 # overwritten. Frontend-only deploys need no tokens or .env file.
 if [ "$FRONTEND_ONLY" != "true" ]; then
-    if ! ssh "$SSH_TARGET" "test -f $(printf '%q' "$VPS_PATH/.env")"; then
+    if ! run_ssh "$SSH_TARGET" "test -f $(printf '%q' "$VPS_PATH/.env")"; then
         die "Server .env not found at $VPS_PATH/.env.
    Create it on the VPS (copy .env.example to .env) and set strong, different AUTH_TOKEN and API_KEY values."
     fi
@@ -85,6 +104,7 @@ fi
 # ===== Sync files =====
 # Excluded files are also protected from --delete.
 rsync -avz --delete \
+  -e "$RSYNC_SSH" \
   --exclude '.git' \
   --exclude '.github/' \
   --exclude '.idea/' \
@@ -110,7 +130,7 @@ rsync -avz --delete \
 echo "📦 Files synced."
 
 # ===== Remote setup + run =====
-ssh "$SSH_TARGET" "VPS_PATH=$(printf '%q' "$VPS_PATH") FRONTEND_ONLY=$(printf '%q' "$FRONTEND_ONLY") bash -s" <<'EOF'
+run_ssh "$SSH_TARGET" "VPS_PATH=$(printf '%q' "$VPS_PATH") FRONTEND_ONLY=$(printf '%q' "$FRONTEND_ONLY") bash -s" <<'EOF'
 set -euo pipefail
 
 fail() {
