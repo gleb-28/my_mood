@@ -1,10 +1,5 @@
 name: my_mood_frontend_only
 
-# Docker json logging is off by default; set DOCKER_LOG_DRIVER=json-file in .env to enable.
-# File logs: ./logs/frontend/{access,error}.log.
-x-logging: &default-logging
-  driver: ${DOCKER_LOG_DRIVER:-none}
-
 # Frontend-only stack: Angular PWA with Nginx, no backend.
 # Auth and sync controls are disabled; /api/* returns 502.
 
@@ -12,11 +7,14 @@ services:
   frontend:
     image: ghcr.io/gleb-28/my_mood-frontend-only:${IMAGE_TAG:-latest}
     restart: unless-stopped
-    logging: *default-logging
+    logging: { driver: none }
     ports:
       - '${FRONTEND_PORT:-8877}:80'
+    environment:
+      LOG_LEVEL: '${LOG_LEVEL:-info}'
+      LOG_TO_FILE: '${LOG_TO_FILE:-true}'
     volumes:
-      - './logs/frontend:/var/log/nginx'
+      - './logs:/var/log/my_mood'
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/healthz']
       interval: 30s

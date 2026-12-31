@@ -69,7 +69,8 @@ server `.env` (for example generate each with `openssl rand -hex 16`).
 | `GIN_MODE`         | `release`           | `debug`, `release`, or `test`                                                        |
 | `BACKEND_DATA_DIR` | `./backend/data`    | host directory mounted at `/app/data`                                                |
 | `IMAGE_TAG`        | `latest`            | GHCR image tag to pull (`latest` or a release such as `1.0.0`)                       |
-| `DOCKER_LOG_DRIVER` | `none`             | `none` disables Docker json logs; `json-file` also captures container output         |
+| `LOG_TO_FILE`      | `true`              | write combined frontend/backend logs to `./logs/app.log` (`false` disables)          |
+| `LOG_LEVEL`        | `info`              | `info` or `debug` for both frontend and backend logging                              |
 
 ## deploy
 
@@ -133,17 +134,16 @@ on the VPS:
 cd /path/to/my_mood   # your VPS_PATH
 curl http://127.0.0.1:8877/api/health   # {"status":"ok"}
 docker compose ps
-tail -f logs/backend/backend.log logs/frontend/access.log logs/frontend/error.log
+tail -f logs/app.log
 ```
 
-Logs are written to `./logs/` (`backend/backend.log` and
-`frontend/{access,error}.log`). Docker's json-file logging is disabled by
-default (`DOCKER_LOG_DRIVER=none`); set `DOCKER_LOG_DRIVER=json-file` in `.env`
-to also capture container output with `docker compose logs`. Nginx caps API
-request bodies at 10 MiB to match the backend sync limit, serves gzip-compressed
-assets/API responses, sends basic security headers, and never long-caches
-unhashed PWA runtime files (`ngsw-worker.js`, `ngsw.json`, `index.html`, the
-manifest).
+Frontend and backend logs share `./logs/app.log` with the same
+`timestamp LEVEL service message` format. Set `LOG_TO_FILE=false` in `.env` to
+disable file logging, or `LOG_LEVEL=debug` for debug output. Docker `json-file`
+logging is disabled. Nginx caps API request bodies at 10 MiB to match the
+backend sync limit, serves gzip-compressed assets/API responses, sends basic
+security headers, and never long-caches unhashed PWA runtime files
+(`ngsw-worker.js`, `ngsw.json`, `index.html`, the manifest).
 
 open `http://<VPS_HOST>:8877` in a browser (or the configured `FRONTEND_PORT`)
 and sign in with the `AUTH_TOKEN` stored in `$VPS_PATH/.env`

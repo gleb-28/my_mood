@@ -6,6 +6,7 @@ func TestLoadDefaults(t *testing.T) {
 	t.Setenv("BACKEND_PORT", "")
 	t.Setenv("DB_PATH", "")
 	t.Setenv("GIN_MODE", "")
+	t.Setenv("LOG_LEVEL", "")
 	t.Setenv("API_KEY", "test-api-key")
 	t.Setenv("AUTH_TOKEN", "test-auth-token")
 
@@ -26,6 +27,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.GinMode != "debug" {
 		t.Errorf("GinMode = %q, want %q", cfg.GinMode, "debug")
 	}
+	if cfg.LogLevel != "info" {
+		t.Errorf("LogLevel = %q, want %q", cfg.LogLevel, "info")
+	}
 	if cfg.APIKey != "test-api-key" {
 		t.Errorf("APIKey = %q, want %q", cfg.APIKey, "test-api-key")
 	}
@@ -38,6 +42,7 @@ func TestLoadFromEnv(t *testing.T) {
 	t.Setenv("BACKEND_PORT", "9090")
 	t.Setenv("DB_PATH", "/tmp/custom.db")
 	t.Setenv("GIN_MODE", "release")
+	t.Setenv("LOG_LEVEL", "debug")
 	t.Setenv("API_KEY", "secret-key")
 	t.Setenv("AUTH_TOKEN", "secret-auth-token")
 
@@ -58,11 +63,24 @@ func TestLoadFromEnv(t *testing.T) {
 	if cfg.GinMode != "release" {
 		t.Errorf("GinMode = %q, want %q", cfg.GinMode, "release")
 	}
+	if cfg.LogLevel != "debug" {
+		t.Errorf("LogLevel = %q, want %q", cfg.LogLevel, "debug")
+	}
 	if cfg.APIKey != "secret-key" {
 		t.Errorf("APIKey = %q, want %q", cfg.APIKey, "secret-key")
 	}
 	if cfg.AuthToken != "secret-auth-token" {
 		t.Errorf("AuthToken = %q, want %q", cfg.AuthToken, "secret-auth-token")
+	}
+}
+
+func TestLoadRejectsInvalidLogLevel(t *testing.T) {
+	t.Setenv("LOG_LEVEL", "trace")
+	t.Setenv("API_KEY", "test-api-key")
+	t.Setenv("AUTH_TOKEN", "test-auth-token")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want an error for invalid LOG_LEVEL")
 	}
 }
 

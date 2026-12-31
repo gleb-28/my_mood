@@ -1,12 +1,7 @@
 name: my_mood
 
-# Docker json logging is off by default; set DOCKER_LOG_DRIVER=json-file in .env to enable.
-# File logs: ./logs/backend/backend.log and ./logs/frontend/{access,error}.log.
-x-logging: &default-logging
-  driver: ${DOCKER_LOG_DRIVER:-none}
-
 # Full stack: Go API + Angular PWA behind Nginx.
-# Configure via .env (copy .env.example); IMAGE_TAG selects the GHCR tag.
+# Configure via .env (copy .env.example). File logs: ./logs/app.log.
 
 services:
   # Go API with SQLite.
@@ -14,17 +9,22 @@ services:
     image: ghcr.io/gleb-28/my_mood-backend:${IMAGE_TAG:-latest}
     container_name: my_mood-backend
     restart: unless-stopped
-    logging: *default-logging
-    entrypoint: ['/bin/sh', '-c', 'exec >> /var/log/my_mood/backend.log 2>&1; exec /app/api']
+    logging: { driver: none }
+    entrypoint:
+      - /bin/sh
+      - -c
+      - 'if [ "$$LOG_TO_FILE" = "true" ]; then exec >> /var/log/my_mood/app.log 2>&1; fi; exec /app/api'
     environment:
       BACKEND_PORT: '${BACKEND_PORT:-8080}'
       DB_PATH: '${DB_PATH:-./data/my_mood.db}'
       GIN_MODE: '${GIN_MODE:-release}'
+      LOG_LEVEL: '${LOG_LEVEL:-info}'
+      LOG_TO_FILE: '${LOG_TO_FILE:-true}'
       API_KEY: '${API_KEY:?API_KEY must be set in .env}'
       AUTH_TOKEN: '${AUTH_TOKEN:?AUTH_TOKEN must be set in .env}'
     volumes:
       - '${BACKEND_DATA_DIR:-./backend/data}:/app/data'
-      - './logs/backend:/var/log/my_mood'
+      - './logs:/var/log/my_mood'
     healthcheck:
       test:
         ['CMD-SHELL', 'wget -q -O /dev/null "http://127.0.0.1:$${BACKEND_PORT:-8080}/api/health"']
@@ -40,13 +40,15 @@ services:
     image: ghcr.io/gleb-28/my_mood-frontend:${IMAGE_TAG:-latest}
     container_name: my_mood-frontend
     restart: unless-stopped
-    logging: *default-logging
+    logging: { driver: none }
     ports:
       - '${FRONTEND_PORT:-8877}:80'
     environment:
       BACKEND_PORT: '${BACKEND_PORT:-8080}'
+      LOG_LEVEL: '${LOG_LEVEL:-info}'
+      LOG_TO_FILE: '${LOG_TO_FILE:-true}'
     volumes:
-      - './logs/frontend:/var/log/nginx'
+      - './logs:/var/log/my_mood'
     depends_on:
       backend:
         condition: service_healthy

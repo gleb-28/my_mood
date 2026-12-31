@@ -430,6 +430,7 @@ backend/
   internal/config/      # env/.env configuration
   internal/database/    # SQLite/GORM setup, pragmas and migrations
   internal/handlers/    # health and sync handlers
+  internal/logging/     # unified info/debug log formatting
   internal/middleware/  # Bearer token auth
   internal/models/      # sync payload and record structs
   internal/repository/  # LWW sync persistence and queries
@@ -440,8 +441,9 @@ backend/
   ([`github.com/glebarez/sqlite`](https://github.com/glebarez/sqlite), no CGO). it reads
   the root `.env` (searching upward from the working directory) and lets existing
   environment variables win. `BACKEND_PORT` defaults to `8080`, `DB_PATH` to
-  `./data/my_mood.db`, `GIN_MODE` to `debug`; `AUTH_TOKEN` and `API_KEY` are both
-  required and must be different (the server refuses to start otherwise).
+  `./data/my_mood.db`, `GIN_MODE` to `debug`, `LOG_LEVEL` to `info` (`info` or
+  `debug`); `AUTH_TOKEN` and `API_KEY` are both required and must be different
+  (the server refuses to start otherwise).
 - **routes** — `GET /api/health` is always open and returns `{"status":"ok"}`.
   `GET /api/auth/verify` requires `Authorization: Bearer <AUTH_TOKEN>` and backs
   the frontend login screen; `GET /api/sync?since=<revision>` and `POST /api/sync`
@@ -594,10 +596,10 @@ and available across devices.
   `BACKEND_DATA_DIR` (default `./backend/data`) mounted at `/app/data`; backend
   healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes
   `FRONTEND_PORT` (default `8877`) and healthchecks its own `/healthz`. both compose
-  files disable Docker `json-file` logging by default (`DOCKER_LOG_DRIVER=none`)
-  and write logs under `./logs/` (`backend/backend.log`,
-  `frontend/{access,error}.log`); `DOCKER_LOG_DRIVER=json-file` in `.env` also
-  captures container output. `docker-compose.frontend-only.yaml` runs only the
+  files disable Docker `json-file` logging and combine frontend/backend logs in
+  `./logs/app.log` with a shared `timestamp LEVEL service message` format;
+  `LOG_TO_FILE=false` disables file logging and `LOG_LEVEL=debug` enables debug
+  output. `docker-compose.frontend-only.yaml` runs only the
   `my_mood-frontend-only` image: auth is disabled, sync controls show a
   placeholder, no `.env` tokens are needed, `/healthz` stays healthy, and `/api/*`
   returns `502`.

@@ -29,6 +29,7 @@ backend/
   internal/config/      # env/.env configuration
   internal/database/    # SQLite/GORM setup, pragmas and migrations
   internal/handlers/    # HTTP handlers (health, auth, sync)
+  internal/logging/     # unified info/debug log formatting
   internal/middleware/  # Bearer token auth middleware
   internal/models/      # sync payload and record structs
   internal/repository/  # LWW sync persistence and queries
@@ -71,6 +72,7 @@ environment variables:
 | `BACKEND_PORT` | `8080`              | HTTP listen port (1–65535)            |
 | `DB_PATH`      | `./data/my_mood.db` | SQLite file; parent dir auto-created  |
 | `GIN_MODE`     | `debug`             | `debug`, `release`, or `test`         |
+| `LOG_LEVEL`    | `info`              | `info` or `debug`                     |
 | `AUTH_TOKEN`   | — (required)        | Bearer token for app login (`/api/auth/verify`); must differ from `API_KEY` |
 | `API_KEY`      | — (required)        | Bearer token for `/api/sync`; must differ from `AUTH_TOKEN` |
 
