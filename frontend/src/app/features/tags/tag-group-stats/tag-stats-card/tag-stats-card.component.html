@@ -49,7 +49,7 @@
                 <div class="g-days-strip" [style.--day-dot-color]="group().color">
                   @for (date of tag.dates; track date) {
                     <div class="g-day-dot" [class.today]="isToday(date)">
-                      {{ date | date: 'd' }}
+                      {{ date | date: 'dd' }}
                     </div>
                   }
                 </div>

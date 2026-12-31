@@ -1,0 +1,29 @@
+name: my_mood_frontend_only
+
+# Frontend-only stack: Angular PWA with Nginx, no backend.
+# Auth and sync controls are disabled; /api/* returns 502.
+
+services:
+  frontend:
+    image: ghcr.io/gleb-28/my_mood-frontend-only:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    logging: { driver: none }
+    ports:
+      - '${FRONTEND_PORT:-8877}:80'
+    environment:
+      LOG_LEVEL: '${LOG_LEVEL:-info}'
+      LOG_TO_FILE: '${LOG_TO_FILE:-false}'
+    volumes:
+      - './logs:/var/log/my_mood'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/healthz']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - my_mood-frontend-net
+
+networks:
+  my_mood-frontend-net:
+    driver: bridge

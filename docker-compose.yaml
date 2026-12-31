@@ -1,33 +1,30 @@
 name: my_mood
 
-# Keep container logs bounded on long-running VPS deployments.
-x-logging: &default-logging
-  driver: json-file
-  options:
-    max-size: '10m'
-    max-file: '3'
-
-# Runtime configuration is read from the root .env file
-# (copy .env.example to .env and set strong, different AUTH_TOKEN and API_KEY
-# values). AUTH_TOKEN protects app login; API_KEY protects /api/sync. The other
-# defaults below are used when a variable is unset. IMAGE_TAG selects the
-# published GHCR image tag (latest by default, or pin a release such as 1.0.1).
+# Full stack: Go API + Angular PWA behind Nginx.
+# Configure via .env (copy .env.example). Set LOG_TO_FILE=true for ./logs/app.log.
 
 services:
-  # --- BACKEND (Go + Gin + GORM/SQLite) ---
+  # Go API with SQLite.
   backend:
     image: ghcr.io/gleb-28/my_mood-backend:${IMAGE_TAG:-latest}
     container_name: my_mood-backend
     restart: unless-stopped
-    logging: *default-logging
+    logging: { driver: none }
+    entrypoint:
+      - /bin/sh
+      - -c
+      - 'if [ "$$LOG_TO_FILE" = "true" ]; then exec >> /var/log/my_mood/app.log 2>&1; fi; exec /app/api'
     environment:
       BACKEND_PORT: '${BACKEND_PORT:-8080}'
       DB_PATH: '${DB_PATH:-./data/my_mood.db}'
       GIN_MODE: '${GIN_MODE:-release}'
+      LOG_LEVEL: '${LOG_LEVEL:-info}'
+      LOG_TO_FILE: '${LOG_TO_FILE:-false}'
       API_KEY: '${API_KEY:?API_KEY must be set in .env}'
       AUTH_TOKEN: '${AUTH_TOKEN:?AUTH_TOKEN must be set in .env}'
     volumes:
       - '${BACKEND_DATA_DIR:-./backend/data}:/app/data'
+      - './logs:/var/log/my_mood'
     healthcheck:
       test:
         ['CMD-SHELL', 'wget -q -O /dev/null "http://127.0.0.1:$${BACKEND_PORT:-8080}/api/health"']
@@ -38,16 +35,20 @@ services:
     networks:
       - my_mood-net
 
-  # --- FRONTEND (Angular PWA + Nginx reverse proxy) ---
+  # Angular PWA + Nginx reverse proxy.
   frontend:
     image: ghcr.io/gleb-28/my_mood-frontend:${IMAGE_TAG:-latest}
     container_name: my_mood-frontend
     restart: unless-stopped
-    logging: *default-logging
+    logging: { driver: none }
     ports:
       - '${FRONTEND_PORT:-8877}:80'
     environment:
       BACKEND_PORT: '${BACKEND_PORT:-8080}'
+      LOG_LEVEL: '${LOG_LEVEL:-info}'
+      LOG_TO_FILE: '${LOG_TO_FILE:-false}'
+    volumes:
+      - './logs:/var/log/my_mood'
     depends_on:
       backend:
         condition: service_healthy

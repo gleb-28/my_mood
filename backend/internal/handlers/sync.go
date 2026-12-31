@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/gleb-28/my_mood/backend/internal/logging"
 	"github.com/gleb-28/my_mood/backend/internal/models"
 	"github.com/gleb-28/my_mood/backend/internal/repository"
 )
@@ -115,7 +115,7 @@ func respondDecodeError(c *gin.Context, err error) {
 }
 
 func respondInternalError(c *gin.Context, action string, err error) {
-	log.Printf("%s: %v", action, err)
+	logging.Error("%s: %v", action, err)
 	writeError(c, http.StatusInternalServerError, "internal server error")
 }
 

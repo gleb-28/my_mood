@@ -38,8 +38,9 @@ function periodDays(date: Date, range: HistoryRange): Date[] {
 
 /** Short label for a day within the active period (used by day strips). */
 function periodDayLabel(day: Date, range: HistoryRange): string {
-  if (range === 'month') return String(day.getDate());
-  return day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const dayOfMonth = String(day.getDate()).padStart(2, '0');
+  if (range === 'month') return dayOfMonth;
+  return `${day.toLocaleDateString(undefined, { month: 'short' })} ${dayOfMonth}`;
 }
 
 /** X-axis label for a graph day: day number for week/month, month name for year. */

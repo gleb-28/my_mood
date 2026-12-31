@@ -1,6 +1,6 @@
 {
-  "name": "my mood",
-  "short_name": "my mood",
+  "name": "my_mood",
+  "short_name": "my_mood",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",

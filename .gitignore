@@ -53,6 +53,9 @@ __screenshots__/
 /backend/bin/
 /backend/api
 
+# Compose file logs
+/logs/
+
 # System files
 .DS_Store
 Thumbs.db

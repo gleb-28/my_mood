@@ -4,6 +4,11 @@ deploy the full stack to a VPS over SSH. the server runs the Go backend and the
 Nginx/Angular frontend via Docker Compose, with SQLite persisted under
 `$VPS_PATH/backend/data/`.
 
+`deploy/deploy.sh` is optional and only needed when you set up the project on
+one machine and deploy it to another machine over SSH. To run Compose directly
+on the target machine, follow the quick installation in the main
+[`README.md`](../README.md) and skip this script.
+
 ## prerequisites
 
 - local machine: `bash`, `rsync`, and `ssh` access to the VPS.
@@ -40,7 +45,7 @@ fill in `deploy/deploy.env`:
 | `VPS_USER`      | SSH user on the server (must be able to run Docker Compose and write `VPS_PATH`)            |
 | `VPS_HOST`      | server hostname or IP                                                                       |
 | `VPS_PATH`      | absolute target directory, e.g. `/home/my_mood`                                             |
-| `FRONTEND_ONLY` | `false` by default; set `true` to deploy only the frontend (`docker-compose.frontend.yaml`) |
+| `FRONTEND_ONLY` | `false` by default; set `true` to deploy only the frontend (`docker-compose.frontend-only.yaml`) |
 
 `deploy/deploy.env` stays local and is ignored by Git and excluded from sync.
 
@@ -69,6 +74,8 @@ server `.env` (for example generate each with `openssl rand -hex 16`).
 | `GIN_MODE`         | `release`           | `debug`, `release`, or `test`                                                        |
 | `BACKEND_DATA_DIR` | `./backend/data`    | host directory mounted at `/app/data`                                                |
 | `IMAGE_TAG`        | `latest`            | GHCR image tag to pull (`latest` or a release such as `1.0.0`)                       |
+| `LOG_TO_FILE`      | `false`             | set `true` to write combined frontend/backend logs to `./logs/app.log`               |
+| `LOG_LEVEL`        | `info`              | `info` or `debug` for both frontend and backend logging                              |
 
 ## deploy
 
@@ -87,12 +94,13 @@ the script:
 2. creates `VPS_PATH` if needed.
 3. for full-stack deploys, requires the server `$VPS_PATH/.env` and preserves
    it untouched (frontend-only deploys skip this). syncs `docker-compose.yaml` /
-   `docker-compose.frontend.yaml`, `.env.example`, and the rest of the runtime
+   `docker-compose.frontend-only.yaml`, `.env.example`, and the rest of the runtime
    and build files with `rsync --delete`, excluding `.git`, `.github`,
    `.vscode`, `.idea`, `.angular`, `.prettierrc`, `.editorconfig`, `.gitignore`,
    Markdown, `docs`, `deploy`, `Makefile`, `.env`, `node_modules`,
-   `frontend/dist`, `backend/data`, and `backend/bin`. remote `backend/data` is
-   preserved, and stale editor/tool cache files are removed on the server.
+   `frontend/dist`, `backend/data`, `logs`, and `backend/bin`. remote
+   `backend/data` and `logs` are preserved, and stale editor/tool cache files are
+   removed on the server.
 4. requires a local root `.env` and validates server `AUTH_TOKEN` and `API_KEY`
    (set, non-empty, and different) for full-stack deploys; frontend-only deploys
    skip all `.env` checks.
@@ -107,14 +115,14 @@ to serve only the Angular PWA without the Go backend, set
 locally, the equivalent is:
 
 ```bash
-docker compose -f docker-compose.frontend.yaml pull
-docker compose -f docker-compose.frontend.yaml up -d
+docker compose -f docker-compose.frontend-only.yaml pull
+docker compose -f docker-compose.frontend-only.yaml up -d
 # open http://localhost:8877
 curl http://localhost:8877/healthz   # ok
-docker compose -f docker-compose.frontend.yaml down
+docker compose -f docker-compose.frontend-only.yaml down
 ```
 
-`docker-compose.frontend.yaml` uses the published
+`docker-compose.frontend-only.yaml` uses the published
 `ghcr.io/gleb-28/my_mood-frontend-only` image (built with the `frontend-only`
 configuration: auth and sync controls disabled; sync settings show an
 unavailable placeholder). it needs no backend and no `.env` tokens; the deploy
@@ -122,6 +130,44 @@ script skips all `.env` checks in this mode. it uses `IMAGE_TAG` from the root
 `.env` if present and `FRONTEND_PORT` from the environment or root `.env`. Nginx
 still forwards `/api/*` (returning `502` until a backend is available), while
 local data works normally.
+
+## reverse proxy
+
+use [Caddy](https://caddyserver.com/) or your preferred reverse proxy to put
+HTTPS in front of the frontend container and proxy all paths to
+`http://127.0.0.1:8877` (or your configured `FRONTEND_PORT`). the frontend Nginx
+already proxies `/api/` to the backend, so no separate backend rule is needed.
+
+Caddy handles certificates automatically:
+
+```caddyfile
+mood.example.com {
+    reverse_proxy 127.0.0.1:8877
+}
+```
+
+Any reverse proxy works; for example Nginx:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name mood.example.com;
+
+    # ssl_certificate ...;
+
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8877;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+HTTPS is required for PWA/service worker installation. if you expose the Docker
+port directly instead, restrict it with a firewall.
 
 ## verify and operate
 
@@ -131,15 +177,16 @@ on the VPS:
 cd /path/to/my_mood   # your VPS_PATH
 curl http://127.0.0.1:8877/api/health   # {"status":"ok"}
 docker compose ps
-docker compose logs -f backend frontend
+tail -f logs/app.log
 ```
 
-Compose configures `json-file` log rotation for every service (`max-size: 10m`,
-`max-file: 3`), so container logs stay bounded on the VPS. Nginx caps API
-request bodies at 10 MiB to match the backend sync limit, serves gzip-compressed
-assets/API responses, sends basic security headers, and never long-caches
-unhashed PWA runtime files (`ngsw-worker.js`, `ngsw.json`, `index.html`, the
-manifest).
+File logging is disabled by default. Set `LOG_TO_FILE=true` in `.env` to write
+frontend and backend logs to `./logs/app.log` with the same
+`timestamp LEVEL service message` format; `LOG_LEVEL=debug` enables debug
+output. Docker `json-file` logging is disabled. Nginx caps API request bodies at 10 MiB to match the
+backend sync limit, serves gzip-compressed assets/API responses, sends basic
+security headers, and never long-caches unhashed PWA runtime files
+(`ngsw-worker.js`, `ngsw.json`, `index.html`, the manifest).
 
 open `http://<VPS_HOST>:8877` in a browser (or the configured `FRONTEND_PORT`)
 and sign in with the `AUTH_TOKEN` stored in `$VPS_PATH/.env`
