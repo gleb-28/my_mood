@@ -46,10 +46,9 @@ export class LogComponent {
   }
 
   toggleEdit() {
-    if (this.isEditing()) {
-      // Cancel edit — restore the saved entry.
-      this.form.loadFromEntry(this.moodState.todayEntry());
-    }
+    // Load the latest saved entry on both enter and cancel: entries may finish
+    // loading or change via sync after this component initializes.
+    this.form.loadFromEntry(this.moodState.todayEntry());
     this.isEditing.update((editing) => !editing);
   }
 
