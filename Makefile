@@ -14,8 +14,8 @@ down:
 
 # Run only the frontend locally using the published GHCR image.
 up-frontend:
-	docker compose -f docker-compose.frontend.yaml pull
-	docker compose -f docker-compose.frontend.yaml up -d
+	docker compose -f docker-compose.frontend-only.yaml pull
+	docker compose -f docker-compose.frontend-only.yaml up -d
 
 down-frontend:
-	docker compose -f docker-compose.frontend.yaml down
+	docker compose -f docker-compose.frontend-only.yaml down

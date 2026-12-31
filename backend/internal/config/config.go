@@ -15,6 +15,7 @@ type Config struct {
 	Port      string
 	DBPath    string
 	GinMode   string
+	LogLevel  string
 	APIKey    string
 	AuthToken string
 }
@@ -55,10 +56,22 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("AUTH_TOKEN and API_KEY must be different")
 	}
 
+	logLevel := strings.ToLower(strings.TrimSpace(os.Getenv("LOG_LEVEL")))
+	if logLevel == "" {
+		logLevel = "info"
+	}
+	if logLevel != "info" && logLevel != "debug" {
+		return Config{}, fmt.Errorf(
+			"LOG_LEVEL must be one of info, debug (got %q)",
+			logLevel,
+		)
+	}
+
 	cfg := Config{
 		Port:      strconv.Itoa(portNum),
 		DBPath:    strings.TrimSpace(os.Getenv("DB_PATH")),
 		GinMode:   strings.TrimSpace(os.Getenv("GIN_MODE")),
+		LogLevel:  logLevel,
 		APIKey:    apiKey,
 		AuthToken: authToken,
 	}

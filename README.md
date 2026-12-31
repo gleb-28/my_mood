@@ -20,10 +20,26 @@ history through a calendar, counts charts and a heatmap. your data stays private
 optional self-hosted backend can sync records between your
 devices.
 
-**free, no ads, no telemetry:**: nothing is
+**free, no ads, no telemetry:** nothing is
 collected or sent anywhere.
 
 **your data stays yours**: export CSV, import from Daylio, back up and restore JSON
+
+## public instance
+
+a free, frontend-only instance is available for everyone at
+[**mymood.dev**](https://mymood.dev).
+
+- the domain and static site are hosted on **Cloudflare**.
+- there is no account or backend; all data is stored locally in your browser
+  (IndexedDB).
+- you can install it as a PWA: open [mymood.dev](https://mymood.dev) and choose
+  **Add to Home Screen** (Safari: Share → Add to Home Screen; Chrome/Edge:
+  browser menu → Install app).
+- since data lives only on your device and browser storage can be cleared,
+  making regular backups is recommended (**Settings** → **Backup**).
+- if you want to sync data or store it on your own server, use the
+  [self-hosted full-stack setup](#quick-installation).
 
 ## screenshots
 
@@ -139,9 +155,11 @@ open <http://localhost:8877> and verify the API at
 <http://localhost:8877/api/health> (`{"status":"ok"}`). the app opens on a login
 screen: paste your generated `AUTH_TOKEN` and enter it to unlock. `AUTH_TOKEN` is for app login (`/api/auth/verify`) and
 `API_KEY` is for `/api/sync` — both are required and must be different. adjust
-`FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`, `BACKEND_DATA_DIR` or `IMAGE_TAG`
-in `.env` as needed. SQLite data is persisted in `./backend/data/my_mood.db`
-relative to the Compose directory by default; stop the stack with
+`FRONTEND_PORT`, `BACKEND_PORT`, `GIN_MODE`, `BACKEND_DATA_DIR`, `IMAGE_TAG`,
+`LOG_TO_FILE` or `LOG_LEVEL` in `.env` as needed. SQLite data is persisted in
+`./backend/data/my_mood.db` relative to the Compose directory by default; file
+logging is off by default (set `LOG_TO_FILE=true` to write combined
+frontend/backend logs to `./logs/app.log`); stop the stack with
 `docker compose down`.
 
 frontend-only mode (no backend; serves the non-auth local-first PWA files only):
@@ -149,21 +167,24 @@ frontend-only mode (no backend; serves the non-auth local-first PWA files only):
 ```bash
 mkdir my_mood-frontend && cd my_mood-frontend
 
-curl -fsSLO https://raw.githubusercontent.com/gleb-28/my_mood/main/docker-compose.frontend.yaml
+curl -fsSLO https://raw.githubusercontent.com/gleb-28/my_mood/main/docker-compose.frontend-only.yaml
 
-docker compose -f docker-compose.frontend.yaml pull
-docker compose -f docker-compose.frontend.yaml up -d
+docker compose -f docker-compose.frontend-only.yaml pull
+docker compose -f docker-compose.frontend-only.yaml up -d
 
 # open http://localhost:8877
 ```
 
 this uses the `ghcr.io/gleb-28/my_mood-frontend-only` image, which disables auth and the sync controls, so no `.env`
 tokens or backend are needed. create a `.env` next to
-`docker-compose.frontend.yaml` only if you want to change `FRONTEND_PORT` or
-`IMAGE_TAG`.
+`docker-compose.frontend-only.yaml` only if you want to change `FRONTEND_PORT`,
+`IMAGE_TAG`, `LOG_TO_FILE` (default `false`), or `LOG_LEVEL`.
 
 see [deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
-deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment.
+deploy (`FRONTEND_ONLY=true`), and full-stack VPS deployment. the optional
+`deploy/deploy.sh` script is only for setting up on one machine and deploying to
+another machine over SSH; running Compose directly on the target machine needs no
+script.
 
 ### enable sync (optional)
 
@@ -254,7 +275,7 @@ part of the repository:
 
 - [frontend/README.md](frontend/README.md) — angular PWA setup, scripts, dev `/api` proxy, Nginx and Docker image.
 - [backend/README.md](backend/README.md) — Go/Gin/GORM API setup, `.env` configuration, checks, graceful shutdown and Docker image.
-- [deploy/README.md](deploy/README.md) — Docker Compose full-stack run and VPS deployment via `deploy/deploy.sh`.
+- [deploy/README.md](deploy/README.md) — Docker Compose full-stack run and optional machine-to-machine SSH deployment via `deploy/deploy.sh`.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the app is structured, pages, data flow, styling.
 - [docs/DATA.md](docs/DATA.md) — data model, IndexedDB schema, repositories, sync protocol, CSV/backup formats.
 - [CHANGELOG.md](CHANGELOG.md) — release history.
@@ -270,7 +291,7 @@ frontend/wrangler.toml # Cloudflare Workers static assets config (frontend-only)
 screenshots/        # screenshots used in this README
 logo.png                              # project logo used in this README
 docker-compose.yaml                   # local/self-hosted full-stack compose file (GHCR images)
-docker-compose.frontend.yaml          # frontend-only compose file using GHCR image (no backend)
+docker-compose.frontend-only.yaml          # frontend-only compose file using GHCR image (no backend)
 .github/workflows/release.yml         # tag-triggered GHCR image build and GitHub release
 ```
 

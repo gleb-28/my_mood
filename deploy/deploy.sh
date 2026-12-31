@@ -41,7 +41,7 @@ case "$FRONTEND_ONLY" in
 esac
 
 if [ "$FRONTEND_ONLY" = "true" ]; then
-    COMPOSE_FILE="docker-compose.frontend.yaml"
+    COMPOSE_FILE="docker-compose.frontend-only.yaml"
 else
     COMPOSE_FILE="docker-compose.yaml"
     if [ ! -f "$PROJECT_ROOT/.env" ]; then
@@ -121,6 +121,7 @@ rsync -avz --delete \
   --exclude 'frontend/node_modules' \
   --exclude 'frontend/dist' \
   --exclude 'backend/data' \
+  --exclude 'logs' \
   --exclude 'backend/bin' \
   --exclude 'docs' \
   --exclude 'deploy' \
@@ -145,7 +146,7 @@ rm -rf .vscode .idea .angular .prettierrc \
   frontend/.vscode frontend/.idea frontend/.angular frontend/.prettierrc
 
 if [ "$FRONTEND_ONLY" = "true" ]; then
-  COMPOSE_FILE="docker-compose.frontend.yaml"
+  COMPOSE_FILE="docker-compose.frontend-only.yaml"
 else
   COMPOSE_FILE="docker-compose.yaml"
 fi

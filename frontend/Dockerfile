@@ -28,6 +28,8 @@ RUN rm /etc/nginx/conf.d/default.conf
 # Copy our custom nginx config as a template; the nginx entrypoint substitutes
 # BACKEND_PORT at container startup (default preserved by ENV below).
 COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY docker-entrypoint.d/25-logging.sh /docker-entrypoint.d/25-logging.sh
+RUN chmod 0755 /docker-entrypoint.d/25-logging.sh
 ENV BACKEND_PORT=8080
 
 # Copy the built Angular app from the build stage

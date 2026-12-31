@@ -216,8 +216,8 @@ release tags publish `ghcr.io/gleb-28/my_mood-frontend` (production) and
 to run only the frontend container without a backend using the published image:
 
 ```bash
-docker compose -f docker-compose.frontend.yaml pull
-docker compose -f docker-compose.frontend.yaml up -d
+docker compose -f docker-compose.frontend-only.yaml pull
+docker compose -f docker-compose.frontend-only.yaml up -d
 # open http://localhost:8877
 curl http://localhost:8877/healthz   # ok
 ```

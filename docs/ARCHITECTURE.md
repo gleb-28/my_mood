@@ -47,7 +47,7 @@ screenshots/ # README screenshots
 .github/workflows/ci.yml      # backend/frontend checks and builds
 .github/workflows/release.yml # tag-triggered GHCR images and GitHub release
 docker-compose.yaml          # full-stack compose file (GHCR images)
-docker-compose.frontend.yaml # frontend-only compose file (GHCR image, no backend)
+docker-compose.frontend-only.yaml # frontend-only compose file (GHCR image, no backend)
 ```
 
 ## application shell & navigation
@@ -430,6 +430,7 @@ backend/
   internal/config/      # env/.env configuration
   internal/database/    # SQLite/GORM setup, pragmas and migrations
   internal/handlers/    # health and sync handlers
+  internal/logging/     # unified info/debug log formatting
   internal/middleware/  # Bearer token auth
   internal/models/      # sync payload and record structs
   internal/repository/  # LWW sync persistence and queries
@@ -440,8 +441,9 @@ backend/
   ([`github.com/glebarez/sqlite`](https://github.com/glebarez/sqlite), no CGO). it reads
   the root `.env` (searching upward from the working directory) and lets existing
   environment variables win. `BACKEND_PORT` defaults to `8080`, `DB_PATH` to
-  `./data/my_mood.db`, `GIN_MODE` to `debug`; `AUTH_TOKEN` and `API_KEY` are both
-  required and must be different (the server refuses to start otherwise).
+  `./data/my_mood.db`, `GIN_MODE` to `debug`, `LOG_LEVEL` to `info` (`info` or
+  `debug`); `AUTH_TOKEN` and `API_KEY` are both required and must be different
+  (the server refuses to start otherwise).
 - **routes** — `GET /api/health` is always open and returns `{"status":"ok"}`.
   `GET /api/auth/verify` requires `Authorization: Bearer <AUTH_TOKEN>` and backs
   the frontend login screen; `GET /api/sync?since=<revision>` and `POST /api/sync`
@@ -594,13 +596,16 @@ and available across devices.
   `BACKEND_DATA_DIR` (default `./backend/data`) mounted at `/app/data`; backend
   healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes
   `FRONTEND_PORT` (default `8877`) and healthchecks its own `/healthz`. both compose
-  files configure `json-file` log rotation (`max-size: 10m`, `max-file: 3`) per
-  service. `docker-compose.frontend.yaml` runs only the
+  files disable Docker `json-file` logging and keep file logging off by default
+  (`LOG_TO_FILE=true` writes combined frontend/backend logs to `./logs/app.log`
+  with a shared `timestamp LEVEL service message` format; `LOG_LEVEL=debug`
+  enables debug output). `docker-compose.frontend-only.yaml` runs only the
   `my_mood-frontend-only` image: auth is disabled, sync controls show a
   placeholder, no `.env` tokens are needed, `/healthz` stays healthy, and `/api/*`
   returns `502`.
-- **deploy** — [`../deploy/deploy.sh`](../deploy/deploy.sh) syncs the repo (including
-  `.env.example` but never `.env`) to a VPS over SSH, preserves remote `.env`/SQLite
+- **deploy** — optional; only for setting up on one machine and deploying to
+  another over SSH. [`../deploy/deploy.sh`](../deploy/deploy.sh) syncs the repo
+  (including `.env.example` but never `.env`) to a VPS over SSH, preserves remote `.env`/SQLite
   data, pulls images with `pull` before recreating containers with
   `up -d --remove-orphans`, and skips `.env` checks when `FRONTEND_ONLY=true` in
   `deploy/deploy.env`. see [`../deploy/README.md`](../deploy/README.md).

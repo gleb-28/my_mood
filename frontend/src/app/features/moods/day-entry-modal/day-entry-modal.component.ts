@@ -44,6 +44,8 @@ export class DayEntryModalComponent {
   }
 
   startEdit() {
+    // Reload from the latest entry in case it changed while the modal was open.
+    this.form.loadFromEntry(this.existingEntry());
     this.isEditing.set(true);
   }
 

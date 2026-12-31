@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -14,6 +14,7 @@ import (
 
 	"github.com/gleb-28/my_mood/backend/internal/config"
 	"github.com/gleb-28/my_mood/backend/internal/database"
+	"github.com/gleb-28/my_mood/backend/internal/logging"
 	"github.com/gleb-28/my_mood/backend/internal/router"
 )
 
@@ -21,7 +22,8 @@ const shutdownTimeout = 10 * time.Second
 
 func main() {
 	if err := run(); err != nil {
-		log.Fatalf("%v", err)
+		logging.Error("%v", err)
+		os.Exit(1)
 	}
 }
 
@@ -31,6 +33,8 @@ func run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
+	logging.Configure(cfg.LogLevel)
+	logging.Debug("using database %s", cfg.DBPath)
 	gin.SetMode(cfg.GinMode)
 
 	db, err := database.Open(cfg.DBPath)
@@ -47,7 +51,7 @@ func run() error {
 	}
 	defer func() {
 		if err := sqlDB.Close(); err != nil {
-			log.Printf("close database: %v", err)
+			logging.Error("close database: %v", err)
 		}
 	}()
 
@@ -66,7 +70,7 @@ func run() error {
 
 	serverErr := make(chan error, 1)
 	go func() {
-		log.Printf("API listening on %s", listenAddr)
+		logging.Info("API listening on %s", listenAddr)
 		serverErr <- srv.ListenAndServe()
 	}()
 
@@ -77,7 +81,7 @@ func run() error {
 		}
 		return nil
 	case <-ctx.Done():
-		log.Println("shutting down server...")
+		logging.Info("shutting down server...")
 
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 		defer cancel()
@@ -85,7 +89,7 @@ func run() error {
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			return fmt.Errorf("graceful shutdown: %w", err)
 		}
-		log.Println("server stopped")
+		logging.Info("server stopped")
 		return nil
 	}
 }
