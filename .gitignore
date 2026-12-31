@@ -34,6 +34,9 @@ frontend/.vscode/*
 !frontend/.vscode/extensions.json
 !frontend/.vscode/mcp.json
 
+# Cloudflare Wrangler local state
+/frontend/.wrangler
+
 # Miscellaneous
 /frontend/.angular/cache
 .sass-cache/
