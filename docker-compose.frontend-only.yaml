@@ -1,4 +1,4 @@
-name: my_mood_frontend
+name: my_mood_frontend_only
 
 # Keep container logs bounded on long-running VPS deployments.
 x-logging: &default-logging

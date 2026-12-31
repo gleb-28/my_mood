@@ -149,17 +149,17 @@ frontend-only mode (no backend; serves the non-auth local-first PWA files only):
 ```bash
 mkdir my_mood-frontend && cd my_mood-frontend
 
-curl -fsSLO https://raw.githubusercontent.com/gleb-28/my_mood/main/docker-compose.frontend.yaml
+curl -fsSLO https://raw.githubusercontent.com/gleb-28/my_mood/main/docker-compose.frontend-only.yaml
 
-docker compose -f docker-compose.frontend.yaml pull
-docker compose -f docker-compose.frontend.yaml up -d
+docker compose -f docker-compose.frontend-only.yaml pull
+docker compose -f docker-compose.frontend-only.yaml up -d
 
 # open http://localhost:8877
 ```
 
 this uses the `ghcr.io/gleb-28/my_mood-frontend-only` image, which disables auth and the sync controls, so no `.env`
 tokens or backend are needed. create a `.env` next to
-`docker-compose.frontend.yaml` only if you want to change `FRONTEND_PORT` or
+`docker-compose.frontend-only.yaml` only if you want to change `FRONTEND_PORT` or
 `IMAGE_TAG`.
 
 see [deploy/README.md](deploy/README.md) for Compose details, frontend-only VPS
@@ -270,7 +270,7 @@ frontend/wrangler.toml # Cloudflare Workers static assets config (frontend-only)
 screenshots/        # screenshots used in this README
 logo.png                              # project logo used in this README
 docker-compose.yaml                   # local/self-hosted full-stack compose file (GHCR images)
-docker-compose.frontend.yaml          # frontend-only compose file using GHCR image (no backend)
+docker-compose.frontend-only.yaml          # frontend-only compose file using GHCR image (no backend)
 .github/workflows/release.yml         # tag-triggered GHCR image build and GitHub release
 ```
 

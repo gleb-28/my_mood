@@ -40,7 +40,7 @@ fill in `deploy/deploy.env`:
 | `VPS_USER`      | SSH user on the server (must be able to run Docker Compose and write `VPS_PATH`)            |
 | `VPS_HOST`      | server hostname or IP                                                                       |
 | `VPS_PATH`      | absolute target directory, e.g. `/home/my_mood`                                             |
-| `FRONTEND_ONLY` | `false` by default; set `true` to deploy only the frontend (`docker-compose.frontend.yaml`) |
+| `FRONTEND_ONLY` | `false` by default; set `true` to deploy only the frontend (`docker-compose.frontend-only.yaml`) |
 
 `deploy/deploy.env` stays local and is ignored by Git and excluded from sync.
 
@@ -87,7 +87,7 @@ the script:
 2. creates `VPS_PATH` if needed.
 3. for full-stack deploys, requires the server `$VPS_PATH/.env` and preserves
    it untouched (frontend-only deploys skip this). syncs `docker-compose.yaml` /
-   `docker-compose.frontend.yaml`, `.env.example`, and the rest of the runtime
+   `docker-compose.frontend-only.yaml`, `.env.example`, and the rest of the runtime
    and build files with `rsync --delete`, excluding `.git`, `.github`,
    `.vscode`, `.idea`, `.angular`, `.prettierrc`, `.editorconfig`, `.gitignore`,
    Markdown, `docs`, `deploy`, `Makefile`, `.env`, `node_modules`,
@@ -107,14 +107,14 @@ to serve only the Angular PWA without the Go backend, set
 locally, the equivalent is:
 
 ```bash
-docker compose -f docker-compose.frontend.yaml pull
-docker compose -f docker-compose.frontend.yaml up -d
+docker compose -f docker-compose.frontend-only.yaml pull
+docker compose -f docker-compose.frontend-only.yaml up -d
 # open http://localhost:8877
 curl http://localhost:8877/healthz   # ok
-docker compose -f docker-compose.frontend.yaml down
+docker compose -f docker-compose.frontend-only.yaml down
 ```
 
-`docker-compose.frontend.yaml` uses the published
+`docker-compose.frontend-only.yaml` uses the published
 `ghcr.io/gleb-28/my_mood-frontend-only` image (built with the `frontend-only`
 configuration: auth and sync controls disabled; sync settings show an
 unavailable placeholder). it needs no backend and no `.env` tokens; the deploy

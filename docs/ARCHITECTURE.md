@@ -47,7 +47,7 @@ screenshots/ # README screenshots
 .github/workflows/ci.yml      # backend/frontend checks and builds
 .github/workflows/release.yml # tag-triggered GHCR images and GitHub release
 docker-compose.yaml          # full-stack compose file (GHCR images)
-docker-compose.frontend.yaml # frontend-only compose file (GHCR image, no backend)
+docker-compose.frontend-only.yaml # frontend-only compose file (GHCR image, no backend)
 ```
 
 ## application shell & navigation
@@ -595,7 +595,7 @@ and available across devices.
   healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes
   `FRONTEND_PORT` (default `8877`) and healthchecks its own `/healthz`. both compose
   files configure `json-file` log rotation (`max-size: 10m`, `max-file: 3`) per
-  service. `docker-compose.frontend.yaml` runs only the
+  service. `docker-compose.frontend-only.yaml` runs only the
   `my_mood-frontend-only` image: auth is disabled, sync controls show a
   placeholder, no `.env` tokens are needed, `/healthz` stays healthy, and `/api/*`
   returns `502`.
