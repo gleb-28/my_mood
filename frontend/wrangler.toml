@@ -1,0 +1,14 @@
+# Cloudflare Pages project config (used for direct uploads and local previews).
+#
+# Git integration build settings:
+#   Root directory:         frontend
+#   Build command:          npm run build:frontend-only
+#   Build output directory: dist/my_mood/browser
+#
+# Direct upload from frontend/:
+#   npm ci
+#   npm run build:frontend-only
+#   npx wrangler pages deploy
+name = "my-mood"
+compatibility_date = "2026-12-31"
+pages_build_output_dir = "./dist/my_mood/browser"

@@ -1,0 +1,39 @@
+# Cloudflare Pages response headers. Copied from public/ into the build output.
+# https://developers.cloudflare.com/pages/configuration/headers/
+
+# Security headers and safe default caching for unhashed shell/PWA files.
+# Broad rules must come before narrower overrides; ! detaches a header set by
+# an earlier matching rule so Cache-Control directives are not joined.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cache-Control: no-cache, no-store, must-revalidate
+
+# Angular outputHashing=all: root JS/CSS and media/ files are content-hashed.
+/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/media/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# Unhashed service-worker runtime scripts must always revalidate so PWA
+# updates are detected. Listed after /*.js to override the immutable rule.
+/ngsw-worker.js
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/safety-worker.js
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/worker-basic.min.js
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
