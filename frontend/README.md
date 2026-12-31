@@ -135,14 +135,14 @@ npx tsc --noEmit -p tsconfig.spec.json
 frontend/
   src/                  # angular app source (standalone components, signals, scss)
   src/environments/     # production vs frontend-only build flags (authEnabled, syncEnabled)
-  public/               # PWA manifest, icons and Cloudflare Pages _headers/_redirects
+  public/               # PWA manifest, icons and Cloudflare Workers _headers
   scripts/              # postbuild service-worker shell patch script
   angular.json          # build/serve config, budgets, styles, PWA setup
   proxy.conf.json       # dev-server /api proxy to localhost:8080
   ngsw-config.json      # angular service worker asset groups
   nginx.conf            # production Nginx server + /api reverse proxy
-  wrangler.toml         # Cloudflare Pages project config (frontend-only build)
-  .node-version         # Node.js 24 for Cloudflare Pages build image
+  wrangler.toml         # Cloudflare Workers static assets config (frontend-only build)
+  .node-version         # Node.js 24 version pin for Cloudflare builds
   Dockerfile            # multi-stage node build → Nginx runtime image
   .dockerignore
 ```

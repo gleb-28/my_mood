@@ -266,7 +266,7 @@ frontend/           # Angular 22 PWA (Node/npm project)
 backend/            # Go API (Gin + GORM + SQLite)
 deploy/             # Docker Compose/VPS deploy script, config and docs
 docs/               # architecture and data documentation
-frontend/wrangler.toml # Cloudflare Pages project/build config (frontend-only)
+frontend/wrangler.toml # Cloudflare Workers static assets config (frontend-only)
 screenshots/        # screenshots used in this README
 logo.png                              # project logo used in this README
 docker-compose.yaml                   # local/self-hosted full-stack compose file (GHCR images)
