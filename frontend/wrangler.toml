@@ -1,0 +1,24 @@
+# Cloudflare Workers static-assets config for the frontend-only PWA.
+#
+# Build and deploy from frontend/:
+#   npm ci
+#   npm run build:frontend-only
+#   npx wrangler deploy --env=""          # production (main branch)
+#   npx wrangler deploy --env dev         # dev branch
+#
+# Preview locally:
+#   npx wrangler dev --env=""
+name = "my-mood"
+compatibility_date = "2026-12-31"
+
+[assets]
+directory = "./dist/my_mood/browser"
+not_found_handling = "single-page-application"
+# Serve /index.html directly instead of redirecting to / so Angular's service
+# worker can fetch and hash-check it without following a redirect.
+html_handling = "none"
+
+# Push to the `dev` branch deploys a separate Worker (and therefore a separate
+# workers.dev subdomain), leaving the production Worker untouched.
+[env.dev]
+name = "my-mood-dev"

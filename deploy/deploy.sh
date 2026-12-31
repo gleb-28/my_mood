@@ -110,6 +110,7 @@ rsync -avz --delete \
   --exclude '.idea/' \
   --exclude '.vscode/' \
   --exclude '.angular/' \
+  --exclude '.wrangler/' \
   --exclude '.prettierrc' \
   --exclude '.editorconfig' \
   --exclude '.gitignore' \
