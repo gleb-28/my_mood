@@ -45,13 +45,13 @@ jobs:
         run: npm run build:frontend-only
 
   cloudflare-workers:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     needs: frontend
     runs-on: ubuntu-latest
     permissions:
       contents: read
     concurrency:
-      group: cloudflare-workers
+      group: cloudflare-workers-${{ github.ref_name }}
       cancel-in-progress: true
     defaults:
       run:
@@ -72,9 +72,12 @@ jobs:
         run: npm ci
       - name: Build (frontend-only)
         run: npm run build:frontend-only
-      - name: Deploy to Cloudflare Workers
-        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        run: npx --yes wrangler@4 deploy
+      - name: Deploy to Cloudflare Workers (production)
+        if: github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: npx --yes wrangler@4 deploy --env=""
+      - name: Deploy to Cloudflare Workers (dev)
+        if: github.ref == 'refs/heads/dev' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: npx --yes wrangler@4 deploy --env dev
       - name: Skip Cloudflare Workers deploy
         if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
         run: echo "::notice::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to enable Cloudflare Workers deploys."
