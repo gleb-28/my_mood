@@ -1,25 +1,21 @@
 name: my_mood
 
-# Keep container logs bounded on long-running VPS deployments.
+# Docker json logging is off by default; set DOCKER_LOG_DRIVER=json-file in .env to enable.
+# File logs: ./logs/backend/backend.log and ./logs/frontend/{access,error}.log.
 x-logging: &default-logging
-  driver: json-file
-  options:
-    max-size: '10m'
-    max-file: '3'
+  driver: ${DOCKER_LOG_DRIVER:-none}
 
-# Runtime configuration is read from the root .env file
-# (copy .env.example to .env and set strong, different AUTH_TOKEN and API_KEY
-# values). AUTH_TOKEN protects app login; API_KEY protects /api/sync. The other
-# defaults below are used when a variable is unset. IMAGE_TAG selects the
-# published GHCR image tag (latest by default, or pin a release such as 1.0.1).
+# Full stack: Go API + Angular PWA behind Nginx.
+# Configure via .env (copy .env.example); IMAGE_TAG selects the GHCR tag.
 
 services:
-  # --- BACKEND (Go + Gin + GORM/SQLite) ---
+  # Go API with SQLite.
   backend:
     image: ghcr.io/gleb-28/my_mood-backend:${IMAGE_TAG:-latest}
     container_name: my_mood-backend
     restart: unless-stopped
     logging: *default-logging
+    entrypoint: ['/bin/sh', '-c', 'exec >> /var/log/my_mood/backend.log 2>&1; exec /app/api']
     environment:
       BACKEND_PORT: '${BACKEND_PORT:-8080}'
       DB_PATH: '${DB_PATH:-./data/my_mood.db}'
@@ -28,6 +24,7 @@ services:
       AUTH_TOKEN: '${AUTH_TOKEN:?AUTH_TOKEN must be set in .env}'
     volumes:
       - '${BACKEND_DATA_DIR:-./backend/data}:/app/data'
+      - './logs/backend:/var/log/my_mood'
     healthcheck:
       test:
         ['CMD-SHELL', 'wget -q -O /dev/null "http://127.0.0.1:$${BACKEND_PORT:-8080}/api/health"']
@@ -38,7 +35,7 @@ services:
     networks:
       - my_mood-net
 
-  # --- FRONTEND (Angular PWA + Nginx reverse proxy) ---
+  # Angular PWA + Nginx reverse proxy.
   frontend:
     image: ghcr.io/gleb-28/my_mood-frontend:${IMAGE_TAG:-latest}
     container_name: my_mood-frontend
@@ -48,6 +45,8 @@ services:
       - '${FRONTEND_PORT:-8877}:80'
     environment:
       BACKEND_PORT: '${BACKEND_PORT:-8080}'
+    volumes:
+      - './logs/frontend:/var/log/nginx'
     depends_on:
       backend:
         condition: service_healthy

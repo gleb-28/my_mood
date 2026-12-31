@@ -101,6 +101,7 @@ rsync -avz --delete \
   --exclude 'frontend/node_modules' \
   --exclude 'frontend/dist' \
   --exclude 'backend/data' \
+  --exclude 'logs' \
   --exclude 'backend/bin' \
   --exclude 'docs' \
   --exclude 'deploy' \

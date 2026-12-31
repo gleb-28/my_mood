@@ -594,8 +594,10 @@ and available across devices.
   `BACKEND_DATA_DIR` (default `./backend/data`) mounted at `/app/data`; backend
   healthcheck hits `/api/health`; frontend depends on a healthy backend, publishes
   `FRONTEND_PORT` (default `8877`) and healthchecks its own `/healthz`. both compose
-  files configure `json-file` log rotation (`max-size: 10m`, `max-file: 3`) per
-  service. `docker-compose.frontend-only.yaml` runs only the
+  files disable Docker `json-file` logging by default (`DOCKER_LOG_DRIVER=none`)
+  and write logs under `./logs/` (`backend/backend.log`,
+  `frontend/{access,error}.log`); `DOCKER_LOG_DRIVER=json-file` in `.env` also
+  captures container output. `docker-compose.frontend-only.yaml` runs only the
   `my_mood-frontend-only` image: auth is disabled, sync controls show a
   placeholder, no `.env` tokens are needed, `/healthz` stays healthy, and `/api/*`
   returns `502`.

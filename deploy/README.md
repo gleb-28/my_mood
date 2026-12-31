@@ -69,6 +69,7 @@ server `.env` (for example generate each with `openssl rand -hex 16`).
 | `GIN_MODE`         | `release`           | `debug`, `release`, or `test`                                                        |
 | `BACKEND_DATA_DIR` | `./backend/data`    | host directory mounted at `/app/data`                                                |
 | `IMAGE_TAG`        | `latest`            | GHCR image tag to pull (`latest` or a release such as `1.0.0`)                       |
+| `DOCKER_LOG_DRIVER` | `none`             | `none` disables Docker json logs; `json-file` also captures container output         |
 
 ## deploy
 
@@ -91,8 +92,9 @@ the script:
    and build files with `rsync --delete`, excluding `.git`, `.github`,
    `.vscode`, `.idea`, `.angular`, `.prettierrc`, `.editorconfig`, `.gitignore`,
    Markdown, `docs`, `deploy`, `Makefile`, `.env`, `node_modules`,
-   `frontend/dist`, `backend/data`, and `backend/bin`. remote `backend/data` is
-   preserved, and stale editor/tool cache files are removed on the server.
+   `frontend/dist`, `backend/data`, `logs`, and `backend/bin`. remote
+   `backend/data` and `logs` are preserved, and stale editor/tool cache files are
+   removed on the server.
 4. requires a local root `.env` and validates server `AUTH_TOKEN` and `API_KEY`
    (set, non-empty, and different) for full-stack deploys; frontend-only deploys
    skip all `.env` checks.
@@ -131,11 +133,13 @@ on the VPS:
 cd /path/to/my_mood   # your VPS_PATH
 curl http://127.0.0.1:8877/api/health   # {"status":"ok"}
 docker compose ps
-docker compose logs -f backend frontend
+tail -f logs/backend/backend.log logs/frontend/access.log logs/frontend/error.log
 ```
 
-Compose configures `json-file` log rotation for every service (`max-size: 10m`,
-`max-file: 3`), so container logs stay bounded on the VPS. Nginx caps API
+Logs are written to `./logs/` (`backend/backend.log` and
+`frontend/{access,error}.log`). Docker's json-file logging is disabled by
+default (`DOCKER_LOG_DRIVER=none`); set `DOCKER_LOG_DRIVER=json-file` in `.env`
+to also capture container output with `docker compose logs`. Nginx caps API
 request bodies at 10 MiB to match the backend sync limit, serves gzip-compressed
 assets/API responses, sends basic security headers, and never long-caches
 unhashed PWA runtime files (`ngsw-worker.js`, `ngsw.json`, `index.html`, the

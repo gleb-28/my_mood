@@ -1,16 +1,12 @@
 name: my_mood_frontend_only
 
-# Keep container logs bounded on long-running VPS deployments.
+# Docker json logging is off by default; set DOCKER_LOG_DRIVER=json-file in .env to enable.
+# File logs: ./logs/frontend/{access,error}.log.
 x-logging: &default-logging
-  driver: json-file
-  options:
-    max-size: '10m'
-    max-file: '3'
+  driver: ${DOCKER_LOG_DRIVER:-none}
 
-# Frontend-only deployment: serves the Angular PWA with Nginx and no backend.
-# Uses the frontend-only GHCR image (auth disabled and sync placeholder);
-# /api/* returns 502 and the app remains local-first in IndexedDB.
-# IMAGE_TAG selects the published image tag (latest by default).
+# Frontend-only stack: Angular PWA with Nginx, no backend.
+# Auth and sync controls are disabled; /api/* returns 502.
 
 services:
   frontend:
@@ -19,6 +15,8 @@ services:
     logging: *default-logging
     ports:
       - '${FRONTEND_PORT:-8877}:80'
+    volumes:
+      - './logs/frontend:/var/log/nginx'
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/healthz']
       interval: 30s
