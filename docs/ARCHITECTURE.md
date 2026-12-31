@@ -39,7 +39,7 @@ records are backed up in SQLite and shared across devices.
 ## repository layout
 
 ```text
-frontend/    # angular 22 PWA (Node/npm project, wrangler.toml for Cloudflare Pages)
+frontend/    # angular 22 PWA (Node/npm project, wrangler.toml for Cloudflare Workers static assets)
 backend/     # go API (Gin + GORM + SQLite, no CGO)
 deploy/      # docker Compose/VPS deploy script, config and docs
 docs/        # architecture and data documentation

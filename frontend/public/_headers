@@ -1,5 +1,6 @@
-# Cloudflare Pages response headers. Copied from public/ into the build output.
-# https://developers.cloudflare.com/pages/configuration/headers/
+# Cloudflare Workers static-assets response headers. Copied from public/ into
+# the build output.
+# https://developers.cloudflare.com/workers/static-assets/headers/
 
 # Security headers and safe default caching for unhashed shell/PWA files.
 # Broad rules must come before narrower overrides; ! detaches a header set by
