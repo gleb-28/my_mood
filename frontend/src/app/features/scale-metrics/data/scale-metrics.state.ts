@@ -84,7 +84,7 @@ export class ScaleMetricsState {
 
   async togglePreset(presetId: string) {
     if (this.isActive(presetId)) {
-      await this.delete(presetId);
+      await this.remove(presetId, 'disabled');
       return;
     }
     const preset = SCALE_METRIC_PRESETS.find((p) => p.id === presetId);
@@ -95,10 +95,10 @@ export class ScaleMetricsState {
           color: normalizeMetricColor(preset.color),
         });
         this._metrics.update((current) => [...current, saved]);
-        this.notify.success(`added ${saved.label} scale tracker`);
+        this.notify.success(`enabled ${saved.label}`);
       } catch (e) {
         this._error.set('Failed to add metric.');
-        this.notify.error('failed to add scale tracker');
+        this.notify.error('failed to enable scale tracker');
       }
     }
   }
@@ -159,14 +159,18 @@ export class ScaleMetricsState {
   }
 
   async delete(id: string) {
+    await this.remove(id, 'deleted');
+  }
+
+  private async remove(id: string, action: 'deleted' | 'disabled') {
     const removed = this.getById(id);
     try {
       await this.repo.delete(id);
       this._metrics.update((current) => current.filter((m) => m.id !== id));
-      this.notify.success(`deleted ${removed?.label ?? 'scale tracker'}`);
+      this.notify.success(`${action} ${removed?.label ?? 'scale tracker'}`);
     } catch (e) {
       this._error.set('Failed to delete metric.');
-      this.notify.error('failed to delete scale tracker');
+      this.notify.error(`failed to ${action === 'disabled' ? 'disable' : 'delete'} scale tracker`);
     }
   }
 
