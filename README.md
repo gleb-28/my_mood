@@ -20,10 +20,26 @@ history through a calendar, counts charts and a heatmap. your data stays private
 optional self-hosted backend can sync records between your
 devices.
 
-**free, no ads, no telemetry:**: nothing is
+**free, no ads, no telemetry:** nothing is
 collected or sent anywhere.
 
 **your data stays yours**: export CSV, import from Daylio, back up and restore JSON
+
+## public instance
+
+a free, frontend-only instance is available for everyone at
+[**mymood.dev**](https://mymood.dev).
+
+- the domain and static site are hosted on **Cloudflare**.
+- there is no account or backend; all data is stored locally in your browser
+  (IndexedDB).
+- you can install it as a PWA: open [mymood.dev](https://mymood.dev) and choose
+  **Add to Home Screen** (Safari: Share → Add to Home Screen; Chrome/Edge:
+  browser menu → Install app).
+- since data lives only on your device and browser storage can be cleared,
+  making regular backups is recommended (**Settings** → **Backup**).
+- if you want to sync data or store it on your own server, use the
+  [self-hosted full-stack setup](#quick-installation).
 
 ## screenshots
 
