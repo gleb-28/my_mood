@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2027-01-01
+
+### Added
+
+- feedback and security contact emails in the README (`hi@mymood.dev` and `safety@mymood.dev`).
+
+### Changed
+
+- consolidated the Settings mobile responsive rules into one media query and widened the narrow-screen breakpoint from `400px` to `420px`, keeping the component style under the Angular style budget.
+
+### Fixed
+
+- in-app version now reports `1.0.3`, so the post-update toast shows the correct version after updating from an earlier release.
+
 ## [1.0.2] - 2026-12-31
 
 ### Added
@@ -73,6 +87,7 @@ Initial public release of my_mood.
 - documentation for architecture, data model, frontend, backend and deployment.
 - MIT license.
 
+[1.0.3]: https://github.com/gleb-28/my_mood/releases/tag/v1.0.3
 [1.0.2]: https://github.com/gleb-28/my_mood/releases/tag/v1.0.2
 [1.0.1]: https://github.com/gleb-28/my_mood/releases/tag/v1.0.1
 [1.0.0]: https://github.com/gleb-28/my_mood/releases/tag/v1.0.0

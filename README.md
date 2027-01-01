@@ -147,7 +147,7 @@ docker compose up -d
 
 Docker Compose pulls the published images from GitHub Container Registry
 (`ghcr.io/gleb-28/my_mood-backend` and `ghcr.io/gleb-28/my_mood-frontend`).
-`IMAGE_TAG` in `.env` defaults to `latest`; pin a release such as `IMAGE_TAG=1.0.1`
+`IMAGE_TAG` in `.env` defaults to `latest`; pin a release such as `IMAGE_TAG=1.0.3`
 for reproducible deployments. release images are published for `v*` tags by
 `.github/workflows/release.yml`.
 

@@ -586,7 +586,7 @@ and available across devices.
   `my_mood-frontend-only` (frontend-only build) with semver, short-SHA and `latest`
   tags, then creates or updates the GitHub release using the matching version
   section from `CHANGELOG.md` (falling back to generated notes when none exists).
-  manually running the workflow with a `tag` input (e.g. `v1.0.1`) skips image
+  manually running the workflow with a `tag` input (e.g. `v1.0.3`) skips image
   builds and refreshes that existing release's notes.
 - **compose** — `.env` (from `.env.example`; in the repo root for a clone or next
   to the downloaded Compose file for a standalone quick install) configures both
