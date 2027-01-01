@@ -25,9 +25,9 @@ Container Registry and creates a GitHub release:
 - `ghcr.io/gleb-28/my_mood-frontend` — Angular PWA + Nginx (full-stack build, auth enabled)
 - `ghcr.io/gleb-28/my_mood-frontend-only` — Angular PWA + Nginx (frontend-only build, auth and sync controls disabled)
 
-images are tagged with the release version (`1.0.1`), `major.minor` (`1.0`),
+images are tagged with the release version (`1.0.3`), `major.minor` (`1.0`),
 major (`1`), short commit SHA, and `latest` for stable releases. both Compose
-files default to `latest`; set `IMAGE_TAG=1.0.1` in the server `.env` (or the
+files default to `latest`; set `IMAGE_TAG=1.0.3` in the server `.env` (or the
 shell environment for frontend-only) to pin a release. GHCR packages must be
 public for anonymous pulls, or the VPS must be logged in with
 `docker login ghcr.io` using a token with `read:packages`.

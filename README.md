@@ -147,7 +147,7 @@ docker compose up -d
 
 Docker Compose pulls the published images from GitHub Container Registry
 (`ghcr.io/gleb-28/my_mood-backend` and `ghcr.io/gleb-28/my_mood-frontend`).
-`IMAGE_TAG` in `.env` defaults to `latest`; pin a release such as `IMAGE_TAG=1.0.1`
+`IMAGE_TAG` in `.env` defaults to `latest`; pin a release such as `IMAGE_TAG=1.0.3`
 for reproducible deployments. release images are published for `v*` tags by
 `.github/workflows/release.yml`.
 
@@ -215,7 +215,11 @@ storage, merge/conflict, clear-marker, and retry details, and
 ## feedback
 
 found a bug, have an idea, or just want to say hi? feel free to
-[open an issue on GitHub](https://github.com/gleb-28/my_mood/issues) — bug reports, feature requests and feedback are all welcome. contributions are welcome too.
+[open an issue on GitHub](https://github.com/gleb-28/my_mood/issues) or email
+[hi@mymood.dev](mailto:hi@mymood.dev) — bug reports, feature requests and feedback are all welcome. contributions are welcome too.
+
+for security vulnerabilities, please email
+[safety@mymood.dev](mailto:safety@mymood.dev) privately instead of opening a public issue. see [`SECURITY.md`](SECURITY.md).
 
 ## support
 
