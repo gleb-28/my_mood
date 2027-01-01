@@ -20,7 +20,6 @@ _none_
 ### P2 — soon
 
 - [ ] frontend/backend testing — unit and integration coverage for key Angular state/services and Go API handlers, wired into the existing checks/CI
-- [ ] host a free frontend-only instance — deploy the frontend-only PWA publicly at no cost (local-first, no backend/accounts) so anyone can try it without self-hosting
 - [ ] toggle custom scale metrics, check-ins and tags — enable/disable each tracker type in Settings, hiding its form and history sections without deleting stored data
 
 ### P3 — nice-to-have
@@ -32,6 +31,7 @@ _none_
 
 ## Done
 
+- [x] host a free frontend-only instance — deploy the frontend-only PWA publicly at no cost (local-first, no backend/accounts) so anyone can try it without self-hosting
 - [x] mood-colored graph dots and line — mood graph points use each entry's mood color and the line/area use a matching SVG gradient, reapplied on Chartist re-renders
 - [x] release 1.0.1: bumped frontend package/lockfile and in-app version to 1.0.1 (shared `APP_VERSION`), added a toast notification after the PWA reloads into an updated version, updated CHANGELOG
 - [x] drop old migration schemas — removed legacy IndexedDB pre-v8 backfill/upgrade branches, backend SQLite old-schema upgrade/rev-backfill migrations, and the legacy localStorage pending-clear migration; current schemas are created idempotently, tests and docs updated
